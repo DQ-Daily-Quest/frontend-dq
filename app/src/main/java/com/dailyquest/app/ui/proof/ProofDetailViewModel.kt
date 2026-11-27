@@ -51,6 +51,8 @@ data class ProofDetailUiState(
     val voteError: String? = null,
     /** 투표 직후 한 번 보여주는 서버 확정 결과 안내. */
     val voteNotice: String? = null,
+    /** 서버가 투표를 확정했다. 화면은 결과 안내를 띄우고 이전 목록으로 돌아간다(한 번만). */
+    val voteCompleted: Boolean = false,
     val reacting: Boolean = false,
     val reactionError: String? = null,
     val deleting: Boolean = false,
@@ -106,6 +108,9 @@ class ProofDetailViewModel(
     fun retry() = load()
 
     fun consumeVoteNotice() = _ui.update { it.copy(voteNotice = null) }
+
+    /** 결과 안내와 화면 이동을 한 번만 처리하도록 이벤트를 소비한다. */
+    fun consumeVoteCompleted() = _ui.update { it.copy(voteCompleted = false, voteNotice = null) }
 
     private fun load() {
         generation++
@@ -201,7 +206,7 @@ class ProofDetailViewModel(
             if (gen != generation) return@launch
             when (r) {
                 is ApiResult.Success -> {
-                    _ui.update { it.copy(voting = false, voteNotice = noticeFor(r.value, s.detail?.proof?.user?.nickname)) }
+                    _ui.update { it.copy(voting = false, voteCompleted = true, voteNotice = noticeFor(r.value, s.detail?.proof?.user?.nickname)) }
                 }
                 is ApiResult.Failure -> {
                     val e = r.error
