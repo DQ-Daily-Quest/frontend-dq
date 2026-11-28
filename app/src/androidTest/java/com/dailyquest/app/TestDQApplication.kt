@@ -223,6 +223,11 @@ class TestDQApplication : DQApplication() {
                 todayMission = if (roomId == 9101L) RoomTodayMissionDto(1, "서버 오늘의 미션") else null,
             )
         }
+        override suspend fun recordRoomView(roomId: Long): com.dailyquest.app.data.remote.dto.RoomViewDto {
+            TestRoomCalls.viewRecorded.add(roomId)
+            TestRoomCalls.viewFailure?.let { throw it }
+            return com.dailyquest.app.data.remote.dto.RoomViewDto(roomId, 100L + TestRoomCalls.viewRecorded.count { it == roomId })
+        }
         override suspend fun listRoomMembers(roomId: Long): List<RoomMemberDto> {
             TestRoomCalls.membersRequested.add(roomId)
             if (roomId == 9103L) throw java.io.IOException("offline")
@@ -727,7 +732,7 @@ object TestRoomCalls {
     @Volatile var createFailure: Throwable? = null
     fun reset() {
         created.clear(); createCalls = 0; createFailure = null; forbiddenRoomId = null; membersRequested.clear()
-        detailRequested.clear()
+        detailRequested.clear(); viewRecorded.clear(); viewFailure = null
         calls.clear(); joined.clear(); left.clear(); gone.clear(); kicked.clear(); transferred.clear()
         renamed.clear(); describedAs.clear(); maxOverride.clear(); publicOverride.clear(); inviteOverride.clear()
         mutationFailure = null; lastUpdate = null; memberAvatars.clear(); extraMembers.clear(); usersRequested.clear()
@@ -758,6 +763,9 @@ object TestRoomCalls {
     val membersRequested: MutableList<Long> = java.util.Collections.synchronizedList(mutableListOf())
     /** getRoom 호출 기록. 실서버에서는 호출마다 조회수가 오르므로 중복 호출 검증에 쓴다. */
     val detailRequested: MutableList<Long> = java.util.Collections.synchronizedList(mutableListOf())
+    /** POST /rooms/{id}/view 호출 기록과 실패 설정. 실서버에는 요청하지 않는다. */
+    val viewRecorded: MutableList<Long> = java.util.Collections.synchronizedList(mutableListOf())
+    @Volatile var viewFailure: Throwable? = null
 }
 
 /** 비밀번호 재설정 API 호출 기록과 응답 설정. 실제 서버에는 요청하지 않는다. */

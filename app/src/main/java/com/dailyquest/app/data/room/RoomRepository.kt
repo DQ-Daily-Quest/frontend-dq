@@ -10,10 +10,11 @@ import com.dailyquest.app.data.remote.dto.JoinByCodeRequest
 import com.dailyquest.app.data.remote.dto.RoomDetailDto
 import com.dailyquest.app.data.remote.dto.RoomMemberDto
 import com.dailyquest.app.data.remote.dto.RoomSummaryDto
+import com.dailyquest.app.data.remote.dto.RoomViewDto
 import com.dailyquest.app.data.remote.dto.TransferOwnerRequest
 import com.dailyquest.app.data.remote.dto.UpdateRoomRequest
 
-/** 서버가 정의한 정렬 값(API v0.15). popularity,desc = 조회수 내림차순(동률은 최근 생성 우선), createdAt,desc = 최신순. */
+/** 서버가 정의한 정렬 값. popularity,desc = 조회수 내림차순(동률은 최근 생성 우선), createdAt,desc = 최신순. */
 enum class RoomSort(val param: String) {
     POPULARITY("popularity,desc"),
     NEWEST("createdAt,desc"),
@@ -47,8 +48,14 @@ class RoomRepository(private val api: DqApi) {
 
     suspend fun listMyRooms(): ApiResult<List<Room>> = apiCall { api.listMyRooms().map { it.toRoom() } }
 
-    /** 주의: 서버가 호출마다 해당 방의 조회수를 1 올린다(API v0.15). 방에 실제로 진입할 때만 호출한다. */
+    /** 방 상세 조회. 조회수는 올리지 않는다(조회수는 [recordRoomView]). */
     suspend fun getRoom(roomId: Long): ApiResult<RoomDetailDto> = apiCall { api.getRoom(roomId) }
+
+    /**
+     * 공개방 목록에서 방에 실제로 들어갈 때 한 번만 호출한다(POST /rooms/{id}/view, 조회수 +1).
+     * 호출마다 서버 조회수가 오르므로 자동 재시도하지 않으며(DqApi에서 연결 실패 재전송도 끔) 실패는 호출한 쪽이 무시한다.
+     */
+    suspend fun recordRoomView(roomId: Long): ApiResult<RoomViewDto> = apiCall { api.recordRoomView(roomId) }
 
     suspend fun listMembers(roomId: Long): ApiResult<List<RoomMemberDto>> = apiCall { api.listRoomMembers(roomId) }
 

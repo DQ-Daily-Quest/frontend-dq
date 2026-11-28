@@ -44,6 +44,8 @@ class PublicRoomsViewModel(
     private var generation = 0
     private var appliedKeyword = ""
 
+    /** 입장 이벤트 중복 방지. 목록 화면이 다시 보일 때까지 true. */
+    private var entryLatched = false
     init {
         viewModelScope.launch {
             // Loading·BootstrapFailed는 사용자 변경이 아니므로 무시한다.
@@ -73,6 +75,36 @@ class PublicRoomsViewModel(
         _ui.update { it.copy(sort = sort) }
         searchJob?.cancel()
         loadFirstPage(clearList = true)
+    }
+
+    /**
+     * 공개방 목록에서 방에 들어가는 것이 확정된 순간(참여 중인 방 카드 선택, 미리보기의 입장하기·둘러보기)에만 호출한다.
+     * [navigate]로 먼저 화면을 이동하고, 조회수 증가(POST /rooms/{id}/view)는 그 뒤에 한 번만 보낸다.
+     * - 조회수 요청의 성공·실패는 이동에 영향을 주지 않고 오류도 표시하지 않는다. 자동 재시도하지 않는다.
+     * - 같은 입장 이벤트(빠른 연속 클릭)는 목록 화면이 다시 보일 때까지 한 번만 처리한다([onListResumed]).
+     * - 서버 응답의 viewCount만 목록 카드에 반영하며 순서는 바꾸지 않는다.
+     */
+    fun enterRoom(roomId: Long, navigate: () -> Unit) {
+        if (entryLatched) return
+        entryLatched = true
+        try {
+            navigate()
+        } catch (e: Throwable) {
+            entryLatched = false
+            throw e
+        }
+        viewModelScope.launch {
+            val gen = generation
+            val r = repo.recordRoomView(roomId)
+            if (r is ApiResult.Success && gen == generation) {
+                _ui.update { s -> s.copy(rooms = s.rooms.map { if (it.roomId == r.value.roomId) it.copy(viewCount = r.value.viewCount) else it }) }
+            }
+        }
+    }
+
+    /** 공개방 목록 화면이 다시 보일 때(방에서 돌아온 경우 포함) 호출한다. 다음 입장은 새로운 진입이다. */
+    fun onListResumed() {
+        entryLatched = false
     }
 
     /** 첫 페이지 조회 실패 시 재시도. */
@@ -153,6 +185,7 @@ class PublicRoomsViewModel(
         generation++
         searchJob?.cancel(); firstPageJob?.cancel(); nextPageJob?.cancel()
         appliedKeyword = ""
+        entryLatched = false
         _ui.value = PublicRoomsUiState()
     }
 

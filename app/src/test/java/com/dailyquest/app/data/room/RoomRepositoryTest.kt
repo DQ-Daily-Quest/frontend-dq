@@ -173,6 +173,38 @@ class RoomRepositoryTest {
         assertTrue((repo.listMyRooms() as ApiResult.Failure).error is ApiException.Network)
     }
 
+    @Test fun recordViewPostsWithoutBodyAndParsesServerCount() = runBlocking {
+        server.enqueue(ok("""{"roomId":3,"viewCount":129}"""))
+        val r = repo.recordRoomView(3).value()
+        val req = server.takeRequest()
+        assertEquals("POST", req.method); assertEquals("/api/v1/rooms/3/view", req.path)
+        assertEquals(0L, req.bodySize)
+        assertEquals("Bearer ACCESS", req.getHeader("Authorization"))
+        assertEquals(3L, r.roomId); assertEquals(129L, r.viewCount)
+    }
+
+    @Test fun recordViewErrorsAreReportedWithoutRetry() = runBlocking {
+        server.enqueue(err("FORBIDDEN", 403))
+        assertEquals(403, repo.recordRoomView(3).http().status)
+        server.enqueue(err("ROOM_NOT_FOUND", 404))
+        assertEquals("ROOM_NOT_FOUND", repo.recordRoomView(3).http().code)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun recordViewIsNotResentAfterConnectionDrop() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        server.enqueue(ok("""{"roomId":3,"viewCount":1}"""))
+        val r = repo.recordRoomView(3)
+        assertTrue((r as ApiResult.Failure).error is ApiException.Network)
+        assertEquals("재전송하면 조회수가 중복 증가한다", 1, server.requestCount)
+    }
+
+    @Test fun roomDetailGetUsesGetOnly() = runBlocking {
+        server.enqueue(ok(detail))
+        repo.getRoom(1).value()
+        assertEquals("GET", server.takeRequest().method)
+    }
+
     @Test fun popularityRequestKeepsServerOrderAndMapsViewCountAndHot() = runBlocking {
         fun s(id: Long, views: Long, hot: Boolean) =
             """{"roomId":$id,"name":"r$id","isPublic":true,"memberCount":1,"maxMembers":10,"isHot":$hot,"viewCount":$views,"joined":false}"""
