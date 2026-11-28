@@ -346,7 +346,14 @@ fun DQNavGraph() {
                         onOutcomeUnknown = { myMissions.refresh(); roomMissions?.refresh() },
                     ),
                 )
-                val room: RoomDetailViewModel = viewModel(
+                // 방 화면이 바로 뒤에 있으면 그 화면이 이미 받은 방 상세·멤버를 재사용한다.
+                // 별도로 만들면 GET /rooms/{id}가 한 번 더 호출되어 서버 조회수가 오른다.
+                val room: RoomDetailViewModel = roomEntry?.let {
+                    viewModel(
+                        viewModelStoreOwner = it, key = "room-$roomId",
+                        factory = RoomDetailViewModel.Factory(roomId, container),
+                    )
+                } ?: viewModel(
                     key = "send-mission-room-$roomId",
                     factory = RoomDetailViewModel.Factory(roomId, container),
                 )

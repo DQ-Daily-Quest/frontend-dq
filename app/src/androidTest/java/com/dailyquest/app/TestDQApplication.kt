@@ -170,6 +170,7 @@ class TestDQApplication : DQApplication() {
             .map { it.copy(name = TestRoomCalls.renamed[it.roomId] ?: it.name) }
         // 9001: 미참여 공개방, 9002: 참여 중인 공개방, 9101~9105: 내 방(홀수=비공개). 9101만 방장.
         override suspend fun getRoom(roomId: Long): RoomDetailDto {
+            TestRoomCalls.detailRequested.add(roomId)
             if (roomId in TestRoomCalls.gone) throw http(404, "ROOM_NOT_FOUND")
             val base = baseRoom(roomId)
             val isPublic = TestRoomCalls.publicOverride[roomId] ?: base.isPublic
@@ -726,6 +727,7 @@ object TestRoomCalls {
     @Volatile var createFailure: Throwable? = null
     fun reset() {
         created.clear(); createCalls = 0; createFailure = null; forbiddenRoomId = null; membersRequested.clear()
+        detailRequested.clear()
         calls.clear(); joined.clear(); left.clear(); gone.clear(); kicked.clear(); transferred.clear()
         renamed.clear(); describedAs.clear(); maxOverride.clear(); publicOverride.clear(); inviteOverride.clear()
         mutationFailure = null; lastUpdate = null; memberAvatars.clear(); extraMembers.clear(); usersRequested.clear()
@@ -754,6 +756,8 @@ object TestRoomCalls {
     /** 지정한 방의 상세 조회를 403으로 응답하게 한다. 테스트가 끝나면 null로 되돌린다. */
     @Volatile var forbiddenRoomId: Long? = null
     val membersRequested: MutableList<Long> = java.util.Collections.synchronizedList(mutableListOf())
+    /** getRoom 호출 기록. 실서버에서는 호출마다 조회수가 오르므로 중복 호출 검증에 쓴다. */
+    val detailRequested: MutableList<Long> = java.util.Collections.synchronizedList(mutableListOf())
 }
 
 /** 비밀번호 재설정 API 호출 기록과 응답 설정. 실제 서버에는 요청하지 않는다. */

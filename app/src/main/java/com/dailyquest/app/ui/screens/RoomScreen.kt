@@ -303,10 +303,11 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                 )
                 Spacer(Modifier.height(14.dp))
             }
-            // 아래로 당기면 새로고침: 방 정보·피드·(미션 탭이면) 미션을 다시 받는다.
+            // 아래로 당기면 새로고침: 피드·멤버·(미션 탭이면) 미션을 다시 받는다.
+            // 방 상세(GET /rooms/{id})는 호출마다 서버 조회수가 오르므로 여기서는 다시 부르지 않는다.
             val feedLoading = feedVm?.ui?.collectAsStateWithLifecycle()?.value?.loading == true
             val missionsLoading = missions.ui.collectAsStateWithLifecycle().value.loading
-            val busy by rememberUpdatedState(ui.refreshing || feedLoading || (tab == "미션" && missionsLoading))
+            val busy by rememberUpdatedState(ui.refreshing || ui.membersLoading || feedLoading || (tab == "미션" && missionsLoading))
             var pulling by remember { mutableStateOf(false) }
             LaunchedEffect(pulling) {
                 if (!pulling) return@LaunchedEffect
@@ -321,7 +322,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                 refreshing = pulling,
                 onRefresh = {
                     pulling = true
-                    viewModel.refresh()
+                    viewModel.refreshMembers()
                     feedVm?.refresh()
                     if (tab == "미션" && ui.isMember) missions.refresh()
                 },
