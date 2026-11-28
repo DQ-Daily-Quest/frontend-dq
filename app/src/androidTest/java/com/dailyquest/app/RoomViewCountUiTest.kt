@@ -121,4 +121,3 @@ class RoomViewCountUiTest {
         assertEquals(emptyList<Long>(), views())
     }
 }
-
