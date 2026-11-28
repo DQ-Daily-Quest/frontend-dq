@@ -183,6 +183,32 @@ class PublicRoomsViewModelTest {
         assertEquals(listOf(5L, 3L), vm.ui.value.rooms.map { it.roomId })
     }
 
+    @Test fun `server viewCount order and isHot are shown as given`() = runTest {
+        api.handler = {
+            PageDto(
+                listOf(dto(7).copy(viewCount = 90, isHot = true), dto(2).copy(viewCount = 90, isHot = true), dto(9).copy(viewCount = 0, isHot = false)),
+                0, 20, 3, 1,
+            )
+        }
+        val rooms = loggedIn().ui.value.rooms
+        assertEquals(listOf(7L, 2L, 9L), rooms.map { it.roomId })
+        assertEquals(listOf(90L, 90L, 0L), rooms.map { it.viewCount })
+        assertEquals(listOf(true, true, false), rooms.map { it.isHot })
+    }
+
+    @Test fun `search and next pages keep the selected sort`() = runTest {
+        api.handler = { c -> if (c.page == 0) page(1, 2, page = 0, totalPages = 2) else page(3, page = 1, totalPages = 2) }
+        val vm = loggedIn()
+        vm.setKeyword("러닝"); advanceUntilIdle()
+        vm.loadMore(); advanceUntilIdle()
+        assertEquals(listOf("popularity,desc", "popularity,desc", "popularity,desc"), api.calls.takeLast(3).map { it.sort })
+        assertEquals(listOf("러닝", "러닝"), api.calls.takeLast(2).map { it.keyword })
+        vm.setSort(RoomSort.NEWEST); advanceUntilIdle()
+        vm.loadMore(); advanceUntilIdle()
+        assertEquals(listOf("createdAt,desc", "createdAt,desc"), api.calls.takeLast(2).map { it.sort })
+        assertEquals(listOf("러닝", "러닝"), api.calls.takeLast(2).map { it.keyword })
+    }
+
     @Test fun `next page is appended and duplicate roomIds are dropped`() = runTest {
         api.handler = { c -> if (c.page == 0) page(1, 2, page = 0, totalPages = 2) else page(2, 3, page = 1, totalPages = 2) }
         val vm = loggedIn()

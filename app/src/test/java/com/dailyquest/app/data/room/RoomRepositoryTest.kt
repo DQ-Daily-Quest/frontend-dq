@@ -172,4 +172,16 @@ class RoomRepositoryTest {
         server.shutdown()
         assertTrue((repo.listMyRooms() as ApiResult.Failure).error is ApiException.Network)
     }
+
+    @Test fun popularityRequestKeepsServerOrderAndMapsViewCountAndHot() = runBlocking {
+        fun s(id: Long, views: Long, hot: Boolean) =
+            """{"roomId":$id,"name":"r$id","isPublic":true,"memberCount":1,"maxMembers":10,"isHot":$hot,"viewCount":$views,"joined":false}"""
+        server.enqueue(ok("""{"content":[${s(5, 30, true)},${s(9, 30, true)},${s(2, 0, false)}],"page":0,"size":20,"totalElements":3,"totalPages":1}"""))
+        val rooms = repo.listPublicRooms("a", RoomSort.POPULARITY).value().rooms
+        val url = server.takeRequest().requestUrl!!
+        assertEquals("popularity,desc", url.queryParameter("sort"))
+        assertEquals(listOf(5L, 9L, 2L), rooms.map { it.roomId })
+        assertEquals(listOf(30L, 30L, 0L), rooms.map { it.viewCount })
+        assertEquals(listOf(true, true, false), rooms.map { it.isHot })
+    }
 }

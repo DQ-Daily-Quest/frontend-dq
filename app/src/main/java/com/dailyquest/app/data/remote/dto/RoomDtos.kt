@@ -32,6 +32,8 @@ data class RoomSummaryDto(
     val maxMembers: Int = 10,
     val thumbnailUrl: String? = null,
     @SerialName("isHot") @JsonNames("hot") val isHot: Boolean = false,
+    /** API v0.15. 방 상세(GET /rooms/{id}) 조회마다 서버가 1씩 올린다. 구버전 응답에는 없을 수 있어 기본값 0. */
+    val viewCount: Long = 0,
     val joined: Boolean = false,
     val todayMissionDone: Boolean? = null,
     val pendingProofCount: Long? = null,
@@ -58,6 +60,8 @@ data class RoomDetailDto(
     val myRole: String? = null,
     val todayMission: RoomTodayMissionDto? = null,
     val createdAt: String? = null,
+    /** API v0.15. 이 응답 자체가 조회수를 1 올린 뒤의 값이다. */
+    val viewCount: Long = 0,
 )
 
 @Serializable

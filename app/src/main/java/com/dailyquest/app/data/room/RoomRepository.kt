@@ -13,7 +13,7 @@ import com.dailyquest.app.data.remote.dto.RoomSummaryDto
 import com.dailyquest.app.data.remote.dto.TransferOwnerRequest
 import com.dailyquest.app.data.remote.dto.UpdateRoomRequest
 
-/** 서버가 정의한 정렬 값. 서버는 createdAt 외의 값을 모두 인기순으로 처리한다. */
+/** 서버가 정의한 정렬 값(API v0.15). popularity,desc = 조회수 내림차순(동률은 최근 생성 우선), createdAt,desc = 최신순. */
 enum class RoomSort(val param: String) {
     POPULARITY("popularity,desc"),
     NEWEST("createdAt,desc"),
@@ -47,6 +47,7 @@ class RoomRepository(private val api: DqApi) {
 
     suspend fun listMyRooms(): ApiResult<List<Room>> = apiCall { api.listMyRooms().map { it.toRoom() } }
 
+    /** 주의: 서버가 호출마다 해당 방의 조회수를 1 올린다(API v0.15). 방에 실제로 진입할 때만 호출한다. */
     suspend fun getRoom(roomId: Long): ApiResult<RoomDetailDto> = apiCall { api.getRoom(roomId) }
 
     suspend fun listMembers(roomId: Long): ApiResult<List<RoomMemberDto>> = apiCall { api.listRoomMembers(roomId) }
@@ -97,4 +98,5 @@ internal fun RoomSummaryDto.toRoom() = Room(
     joined = joined,
     todayMissionDone = todayMissionDone,
     pendingProofCount = pendingProofCount,
+    viewCount = viewCount,
 )
