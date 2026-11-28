@@ -35,5 +35,3 @@ class RoomDetailRequestCountTest {
         compose.onNodeWithText("랭킹").assertDoesNotExist()
     }
 }
-
-
