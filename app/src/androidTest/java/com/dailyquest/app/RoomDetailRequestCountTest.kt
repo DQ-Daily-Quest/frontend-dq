@@ -8,8 +8,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * 서버는 GET /rooms/{id}를 호출할 때마다 조회수를 1 올린다(API v0.15).
- * 방에 한 번 들어가 탭을 오가는 동안 FakeApi의 방 상세 호출이 1회에 머무는지 검증한다. 실서버에는 요청하지 않는다.
+ * 방에 한 번 들어가 탭을 오가는 동안 방 상세 호출이 불필요하게 늘지 않는지 검증한다(FakeApi, 실서버 요청 없음).
+ * GET 상세는 조회수를 올리지 않지만 불필요한 중복 호출 자체를 막는 회귀 테스트로 유지한다.
  */
 class RoomDetailRequestCountTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -35,4 +35,5 @@ class RoomDetailRequestCountTest {
         compose.onNodeWithText("랭킹").assertDoesNotExist()
     }
 }
+
 
