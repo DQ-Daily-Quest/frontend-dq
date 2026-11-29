@@ -94,6 +94,3 @@ class HomeHeaderUiTest {
         waitText("서버 설명 9101")
     }
 }
-
-
-

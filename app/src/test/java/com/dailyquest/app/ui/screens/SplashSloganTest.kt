@@ -9,4 +9,3 @@ class SplashSloganTest {
         assertEquals(2, SPLASH_SLOGAN.lines().size)
     }
 }
-
