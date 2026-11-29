@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyquest.app.data.assets.BundledAssets
 import com.dailyquest.app.data.auth.AppContainer
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.remote.ApiResult
@@ -42,6 +43,8 @@ class ShopImagePrefetcher(
     private val listImageUrls: suspend () -> List<String>?,
     private val fetch: suspend (url: String) -> Boolean,
     private val parallelism: Int = PARALLELISM,
+    /** 받을 필요가 없는 주소(앱 안에 이미 있는 그림). 앱 안 파일 1단계. */
+    private val skip: (url: String) -> Boolean = { false },
 ) {
     private val mutex = Mutex()
 
@@ -52,7 +55,7 @@ class ShopImagePrefetcher(
     /** 미리 받는다. 받기에 성공한 수(이미 저장된 것 포함)를 돌려준다. 이미 끝났으면 0, 목록을 못 받으면 null. */
     suspend fun run(): Int? = mutex.withLock {
         if (finished) return 0
-        val urls = listImageUrls()?.filter { it.isNotBlank() }?.distinct() ?: return null
+        val urls = listImageUrls()?.filter { it.isNotBlank() }?.distinct()?.filterNot(skip) ?: return null
         val permits = Semaphore(parallelism)
         val ok = coroutineScope {
             urls.map { url -> async { permits.withPermit { runCatching { fetch(url) }.getOrDefault(false) } } }.awaitAll()
@@ -103,6 +106,7 @@ object ShopImages {
             ShopImagePrefetcher(
                 listImageUrls = { shopImageUrls({ type, page, size -> repository.listItems(type, page = page, size = size) }) },
                 fetch = { url -> RemoteImages.prefetch(app, url) },
+                skip = { url -> BundledAssets.get(app).has(url) },
             )
         }.also { prefetcher = it }
     }

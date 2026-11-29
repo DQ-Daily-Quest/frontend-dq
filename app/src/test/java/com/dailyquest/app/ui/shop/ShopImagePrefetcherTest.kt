@@ -103,4 +103,10 @@ class ShopImagePrefetcherTest {
         assertEquals(6, calls)
         assertEquals(6, urls!!.size)
     }
+
+    @Test fun `앱 안에 있는 그림은 받지 않는다`() = runBlocking {
+        val p = ShopImagePrefetcher(listImageUrls = { listOf("a", "b", "c") }, fetch = { fetched += it; true }, skip = { it == "b" })
+        assertEquals(2, p.run())
+        assertEquals(listOf("a", "c"), fetched.sorted())
+    }
 }

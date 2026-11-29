@@ -6,6 +6,8 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.dailyquest.app.data.assets.BundledAssets
+import com.dailyquest.app.data.assets.BundledFirstFetcher
 import com.dailyquest.app.data.avatar.AvatarModelFetcher
 import com.dailyquest.app.data.avatar.CachingAvatarModelFetcher
 import com.dailyquest.app.data.avatar.HttpAvatarModelFetcher
@@ -72,6 +74,7 @@ object DecorImages {
     }
 
     fun source(context: Context): CachedDecorImages = source ?: synchronized(this) {
-        source ?: CachedDecorImages(files(context)).also { source = it }
+        // 앱 안 그림(assets/bundled) → 기기 저장 캐시 → S3 (앱 안 파일 1단계).
+        source ?: CachedDecorImages(BundledFirstFetcher(BundledAssets.get(context), PngFormat::isPng, files(context))).also { source = it }
     }
 }
