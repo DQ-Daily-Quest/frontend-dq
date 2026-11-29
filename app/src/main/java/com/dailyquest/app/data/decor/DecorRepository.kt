@@ -96,6 +96,16 @@ class DecorRepository(private val api: DqApi) {
     suspend fun load(roomId: Long, catalog: RoomCatalog): ApiResult<RoomDecor> =
         apiCall { api.getDecorations(roomId) }.map { it.toRoomDecor(catalog) }
 
+    /** 10×8 방으로 읽기(3D 방 2단계). 옛 16칸 위치는 가장 가까운 칸으로 맞춘다([toFrontRoomDecor]). */
+    suspend fun loadFront(roomId: Long, catalog: FrontRoomCatalog): ApiResult<FrontRoomDecor> =
+        apiCall { api.getDecorations(roomId) }.map { it.toFrontRoomDecor(catalog) }
+
+    /** 10×8 방 전체 저장. 응답(서버가 저장한 결과)으로 바꾼 상태를 돌려준다. */
+    suspend fun saveFront(decor: FrontRoomDecor, catalog: FrontRoomCatalog, defaultBackground: DecorItem?): ApiResult<FrontRoomDecor> {
+        val request = buildFrontSaveRequest(decor, catalog, defaultBackground)
+        return apiCall { api.saveDecorations(decor.roomId, request) }.map { it.toFrontRoomDecor(catalog) }
+    }
+
     suspend fun available(roomId: Long, catalog: RoomCatalog): ApiResult<DecorChoices> =
         apiCall { api.listAvailableDecor(roomId) }.map { it.toChoices(catalog) }
 

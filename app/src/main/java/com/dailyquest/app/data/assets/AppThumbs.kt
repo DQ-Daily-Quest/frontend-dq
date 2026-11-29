@@ -1,5 +1,7 @@
 package com.dailyquest.app.data.assets
 
+import com.dailyquest.app.data.decor.FrontRoom
+
 /**
  * 상점·목록 썸네일의 앱 안 주소 (앱 안 썸네일 규칙).
  *
@@ -15,9 +17,12 @@ object AppThumbs {
     /** 방향별 방 그림(`_r090` 등)은 썸네일 이름의 바탕이 아니다. */
     private val ROTATED = Regex("_r\\d{3}$")
 
-    /** [modelUrl]·[imageUrl]로 만든 앱 안 썸네일 주소. 만들 수 없으면 null. */
+    /**
+     * [modelUrl]·[imageUrl]로 만든 앱 안 썸네일 주소. 만들 수 없으면 null.
+     * 서버 기본 방(`room_16x16`)은 앱이 새 방을 그리므로 새 방 썸네일(`room_10x8_thumb.png`)로 바꾼다([FrontRoom]).
+     */
     fun urlFor(modelUrl: String?, imageUrl: String?): String? =
-        fromFile(modelUrl, ".glb") ?: fromFile(imageUrl, ".png")
+        (fromFile(modelUrl, ".glb") ?: fromFile(imageUrl, ".png"))?.let(FrontRoom::swapDefaultRoomUrl)
 
     private fun fromFile(url: String?, ext: String): String? {
         val path = url?.substringBefore('?')?.substringBefore('#')?.takeIf { it.isNotBlank() } ?: return null
