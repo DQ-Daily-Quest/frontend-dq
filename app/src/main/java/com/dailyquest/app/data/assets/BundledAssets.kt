@@ -39,8 +39,30 @@ class BundledAssets(private val open: (path: String) -> InputStream?, private va
         return bytes
     }
 
-    /** [url]의 앱 안 파일이 있는지(내용 확인 포함). 미리 받기에서 건너뛸지 정할 때 쓴다. */
-    fun has(url: String): Boolean = read(url) != null
+    /**
+     * [url]의 앱 안 파일이 있는지(빈 파일·LFS 이름표 제외). 미리 받기에서 건너뛸지 정할 때 쓴다.
+     * 파일 앞부분만 읽어 빠르지만 디스크를 쓰므로 화면 스레드에서 부르지 않는다.
+     */
+    fun has(url: String): Boolean {
+        val path = pathFor(url) ?: return false
+        val head = runCatching { open(path)?.use { readHead(it) } }.getOrNull() ?: return false
+        // PNG·GLB는 LFS 이름표 글자로 시작하지 않으므로 앞부분만 보면 된다.
+        return head.isNotEmpty() && !head.startsWithLfsHead()
+    }
+
+    private fun readHead(input: InputStream): ByteArray {
+        val buf = ByteArray(LFS_HEAD.length)
+        var n = 0
+        while (n < buf.size) {
+            val r = input.read(buf, n, buf.size - n)
+            if (r < 0) break
+            n += r
+        }
+        return buf.copyOf(n)
+    }
+
+    private fun ByteArray.startsWithLfsHead(): Boolean =
+        size >= LFS_HEAD.length && String(this, 0, LFS_HEAD.length, Charsets.US_ASCII) == LFS_HEAD
 
     companion object {
         const val S3_HOST = "https://dq-uploads-prod.s3.ap-northeast-2.amazonaws.com/"
@@ -48,10 +70,11 @@ class BundledAssets(private val open: (path: String) -> InputStream?, private va
 
         /** Git LFS 이름표 파일인지(`version https://git-lfs.github.com/spec/v1` 로 시작). */
         fun isLfsPointer(bytes: ByteArray): Boolean {
-            val head = "version https://git-lfs"
-            if (bytes.size < head.length || bytes.size > 1024) return false
-            return String(bytes, 0, head.length, Charsets.US_ASCII) == head
+            if (bytes.size < LFS_HEAD.length || bytes.size > 1024) return false
+            return String(bytes, 0, LFS_HEAD.length, Charsets.US_ASCII) == LFS_HEAD
         }
+
+        private const val LFS_HEAD = "version https://git-lfs"
 
         @Volatile private var instance: BundledAssets? = null
 

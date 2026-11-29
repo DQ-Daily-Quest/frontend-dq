@@ -20,6 +20,8 @@ class BundledAssetsTest {
         "bundled/items/avatar/boy/DQ_Boy_01_Body.glb" to glb,
         "bundled/items/avatar/boy/Pointer.glb" to pointer,
         "bundled/items/furniture/my room/a.png" to byteArrayOf(9),
+        "bundled/items/empty.png" to ByteArray(0),
+        "bundled/items/big.png" to ByteArray(4096) { 1 },
     )
     private val opened = mutableListOf<String>()
     private val assets = BundledAssets(open = { p -> opened += p; files[p]?.let { ByteArrayInputStream(it) } })
@@ -40,6 +42,9 @@ class BundledAssetsTest {
         assertNull("형식이 다르면", assets.read(host + "items/furniture/my%20room/a.png", GlbFormat::isGlb))
         assertTrue(assets.has(host + "items/avatar/boy/DQ_Boy_01_Body.glb"))
         assertFalse(assets.has(host + "items/avatar/boy/Pointer.glb"))
+        assertFalse("빈 파일", assets.has(host + "items/empty.png"))
+        assertFalse("앱에 없는 파일", assets.has(host + "items/none.png"))
+        assertTrue("큰 파일도 앞부분만 보고 안다", assets.has(host + "items/big.png"))
     }
 
     @Test fun `LFS 이름표 알아보기`() {

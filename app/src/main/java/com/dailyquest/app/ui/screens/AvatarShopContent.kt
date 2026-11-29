@@ -91,6 +91,8 @@ private data class ShopCardData(
     val item: ShopItem?,
     val category: ItemCategory = ItemCategory.UNKNOWN,
     val modelUrl: String? = null,
+    /** 앱 안에서 먼저 찾을 썸네일(앱 안 썸네일 규칙). */
+    val appImageUrl: String? = null,
 )
 
 /**
@@ -213,8 +215,9 @@ private fun ShopSheetLayout(
 private fun thumbScale(type: ItemType): ContentScale = if (type == ItemType.FURNITURE) ContentScale.Fit else ContentScale.Crop
 
 // 카드에는 상점용 썸네일(있으면)을 쓴다. 3D 입어보기는 modelUrl만 쓰므로 영향이 없다.
-private fun ShopItem.toCard(owned: Boolean) = ShopCardData(itemId, name, cardImageUrl, owned, isDefault, price, this, category, modelUrl)
-private fun InventoryItem.toCard() = ShopCardData(itemId, name, cardImageUrl, true, isDefault, price, null, category, modelUrl)
+// 그림은 앱 안 썸네일(파일 이름 + _thumb.png)을 먼저 찾고, 없으면 서버 주소의 그림을 쓴다.
+private fun ShopItem.toCard(owned: Boolean) = ShopCardData(itemId, name, cardImageUrl, owned, isDefault, price, this, category, modelUrl, appThumbUrl)
+private fun InventoryItem.toCard() = ShopCardData(itemId, name, cardImageUrl, true, isDefault, price, null, category, modelUrl, appThumbUrl)
 
 /** 아바타 카드면 입어볼 아이템으로 바꾼다. 아바타 슬롯이 아닌 카테고리면 null. */
 private fun ShopCardData.toTryOn(): TryOnItem? =
@@ -444,7 +447,7 @@ private fun ProductCard(c: ShopCardData, selected: Boolean, modifier: Modifier, 
     ) {
         RemoteImage(
             c.imageUrl, Modifier.size(72.dp).background(DQColors.Soft, RoundedCornerShape(12.dp)).testTag("shopThumb_${c.id}"),
-            placeholder = "이미지 없음", contentScale = thumbScale(c.category.type),
+            placeholder = "이미지 없음", contentScale = thumbScale(c.category.type), appUrl = c.appImageUrl,
         )
         Txt(c.name, size = 11f, maxLines = 2, modifier = Modifier.padding(top = 6.dp))
         Txt(
@@ -491,7 +494,7 @@ private fun ShopDetailDialog(
                 RemoteImage(
                     item.cardImageUrl,
                     Modifier.padding(top = 12.dp).fillMaxWidth().height(190.dp).clip(RoundedCornerShape(16.dp)).background(DQColors.Soft),
-                    placeholder = "이미지 없음", contentScale = ContentScale.Fit,
+                    placeholder = "이미지 없음", contentScale = ContentScale.Fit, appUrl = item.appThumbUrl,
                 )
                 Txt("${item.type.label} · ${item.category.label}", size = 12.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 14.dp))
                 Txt(item.name, size = 20f, weight = Bold, color = DQColors.InkGreen, modifier = Modifier.padding(top = 2.dp))
@@ -538,7 +541,7 @@ private fun ShopDetailDialog(
                 ) {
                     RemoteImage(
                         item.cardImageUrl, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(DQColors.Soft),
-                        placeholder = "", contentScale = ContentScale.Fit,
+                        placeholder = "", contentScale = ContentScale.Fit, appUrl = item.appThumbUrl,
                     )
                     Column(Modifier.weight(1f)) {
                         Txt(item.name, size = 15f, weight = Bold, maxLines = 1)

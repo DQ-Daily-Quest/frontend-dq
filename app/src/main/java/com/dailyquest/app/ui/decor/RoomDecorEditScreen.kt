@@ -49,7 +49,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.asImageBitmap
+import com.dailyquest.app.data.assets.BundledAssets
+import com.dailyquest.app.data.avatar.PngFormat
 import com.dailyquest.app.data.decor.AvailableFurniture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.dailyquest.app.data.decor.Cell
 import com.dailyquest.app.data.decor.RoomCatalog
 import com.dailyquest.app.ui.components.Bold
@@ -269,7 +275,7 @@ private fun TrayCard(f: AvailableFurniture, remaining: Int, images: DecorImageSo
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        DecorThumb(f.item.listImageUrl, images, Modifier.size(64.dp))
+        DecorThumb(f.item.listImageUrl, images, Modifier.size(64.dp), appUrl = f.item.appThumbUrl)
         Txt(f.item.name, size = 11.5f, maxLines = 1, align = TextAlign.Center)
         Txt(
             when {
@@ -284,11 +290,19 @@ private fun TrayCard(f: AvailableFurniture, remaining: Int, images: DecorImageSo
 
 /** 가구 그림을 칸에 잘리지 않게 맞춰 보여준다. 방 그림과 같은 캐시를 쓴다. */
 @Composable
-fun DecorThumb(url: String?, images: DecorImageSource, modifier: Modifier = Modifier) {
-    val bitmap by produceState<ImageBitmap?>(null, url, images) {
-        value = url?.let { images.load(it).getOrNull() }
+fun DecorThumb(url: String?, images: DecorImageSource, modifier: Modifier = Modifier, appUrl: String? = null) {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(null, url, appUrl, images) {
+        // 앱 안 썸네일(방 그림 이름 + _thumb.png)을 먼저 찾고(받지 않음), 없으면 서버 주소의 그림.
+        value = appUrl?.let { bundledImage(context, it) } ?: url?.let { images.load(it).getOrNull() }
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         bitmap?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
     }
+}
+
+/** 앱 안 그림만 읽는다(인터넷 안 씀). 없거나 그림이 아니면 null. */
+private suspend fun bundledImage(context: android.content.Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    BundledAssets.get(context).read(url, PngFormat::isPng)
+        ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
 }

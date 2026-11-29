@@ -109,4 +109,17 @@ class ShopImagePrefetcherTest {
         assertEquals(2, p.run())
         assertEquals(listOf("a", "c"), fetched.sorted())
     }
+
+    @Test fun `앱 안 썸네일이 있는 상품은 서버 그림을 모으지 않는다`() = runBlocking {
+        val s3 = "https://dq-uploads-prod.s3.ap-northeast-2.amazonaws.com/items/avatar/boy"
+        fun avatar(id: Long, code: String) = ShopItem(id, code, ItemType.AVATAR, ItemCategory.TOP, 0, "$s3/$code.png", "$s3/$code.glb", false, false, "$s3/$code.png")
+        val inApp = setOf("$s3/DQ_Boy_04_Top_thumb.png")
+        val urls = shopImageUrls(listPage = { type, _, _ ->
+            ApiResult.Success(
+                if (type == ItemType.AVATAR) ShopPage(listOf(avatar(1, "DQ_Boy_04_Top"), avatar(2, "DQ_Boy_99_New")), 0, 1, 2)
+                else ShopPage(emptyList(), 0, 1, 0),
+            )
+        }, inApp = { it in inApp })
+        assertEquals("앱에 없는 새 상품만 서버 그림을 받는다", listOf("$s3/DQ_Boy_99_New.png"), urls)
+    }
 }

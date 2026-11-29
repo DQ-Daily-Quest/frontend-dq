@@ -1,5 +1,6 @@
 package com.dailyquest.app.data.decor
 
+import com.dailyquest.app.data.assets.AppThumbs
 import com.dailyquest.app.data.auth.AuthErrorMessages
 import com.dailyquest.app.data.remote.ApiErrorCode
 import com.dailyquest.app.data.remote.ApiException
@@ -27,6 +28,9 @@ data class DecorItem(
 ) {
     /** 가구 고르기 목록에 보여 줄 그림. */
     val listImageUrl: String? get() = thumbnailUrl ?: imageUrl
+
+    /** 앱 안에서 먼저 찾을 목록 썸네일(방 그림 이름 + `_thumb.png`). 앱 안에 없으면 [listImageUrl]. */
+    val appThumbUrl: String? get() = AppThumbs.urlFor(null, imageUrl)
 
     /** 배경(방 자체)으로 쓰는 아이템. 가구 목록에서는 뺀다(연동 규칙 11-7). */
     val isBackground: Boolean get() = category in BACKGROUND_CATEGORIES
