@@ -178,6 +178,12 @@ object FrontRoom {
     /** 방 3D 파일 주소(앱 안 파일과 같은 경로). */
     fun modelUrl(code: String): String = "${BundledAssets.S3_HOST}items/furniture/$code/$code.glb"
 
+    /**
+     * 3D가 그려지기 전에 깔아 두는 방 그림 주소(앱 안 파일만, S3에는 없음). 앱의 3D 방 화면을 그대로 찍은 것이라 색이 같다.
+     * 묶음의 `room_10x8.png`는 Blender로 찍어 색이 달라서 쓰지 않는다. 만드는 법은 `docs/bundle-assets-3d-room.md` 3단계.
+     */
+    fun pictureUrl(code: String): String = "${BundledAssets.S3_HOST}items/furniture/$code/${code}_3d.png"
+
     private const val OLD_PATH = "/items/furniture/$SERVER_DEFAULT_CODE/$SERVER_DEFAULT_CODE"
     private const val NEW_PATH = "/items/furniture/$CODE/$CODE"
 

@@ -152,7 +152,7 @@ class RoomDecorSaveTest {
 
     @Test fun roomCardReloadsWhenShownAgainOnlyAfterFirstLoad() = runTest(dispatcher) {
         var loads = 0
-        val card = RoomDecorViewModel(10) { loads++; ApiResult.Success(RoomDecor(10, null, emptyList())) }
+        val card = RoomDecorViewModel(10) { loads++; ApiResult.Success(com.dailyquest.app.data.decor.FrontRoomDecor(10, null, emptyList())) }
         card.onResume() // 멤버 여부를 모를 때는 받지 않는다
         advanceUntilIdle()
         assertEquals(0, loads)

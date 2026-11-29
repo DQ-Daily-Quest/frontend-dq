@@ -22,6 +22,16 @@
             android:theme="@style/Theme.DailyQuest">
         </activity>
 
+        <!-- 3D 방 3단계 확인 화면(예시 배치). 런처 아이콘 없이 adb로 연다. -->
+        <activity
+            android:name="com.dailyquest.app.debug.Room3dTestActivity"
+            android:exported="true"
+            android:label="DQ 3D 방 테스트"
+            android:screenOrientation="portrait"
+            android:taskAffinity="com.dailyquest.app.debugroom3d"
+            android:theme="@style/Theme.DailyQuest">
+        </activity>
+
         <!-- 프로필 얼굴 1단계 실험 화면. 런처 아이콘 없이 adb로 연다. -->
         <activity
             android:name="com.dailyquest.app.debug.AvatarFaceTestActivity"

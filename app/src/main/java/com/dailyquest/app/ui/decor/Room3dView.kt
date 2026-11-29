@@ -1,0 +1,232 @@
+package com.dailyquest.app.ui.decor
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.dailyquest.app.data.avatar.AvatarModelFetcher
+import com.dailyquest.app.data.avatar.AvatarModels
+import com.dailyquest.app.data.decor.FrontPlacedFurniture
+import com.dailyquest.app.data.decor.FrontRoom
+import com.dailyquest.app.ui.avatar.AvatarEngine
+import com.dailyquest.app.ui.avatar.BorrowedModels
+import com.dailyquest.app.ui.avatar.allowEmptyBounds
+import com.dailyquest.app.ui.avatar.createModelSafely
+import com.dailyquest.app.ui.proof.RemoteImage
+import io.github.sceneview.SceneView
+import io.github.sceneview.SurfaceType
+import io.github.sceneview.math.Position
+import io.github.sceneview.model.ModelInstance
+import io.github.sceneview.rememberCameraNode
+import io.github.sceneview.rememberScene
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * 새 방(10×8)을 3D로 그린다 (3D 방 3단계). 방 GLB 위에 가구 GLB를 칸 가운데에 놓는다.
+ *
+ * - 카메라는 고정이다. 방 가로가 화면 가로에 꽉 차고, 방이 세로 가운데에 온다([Room3dLayout]).
+ * - [zoomable]이면 두 손가락으로 확대·이동, 두 번 탭하면 원래대로(크게 보기 창). 아니면 [onTap]만 받는다(방 화면 카드).
+ * - 엔진·모델 보관함은 아바타와 같은 것을 쓴다([AvatarEngine]). 방을 다시 열면 만들어 둔 모델을 바로 쓴다.
+ * - 배경은 투명하다. 바깥 [modifier]의 배경색이 보인다.
+ * - UI 테스트용: 태그 `roomView`, 설명 "방, 가구 N개"(옛 2D [RoomView]와 같음).
+ *
+ * @param roomCode 그릴 방([com.dailyquest.app.data.decor.FrontRoomDecor.roomCode])
+ * @param fetcher GLB 가져오기. 기본은 앱 안 파일 → 기기 캐시 → S3([AvatarModels.fetcher])
+ */
+@Composable
+fun Room3dView(
+    roomCode: String,
+    furniture: List<FrontPlacedFurniture>,
+    modifier: Modifier = Modifier,
+    zoomable: Boolean = false,
+    onTap: (() -> Unit)? = null,
+    fetcher: AvatarModelFetcher = AvatarModels.fetcher(LocalContext.current),
+    /** 3D가 그려지기 전 방 그림을 깔지. 방 그림을 새로 찍을 때(디버그)만 끈다. */
+    showPicture: Boolean = true,
+) {
+    // 3D 엔진을 처음 만들 때 화면이 잠깐 멈추므로, 진행 표시를 먼저 그린 뒤 3D 화면을 만든다(AvatarView와 같음).
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        withFrameNanos { }
+        started = true
+    }
+    val described = modifier.semantics { contentDescription = "방, 가구 ${furniture.size}개" }.testTag("roomView")
+    if (!started) {
+        Box(described) {
+            if (showPicture) RoomPicture(roomCode)
+            CircularProgressIndicator(Modifier.align(Alignment.Center).testTag("roomViewLoading"))
+        }
+        return
+    }
+    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture)
+}
+
+@Composable
+private fun Room3dScene(
+    roomCode: String,
+    furniture: List<FrontPlacedFurniture>,
+    modifier: Modifier,
+    zoomable: Boolean,
+    onTap: (() -> Unit)?,
+    fetcher: AvatarModelFetcher,
+    showPicture: Boolean,
+) {
+    val context = LocalContext.current
+    val shared = remember { AvatarEngine.get(context) }
+    val engine = shared.engine
+    val modelLoader = shared.modelLoader
+    // 모델은 장면에 직접 넣고 뺀다(아바타와 같음). 장면을 지워도 모델은 보관함에 남는다.
+    val filamentScene = rememberScene(engine)
+    val borrowed = remember { BorrowedModels(shared.roomModels) }
+    val inScene = remember { mutableSetOf<ModelInstance>() }
+    DisposableEffect(Unit) {
+        onDispose {
+            inScene.forEach { runCatching { filamentScene.removeEntities(it.entities) } }
+            inScene.clear()
+            borrowed.returnAll()
+        }
+    }
+
+    val loader = remember(modelLoader, fetcher) {
+        RoomModelsLoader<ModelInstance>(
+            fetcher = fetcher,
+            // Filament 모델 생성·삭제는 메인 스레드에서만 한다.
+            createModel = { key, bytes ->
+                withContext(Dispatchers.Main) {
+                    val made = shared.roomModels.acquire(key) { createModelSafely(modelLoader, bytes) }
+                    borrowed.keep(made ?: error("모델을 만들지 못했습니다: $key"))
+                }
+            },
+            isReady = shared.roomModels::has,
+            reuseModel = { key -> withContext(Dispatchers.Main) { shared.roomModels.acquire(key) { null }?.let(borrowed::keep) } },
+            releaseModel = { instance ->
+                withContext(Dispatchers.Main) {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    borrowed.giveBack(instance)
+                }
+            },
+        )
+    }
+
+    val spots = remember(roomCode, furniture) { Room3dLayout.spots(roomCode, furniture) }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(loader, spots, retry) { loader.sync(spots.associate { it.key to it.url }) }
+
+    // 장면을 지금 보일 모델에 맞추고, 모델마다 자리를 정한다. 같은 이름이면 같은 모델이라 자리만 바뀐다.
+    val shown = loader.shown
+    SideEffect {
+        val want = shown.values.toSet()
+        (inScene - want).forEach { filamentScene.removeEntities(it.entities); inScene -= it }
+        val tm = engine.transformManager
+        spots.forEach { spot ->
+            val model = shown[spot.key] ?: return@forEach
+            tm.setTransform(tm.getInstance(model.root), Room3dLayout.transform(spot))
+            if (model !in inScene) { allowEmptyBounds(engine, model); filamentScene.addEntities(model.entities); inScene += model }
+        }
+    }
+
+    val cameraNode = rememberCameraNode(engine) {
+        val p = Room3dLayout.cameraPosition
+        val t = Room3dLayout.cameraTarget
+        position = Position(p[0], p[1], p[2])
+        lookAt(Position(t[0], t[1], t[2]))
+        // 카메라가 방에서 약 25칸 떨어져 있다. 가까운 면을 1로 두어 바닥 판자와 가구가 겹쳐 보이지 않게 한다.
+        near = 1f
+        far = 100f
+    }
+    var aspect by remember { mutableDoubleStateOf(0.0) }
+    var zoom by remember { mutableDoubleStateOf(1.0) }
+    var panX by remember { mutableDoubleStateOf(0.0) }
+    var panY by remember { mutableDoubleStateOf(0.0) }
+    LaunchedEffect(cameraNode, aspect, zoom, panX, panY) {
+        if (aspect <= 0.0) return@LaunchedEffect
+        cameraNode.focalLength = Room3dLayout.focalLengthMm(aspect, zoom)
+        val (sx, sy) = Room3dLayout.shift(aspect, zoom, panX, panY)
+        cameraNode.setShift(sx, sy)
+    }
+
+    var widthPx by remember { mutableIntStateOf(0) }
+    var heightPx by remember { mutableIntStateOf(0) }
+    Box(modifier.onSizeChanged { widthPx = it.width; heightPx = it.height; if (it.height > 0) aspect = it.width.toDouble() / it.height }) {
+        // 3D가 처음 그려지기 전(에뮬레이터에서 가끔 몇 초)에도 방이 보이게, 이 3D 방을 그대로 찍어 둔 그림을 뒤에 깐다.
+        // 색·자리가 같아서 3D가 그려져도 바뀌어 보이지 않는다. 확대하면 맞지 않으므로 원래 크기일 때만 보인다.
+        if (showPicture && zoom == 1.0 && panX == 0.0 && panY == 0.0) RoomPicture(roomCode)
+        SceneView(
+            modifier = Modifier.matchParentSize(),
+            surfaceType = SurfaceType.TextureSurface,
+            engine = engine,
+            modelLoader = modelLoader,
+            scene = filamentScene,
+            materialLoader = shared.materialLoader,
+            environmentLoader = shared.environmentLoader,
+            environment = shared.environment,
+            isOpaque = false,
+            autoCenterContent = false,
+            cameraNode = cameraNode,
+            cameraManipulator = null,
+        )
+        // 3D 화면 위 투명한 층이 손가락을 받는다.
+        val touch = when {
+            zoomable -> Modifier
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoomChange, _ ->
+                        if (aspect <= 0.0 || widthPx == 0 || heightPx == 0) return@detectTransformGestures
+                        zoom = (zoom * zoomChange).coerceIn(1.0, MAX_ZOOM)
+                        val (mx, my) = Room3dLayout.maxPan(aspect, zoom)
+                        panX = (panX + 2.0 * pan.x / widthPx).coerceIn(-mx, mx)
+                        panY = (panY - 2.0 * pan.y / heightPx).coerceIn(-my, my)
+                    }
+                }
+                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom = 1.0; panX = 0.0; panY = 0.0 }) }
+            onTap != null -> Modifier.clickable(onClick = onTap)
+            else -> Modifier
+        }
+        Box(Modifier.matchParentSize().then(touch))
+
+        val roomShown = spots.firstOrNull()?.key?.let { it in shown } == true
+        when (loader.status) {
+            is RoomLoadStatus.Failed -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("방을 불러오지 못했어요", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { retry++ }, modifier = Modifier.testTag("roomViewRetry")) { Text("다시 시도") }
+            }
+            else -> if (!roomShown) CircularProgressIndicator(Modifier.align(Alignment.Center).testTag("roomViewLoading"))
+        }
+    }
+}
+
+/** 크게 보기 최대 배율. */
+private const val MAX_ZOOM = 3.0
+
+/** 3D 방을 찍어 둔 그림(앱 안 파일, [FrontRoom.pictureUrl]). 가로에 꽉 차게, 세로 가운데. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.RoomPicture(roomCode: String) {
+    RemoteImage(FrontRoom.pictureUrl(roomCode), Modifier.matchParentSize(), placeholder = "", contentScale = ContentScale.Fit)
+}

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.dailyquest.app.data.avatar.AvatarModelFetcher
 import com.dailyquest.app.data.avatar.AvatarPart
 import com.dailyquest.app.data.avatar.AvatarModels
+import com.dailyquest.app.data.avatar.GlbFormat
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
 import io.github.sceneview.math.Position
@@ -235,8 +236,13 @@ private fun AvatarScene(
  * 만든 모델은 공유 보관함([AvatarModelCache])이 갖는다(3단계). 화면이 그사이 사라져도 모델은 보관함에 남아 다음에 쓰인다.
  * [AvatarPartsLoader]의 취소되지 않는 구간에서 불려 끝까지 돈다. 모두 메인 스레드에서 돈다.
  */
-private suspend fun createModelSafely(modelLoader: ModelLoader, bytes: ByteArray): ModelInstance {
+internal suspend fun createModelSafely(modelLoader: ModelLoader, bytes: ByteArray): ModelInstance {
     val model = modelLoader.createModel(ByteBuffer.wrap(bytes), releaseSourceData = false)
+    // 그림(텍스처)이 없는 GLB(방·가구)는 진행률이 1이 되지 않아 매번 제한 시간(5초)만큼 기다렸다. 기다릴 텍스처가 없으므로 바로 끝낸다(3D 방 3단계).
+    if (!GlbFormat.hasImages(bytes)) {
+        model.releaseSourceData()
+        return model.instance
+    }
     val deadline = SystemClock.uptimeMillis() + TEXTURE_LOAD_TIMEOUT_MS
     // 진행률은 렌더 루프가 매 프레임 갱신하지만, 화면이 아직 안 그려지는 중이거나 이미 사라졌을 수 있어 직접도 갱신한다.
     while (modelLoader.progress < 1f && SystemClock.uptimeMillis() < deadline) {
@@ -257,7 +263,7 @@ private const val TEXTURE_POLL_MS = 16L
  * - [returnAll]: 화면을 떠날 때 남은 것을 모두 돌려준다.
  * 모두 메인 스레드에서 부른다.
  */
-private class BorrowedModels(private val cache: AvatarModelCache<ModelInstance>) {
+internal class BorrowedModels(private val cache: AvatarModelCache<ModelInstance>) {
     private val held = mutableListOf<ModelInstance>()
     private var closed = false
 
@@ -286,7 +292,7 @@ private class BorrowedModels(private val cache: AvatarModelCache<ModelInstance>)
  * ("AABB can't be empty"). SceneView 모델 노드가 하던 일인데, 모델을 장면에 직접 넣으므로 여기서 한 번 한다.
  * 아바타 파츠는 뼈대·애니메이션이 없는 고정 모델이라 넣을 때 한 번만 보면 된다.
  */
-private fun allowEmptyBounds(engine: com.google.android.filament.Engine, instance: ModelInstance) {
+internal fun allowEmptyBounds(engine: com.google.android.filament.Engine, instance: ModelInstance) {
     val rm = engine.renderableManager
     val box = com.google.android.filament.Box()
     instance.entities.forEach { entity ->
