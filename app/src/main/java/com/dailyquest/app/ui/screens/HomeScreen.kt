@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -266,67 +267,49 @@ private fun MapRoomPin(
     personFaces: Map<Long, PersonFace?>,
     onClick: () -> Unit
 ) {
-    val wood = RoundedCornerShape(10.dp)
-
-    // 방 이름표와 그 바로 밑 멤버 얼굴 줄을 한 묶음으로, 가운데 맞춤(프로필 얼굴: 사용자 요청으로 이름표 밑으로 옮김).
+    // 방 이름·인원 라벨과 그 바로 밑 멤버 얼굴 줄을 한 묶음으로, 가운데 맞춤.
     Column(
         Modifier.at(r.label.first, r.label.second),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(
-            Modifier
-                .background(DQColors.Wood, wood)
-                .border(1.dp, DQColors.WoodLine, wood)
-                .clickable(onClick = onClick),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            val pill = RoundedCornerShape(14.dp)
-
-            Box(
-                Modifier
-                    .background(DQColors.WoodPill, pill)
-                    .border(1.5.dp, DQColors.WoodPillLine, pill)
-                    .padding(horizontal = 14.dp, vertical = 5.dp)
-            ) {
-                Txt(
-                    r.room.name,
-                    size = 13f,
-                    weight = Bold,
-                    color = DQColors.InkGreen,
-                    maxLines = 1
-                )
-            }
-
-            Row(
-                Modifier
-                    .background(
-                        Color.White.copy(alpha = 0.9f),
-                        RoundedCornerShape(10.dp)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                DqIcon(
-                    R.drawable.ic_users,
-                    13.dp
-                )
-
-                Txt(
-                    "${r.room.memberCount}명",
-                    size = 11f,
-                    weight = Bold,
-                    color = DQColors.InkGreen
-                )
-            }
-        }
+        MapRoomLabel(r.room.name, r.room.memberCount, onClick)
 
         MapRoomFaces(
             r.room.roomId, r.room.memberCount, faces, personFaces,
             Modifier.clickable(onClick = onClick),
         )
+    }
+}
+
+/** 지도 위 방 라벨 한 줄 폭 상한. 인접한 집 라벨과 겹치지 않고 지도 폭(390)을 넘지 않게 한다. */
+internal val MAP_LABEL_MAX_WIDTH = 136.dp
+
+private val MAP_LABEL_BG = Color(0xFFFFFBEE).copy(alpha = 0.92f)
+
+/**
+ * 마을 지도의 방 라벨: 방 이름과 인원을 하나의 얇은 아이보리 반투명 알약으로 합친다(테두리 없음, 은은한 그림자).
+ * 방 이름이 길면 말줄임표로 줄이고 인원은 항상 보이게 둔다.
+ */
+@Composable
+internal fun MapRoomLabel(name: String, memberCount: Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier
+            .widthIn(max = MAP_LABEL_MAX_WIDTH)
+            .shadow(2.dp, shape, spotColor = Color.Black.copy(alpha = 0.10f))
+            .background(MAP_LABEL_BG, shape)
+            .clip(shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
+            .testTag("mapRoomLabel"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Txt(name, size = 12f, weight = Bold, color = DQColors.InkGreen, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+        Txt("·", size = 12f, color = DQColors.Muted)
+        DqIcon(R.drawable.ic_users, 12.dp)
+        Txt("${memberCount}명", size = 11f, weight = Bold, color = DQColors.InkGreen, maxLines = 1, modifier = Modifier.testTag("mapRoomMembers"))
     }
 }
 

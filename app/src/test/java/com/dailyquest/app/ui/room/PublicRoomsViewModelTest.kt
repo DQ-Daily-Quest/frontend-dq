@@ -5,6 +5,11 @@ import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.data.remote.DqApi
 import com.dailyquest.app.data.remote.dto.PageDto
 import com.dailyquest.app.data.remote.dto.RoomSummaryDto
+import com.dailyquest.app.data.remote.dto.RoomViewDto
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import com.dailyquest.app.data.room.RoomRepository
 import com.dailyquest.app.data.room.RoomSort
 import kotlinx.coroutines.CompletableDeferred
@@ -36,6 +41,10 @@ class PublicRoomsViewModelTest {
 
     private class FakeApi(delegate: DqApi, var handler: suspend (Call) -> PageDto<RoomSummaryDto>) : DqApi by delegate {
         val calls = mutableListOf<Call>()
+        /** POST /rooms/{id}/view 호출 기록. */
+        val views = mutableListOf<Long>()
+        var viewHandler: suspend (Long) -> RoomViewDto = { RoomViewDto(it, 100) }
+        override suspend fun recordRoomView(roomId: Long): RoomViewDto { views += roomId; return viewHandler(roomId) }
         override suspend fun listPublicRooms(keyword: String?, sort: String?, page: Int, size: Int): PageDto<RoomSummaryDto> {
             val c = Call(keyword, sort, page, size)
             calls += c
@@ -177,10 +186,127 @@ class PublicRoomsViewModelTest {
         assertEquals(n, api.calls.size)
     }
 
+    // ---------- 조회수 증가(POST /rooms/{id}/view): 방 입장이 확정된 순간에만, 한 번만 ----------
+
+    private fun http(status: Int, code: String) = HttpException(
+        Response.error<Any>(status, """{"code":"$code","message":"m"}""".toResponseBody("application/json".toMediaType()))
+    )
+
+    @Test fun `listing searching sorting and paging never send a view`() = runTest {
+        api.handler = { c -> if (c.page == 0) page(1, 2, page = 0, totalPages = 2) else page(3, page = 1, totalPages = 2) }
+        val vm = loggedIn()
+        vm.setKeyword("a"); advanceUntilIdle()
+        vm.setSort(RoomSort.NEWEST); advanceUntilIdle()
+        vm.loadMore(); advanceUntilIdle()
+        vm.refresh(); advanceUntilIdle()
+        assertTrue(api.views.isEmpty())
+    }
+
+    @Test fun `entering a room navigates and sends exactly one view`() = runTest {
+        val vm = loggedIn()
+        var navigated = 0
+        vm.enterRoom(2) { navigated++ }
+        advanceUntilIdle()
+        assertEquals(1, navigated)
+        assertEquals(listOf(2L), api.views)
+    }
+
+    @Test fun `navigation happens before the view request completes`() = runTest {
+        val gate = CompletableDeferred<RoomViewDto>()
+        api.viewHandler = { gate.await() }
+        val vm = loggedIn()
+        var navigated = false
+        vm.enterRoom(2) { navigated = true }
+        assertTrue(navigated)
+        gate.complete(RoomViewDto(2, 5))
+        advanceUntilIdle()
+        assertEquals(5L, vm.ui.value.rooms.first { it.roomId == 2L }.viewCount)
+    }
+
+    @Test fun `fast repeated entry events send one view and navigate once`() = runTest {
+        val vm = loggedIn()
+        var navigated = 0
+        repeat(3) { vm.enterRoom(2) { navigated++ } }
+        advanceUntilIdle()
+        assertEquals(1, navigated)
+        assertEquals(listOf(2L), api.views)
+    }
+
+    @Test fun `returning to the list makes the next entry a new view`() = runTest {
+        val vm = loggedIn()
+        vm.enterRoom(2) {}; advanceUntilIdle()
+        vm.onListResumed()
+        vm.enterRoom(2) {}; advanceUntilIdle()
+        assertEquals(listOf(2L, 2L), api.views)
+    }
+
+    @Test fun `view failure never blocks navigation shows no error and is not retried`() = runTest {
+        for (failure in listOf<Throwable>(http(403, "FORBIDDEN"), http(404, "ROOM_NOT_FOUND"), IOException("offline"))) {
+            api.views.clear()
+            api.viewHandler = { throw failure }
+            val vm = loggedIn()
+            var navigated = false
+            vm.enterRoom(1) { navigated = true }
+            advanceUntilIdle()
+            assertTrue(navigated)
+            assertEquals(1, api.views.size)
+            assertNull(vm.ui.value.error)
+            assertNull(vm.ui.value.loadMoreError)
+            assertEquals(listOf(1L, 2L), vm.ui.value.rooms.map { it.roomId })
+            assertEquals(0L, vm.ui.value.rooms.first().viewCount)
+        }
+    }
+
+    @Test fun `server view count is synced without reordering or incrementing locally`() = runTest {
+        api.handler = { PageDto(listOf(dto(7).copy(viewCount = 9), dto(2).copy(viewCount = 9)), 0, 20, 2, 1) }
+        api.viewHandler = { RoomViewDto(it, 42) }
+        val vm = loggedIn()
+        vm.enterRoom(2) {}; advanceUntilIdle()
+        assertEquals(listOf(7L, 2L), vm.ui.value.rooms.map { it.roomId })
+        assertEquals(listOf(9L, 42L), vm.ui.value.rooms.map { it.viewCount })
+    }
+
+    @Test fun `view response after account switch is dropped`() = runTest {
+        val gate = CompletableDeferred<RoomViewDto>()
+        api.viewHandler = { gate.await() }
+        val vm = loggedIn(1)
+        vm.enterRoom(2) {}
+        runCurrent()
+        session.value = profile(2); advanceUntilIdle()
+        gate.complete(RoomViewDto(2, 77)); advanceUntilIdle()
+        assertTrue(vm.ui.value.rooms.none { it.viewCount == 77L })
+    }
+
     @Test fun `server order is preserved without client sorting`() = runTest {
         api.handler = { PageDto(listOf(dto(5).copy(memberCount = 1), dto(3).copy(memberCount = 9)), 0, 20, 2, 1) }
         val vm = loggedIn()
         assertEquals(listOf(5L, 3L), vm.ui.value.rooms.map { it.roomId })
+    }
+
+    @Test fun `server viewCount order and isHot are shown as given`() = runTest {
+        api.handler = {
+            PageDto(
+                listOf(dto(7).copy(viewCount = 90, isHot = true), dto(2).copy(viewCount = 90, isHot = true), dto(9).copy(viewCount = 0, isHot = false)),
+                0, 20, 3, 1,
+            )
+        }
+        val rooms = loggedIn().ui.value.rooms
+        assertEquals(listOf(7L, 2L, 9L), rooms.map { it.roomId })
+        assertEquals(listOf(90L, 90L, 0L), rooms.map { it.viewCount })
+        assertEquals(listOf(true, true, false), rooms.map { it.isHot })
+    }
+
+    @Test fun `search and next pages keep the selected sort`() = runTest {
+        api.handler = { c -> if (c.page == 0) page(1, 2, page = 0, totalPages = 2) else page(3, page = 1, totalPages = 2) }
+        val vm = loggedIn()
+        vm.setKeyword("러닝"); advanceUntilIdle()
+        vm.loadMore(); advanceUntilIdle()
+        assertEquals(listOf("popularity,desc", "popularity,desc", "popularity,desc"), api.calls.takeLast(3).map { it.sort })
+        assertEquals(listOf("러닝", "러닝"), api.calls.takeLast(2).map { it.keyword })
+        vm.setSort(RoomSort.NEWEST); advanceUntilIdle()
+        vm.loadMore(); advanceUntilIdle()
+        assertEquals(listOf("createdAt,desc", "createdAt,desc"), api.calls.takeLast(2).map { it.sort })
+        assertEquals(listOf("러닝", "러닝"), api.calls.takeLast(2).map { it.keyword })
     }
 
     @Test fun `next page is appended and duplicate roomIds are dropped`() = runTest {

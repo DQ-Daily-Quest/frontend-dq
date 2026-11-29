@@ -51,7 +51,7 @@ import com.dailyquest.app.ui.components.RoomInterior
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.theme.DQColors
 
-private val TABS = listOf("피드", "미션", "랭킹")
+private val TABS = listOf("피드", "미션")
 
 private val SAMPLE_ROOM = Room(1L, "우리들의 아지트", 4L, false, joined = true)
 
@@ -207,7 +207,7 @@ fun MockRoomScreen(roomId: Long) {
                     nav.navigate(Routes.SHOP)
                 }
 
-                // 피드 / 미션 / 랭킹 탭
+                // 피드 / 미션 탭
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -405,21 +405,6 @@ fun MockRoomScreen(roomId: Long) {
                         ) {
                             Txt(
                                 "미션 목록 준비 중",
-                                size = 14f,
-                                color = DQColors.Muted
-                            )
-                        }
-                    }
-
-                    "랭킹" -> {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Txt(
-                                "랭킹 정보 준비 중",
                                 size = 14f,
                                 color = DQColors.Muted
                             )

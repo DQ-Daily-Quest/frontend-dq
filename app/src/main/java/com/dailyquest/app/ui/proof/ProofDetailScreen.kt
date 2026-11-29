@@ -74,6 +74,15 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
     var confirm by remember { mutableStateOf<VoteChoice?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(ui.deleted) { if (ui.deleted) nav.backOrHome() }
+    // 승인/거절이 서버에서 확정되면 결과를 안내하고 이전 목록(대기 목록, 피드, 미션 등)으로 돌아간다.
+    // 상세 화면은 백스택에서 빠지므로 뒤로가기에서 처리 전 상태가 다시 보이지 않는다.
+    val toast = com.dailyquest.app.ui.components.LocalDqToast.current
+    androidx.compose.runtime.LaunchedEffect(ui.voteCompleted) {
+        if (!ui.voteCompleted) return@LaunchedEffect
+        ui.voteNotice?.let { toast.show(it) }
+        viewModel.consumeVoteCompleted()
+        nav.backOrHome()
+    }
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("proofDetail")) {

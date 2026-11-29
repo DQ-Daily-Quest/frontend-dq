@@ -257,6 +257,19 @@ class ProofViewModelsTest {
         assertTrue(vm.ui.value.voteNotice!!.contains("+50"))
     }
 
+    @Test fun successfulVoteRaisesOneShotCompletionAndFailureDoesNot() = runTest {
+        val vm = detailVm(); advanceUntilIdle()
+        api.vote = { throw http(409, "PROOF_ALREADY_FINALIZED") }
+        vm.reject(); advanceUntilIdle()
+        assertFalse(vm.ui.value.voteCompleted)
+        api.vote = { voteDto("REJECTED") }
+        vm.reject(); advanceUntilIdle()
+        assertTrue(vm.ui.value.voteCompleted)
+        assertTrue(vm.ui.value.voteNotice!!.contains("거절"))
+        vm.consumeVoteCompleted()
+        assertFalse(vm.ui.value.voteCompleted); assertNull(vm.ui.value.voteNotice)
+    }
+
     @Test fun voteReloadsDetailAndNotifies() = runTest {
         var changed = 0
         val vm = detailVm { changed++ }; advanceUntilIdle()

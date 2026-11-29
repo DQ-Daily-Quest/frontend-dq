@@ -103,7 +103,7 @@ import com.dailyquest.app.ui.room.LocalAppContainer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.ui.theme.DQColors
 
-private val TABS = listOf("피드", "미션", "랭킹")
+private val TABS = listOf("피드", "미션")
 
 /** 03 · 방 내부 — 서버의 방 상세·멤버 데이터만 사용한다. Mock 방은 [MockRoomScreen]에서만 열린다. */
 @Composable
@@ -363,9 +363,6 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                             } else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                                 Txt("참여 후 방의 미션을 볼 수 있어요.", size = 14f, color = DQColors.Muted)
                             }
-                        else -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Txt("랭킹 정보 준비 중", size = 14f, color = DQColors.Muted)
-                        }
                     }
                     // 아래 "+ 미션 보내기" 버튼에 가리지 않게.
                     Spacer(Modifier.height(110.dp))

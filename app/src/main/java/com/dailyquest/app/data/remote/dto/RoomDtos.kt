@@ -32,6 +32,8 @@ data class RoomSummaryDto(
     val maxMembers: Int = 10,
     val thumbnailUrl: String? = null,
     @SerialName("isHot") @JsonNames("hot") val isHot: Boolean = false,
+    /** API v0.15. 구버전 응답에는 없을 수 있어 기본값 0. */
+    val viewCount: Long = 0,
     val joined: Boolean = false,
     val todayMissionDone: Boolean? = null,
     val pendingProofCount: Long? = null,
@@ -58,7 +60,13 @@ data class RoomDetailDto(
     val myRole: String? = null,
     val todayMission: RoomTodayMissionDto? = null,
     val createdAt: String? = null,
+    /** API v0.15. GET 상세는 조회수를 올리지 않는다. */
+    val viewCount: Long = 0,
 )
+
+/** POST /rooms/{roomId}/view 200 응답. viewCount는 증가가 반영된 서버 값. */
+@Serializable
+data class RoomViewDto(val roomId: Long, val viewCount: Long = 0)
 
 @Serializable
 data class RoomMemberDto(

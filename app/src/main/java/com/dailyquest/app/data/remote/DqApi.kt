@@ -5,6 +5,7 @@ import com.dailyquest.app.data.remote.dto.CreateMissionRequest
 import com.dailyquest.app.data.remote.dto.ItemDto
 import com.dailyquest.app.data.remote.dto.MyItemDto
 import com.dailyquest.app.data.remote.dto.PurchaseDto
+import com.dailyquest.app.data.remote.dto.RoomViewDto
 import com.dailyquest.app.data.remote.dto.CreateRoomRequest
 import com.dailyquest.app.data.remote.dto.CreateRoomResponse
 import com.dailyquest.app.data.remote.dto.InviteCodeDto
@@ -149,6 +150,11 @@ interface DqApi {
 
     @GET("rooms/{roomId}")
     suspend fun getRoom(@Path("roomId") roomId: Long): RoomDetailDto
+
+    /** 조회수 +1(본문 없음, 200). 호출마다 증가하므로 연결 실패 자동 재전송을 끈다. 403 FORBIDDEN(비공개 방 비멤버), 404 ROOM_NOT_FOUND. */
+    @Headers("X-DQ-No-Retry: true")
+    @POST("rooms/{roomId}/view")
+    suspend fun recordRoomView(@Path("roomId") roomId: Long): RoomViewDto
 
     @GET("rooms/{roomId}/members")
     suspend fun listRoomMembers(@Path("roomId") roomId: Long): List<RoomMemberDto>

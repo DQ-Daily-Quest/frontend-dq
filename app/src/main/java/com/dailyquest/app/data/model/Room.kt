@@ -12,5 +12,7 @@ data class Room(
     val isHot: Boolean = false,
     val joined: Boolean = false,
     val todayMissionDone: Boolean? = null,
-    val pendingProofCount: Long? = null
+    val pendingProofCount: Long? = null,
+    /** 서버가 내려준 조회수(API v0.15). 표시용이며 클라이언트 정렬에는 쓰지 않는다. */
+    val viewCount: Long = 0,
 )
