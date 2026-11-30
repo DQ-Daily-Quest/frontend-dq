@@ -60,7 +60,7 @@ import com.dailyquest.app.ui.theme.DailyQuestTheme
  * 3D 방 3단계 디버그 전용 확인 화면. debug 빌드에만 들어가고 런처 아이콘이 없다.
  * `adb shell am start -n com.dailyquest.app/.debug.Room3dTestActivity`
  * 서버 없이 예시 배치(모서리·2칸·2×2·방향·러그 겹침)를 3D 방에 놓아 위치와 방향을 눈으로 확인한다.
- * 아래 크게 보기 방은 가구를 눌러 고르고(4-1) 끌어 옮기고(4-2) "돌리기"로 90도씩 돌린다(4-3). 겹친 가구는 빨갛게 보인다.
+ * 아래 크게 보기 방은 가구를 눌러 고르고(4-1) 끌어 옮기고(4-2) ↺·↻로 90도씩 돌린다(4-3). 겹친 가구는 빨갛게 보인다.
  * 고른 가구 이름·칸·방향과 겹친 가구 수가 아래에 나온다.
  * "사진 찍기"(4-4): 저장할 때와 같은 방법으로 방 사진(640×480 JPG)을 만들어 아래에 보여 주고 앱 캐시 `room_thumb.jpg`에 쓴다(서버에 올리지 않음).
  *
@@ -147,13 +147,15 @@ private fun Room3dTestScreen() {
                 selected?.let { furniture[it].let { f -> "${it + 1}번 ${f.item.code} (${f.placement.gridX}, ${f.placement.gridY}) ${f.placement.rotation.degrees}°" } } ?: "고른 가구 없음",
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).testTag("pickedName"),
             )
-            OutlinedButton(
-                onClick = {
-                    val i = selected ?: return@OutlinedButton
-                    furniture = furniture.mapIndexed { j, f -> if (j == i) f.copy(placement = FrontLayout.rotate(catalog, f.placement)) else f }
-                },
-                enabled = selected != null, modifier = Modifier.testTag("rotate"),
-            ) { Text("돌리기") }
+            for ((label, clockwise) in listOf("↺" to false, "↻" to true)) {
+                OutlinedButton(
+                    onClick = {
+                        val i = selected ?: return@OutlinedButton
+                        furniture = furniture.mapIndexed { j, f -> if (j == i) f.copy(placement = FrontLayout.rotate(catalog, f.placement, clockwise)) else f }
+                    },
+                    enabled = selected != null, modifier = Modifier.testTag(if (clockwise) "rotateRight" else "rotateLeft"),
+                ) { Text(label) }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("겹친 가구 ${problems.size}개", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).testTag("problemCount"))

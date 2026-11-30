@@ -148,6 +148,10 @@ class RoomDecorEditViewModelTest {
         assertTrue(FrontLayout.fitsInRoom(catalog, p))
         repeat(3) { vm.rotateSelected() }
         assertEquals(Rotation.R0, vm.ui.value.selected!!.placement.rotation)
+        vm.rotateSelected(clockwise = true)
+        assertEquals("오른쪽으로 돌리면 270°", Rotation.R270, vm.ui.value.selected!!.placement.rotation)
+        vm.rotateSelected(clockwise = false)
+        assertEquals(Rotation.R0, vm.ui.value.selected!!.placement.rotation)
     }
 
     @Test fun removeDeletesSelectedAndFreesCount() = runTest(dispatcher) {

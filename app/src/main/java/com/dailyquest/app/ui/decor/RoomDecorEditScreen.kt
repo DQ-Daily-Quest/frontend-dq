@@ -233,10 +233,12 @@ private fun EditBody(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (selected == null) {
-                Txt("가구를 누르면 돌리거나 뺄 수 있어요. 잡고 끌면 옮겨져요.", size = 12f, color = DQColors.Muted)
+                Txt("가구를 누르면 왼쪽·오른쪽으로 돌리거나 뺄 수 있어요. 잡고 끌면 옮겨져요.", size = 12f, color = DQColors.Muted)
             } else {
                 Txt(selected.item.name, size = 14f, weight = Bold, maxLines = 1, modifier = Modifier.weight(1f).testTag("decorEditSelected"))
-                Btn("돌리기", Modifier.width(76.dp).height(36.dp).testTag("decorRotate"), style = BtnStyle.Outline, size = 13f, onClick = vm::rotateSelected)
+                // 위에서 내려다볼 때 반시계(↺)·시계(↻) 방향으로 90도.
+                Btn("↺ 왼쪽", Modifier.width(72.dp).height(36.dp).testTag("decorRotateLeft"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = false) }
+                Btn("↻ 오른쪽", Modifier.width(84.dp).height(36.dp).testTag("decorRotateRight"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = true) }
                 Btn("빼기", Modifier.width(64.dp).height(36.dp).testTag("decorRemove"), style = BtnStyle.Outline, size = 13f, onClick = vm::removeSelected)
             }
         }

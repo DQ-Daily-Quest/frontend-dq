@@ -72,6 +72,9 @@ enum class Rotation(val degrees: Int, private val fileSuffix: String) {
     /** 회전 버튼을 누를 때의 다음 방향. */
     fun next(): Rotation = entries[(ordinal + 1) % entries.size]
 
+    /** 반대쪽으로 90도(3D 방 "오른쪽으로 돌리기"). */
+    fun previous(): Rotation = entries[(ordinal + entries.size - 1) % entries.size]
+
     /**
      * 서버 `imageUrl`(0° 그림)에서 이 방향 그림의 주소를 만든다. 규칙: `.png` 앞에 `_r090`·`_r180`·`_r270`을 붙인다(연동 규칙 11-2).
      * `.png`로 끝나지 않는 주소는 규칙을 적용할 수 없어 그대로 돌려준다.

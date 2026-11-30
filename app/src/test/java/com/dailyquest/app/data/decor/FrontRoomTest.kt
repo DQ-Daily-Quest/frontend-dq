@@ -40,6 +40,18 @@ class FrontRoomTest {
         assertEquals(at("desk_oak", 3, 4), seen.last())
     }
 
+    @Test fun `오른쪽으로 돌리면 반대 방향, 왼쪽·오른쪽을 섞어도 두 자리만 오간다`() {
+        // 0° → 오른쪽(시계) = 270°, 왼쪽(반시계) = 90°. 같은 1×2라 같은 칸.
+        assertEquals(at("desk_oak", 4, 4, Rotation.R270), FrontLayout.rotate(catalog, at("desk_oak", 3, 4), clockwise = true))
+        assertEquals(at("desk_oak", 4, 4, Rotation.R90), FrontLayout.rotate(catalog, at("desk_oak", 3, 4), clockwise = false))
+        // 왼쪽 → 오른쪽이면 제자리
+        val back = FrontLayout.rotate(catalog, FrontLayout.rotate(catalog, at("desk_oak", 3, 4)), clockwise = true)
+        assertEquals(at("desk_oak", 3, 4), back)
+        var p = at("desk_oak", 3, 4)
+        val seen = listOf(true, true, false, true, false, false, false, true).map { cw -> p = FrontLayout.rotate(catalog, p, cw); p }
+        assertEquals(setOf(4 to 4, 3 to 4), seen.map { it.gridX to it.gridY }.toSet())
+    }
+
     @Test fun `벽에 붙은 가구를 돌리면 방 안으로 들어온다`() {
         // 맨 앞줄(gridY 7) 2×1 → 1×2는 7~8줄이 되므로 6~7줄로
         assertEquals(at("desk_oak", 4, 6, Rotation.R90), FrontLayout.rotate(catalog, at("desk_oak", 3, 7)))

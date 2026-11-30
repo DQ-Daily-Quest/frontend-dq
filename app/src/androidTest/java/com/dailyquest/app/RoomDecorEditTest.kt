@@ -82,8 +82,10 @@ class RoomDecorEditTest {
         compose.onNode(hasTestTag("roomView") and hasAnyAncestor(hasTestTag("decorEditRoom")) and hasContentDescription("방, 가구 1개")).assertExists()
         remaining(142, "남은 1개")
 
-        compose.onNodeWithTag("decorRotate").performClick()
+        compose.onNodeWithTag("decorRotateRight").performClick()
         status("가구 1개") // 돌려도 겹치거나 방 밖으로 나가지 않는다
+        compose.onNodeWithTag("decorRotateLeft").performClick()
+        status("가구 1개")
 
         compose.onNodeWithTag("decorTray_142").performClick()
         status("가구 2개")

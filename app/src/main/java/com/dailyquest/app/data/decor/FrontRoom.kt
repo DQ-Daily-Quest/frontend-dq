@@ -138,13 +138,14 @@ object FrontLayout {
     }
 
     /**
-     * 90도 돌린 자리(4단계 4-3). 차지한 칸들의 가운데를 되도록 그대로 두고, 방 밖으로 나가면 방 안으로 밀어 넣는다.
+     * 90도 돌린 자리(4단계 4-3). [clockwise]는 위에서 내려다볼 때 시계 방향("오른쪽으로 돌리기" ↻, 각도 −90),
+     * 아니면 반시계 방향("왼쪽으로 돌리기" ↺, 각도 +90). 0°일 때 앞면이 카메라를 보고, +90°면 화면 오른쪽을 본다. 차지한 칸들의 가운데를 되도록 그대로 두고, 방 밖으로 나가면 방 안으로 밀어 넣는다.
      * 겹침은 그대로 둔다(화면에 빨갛게 보여 줌).
      * 2×1 → 1×2처럼 반 칸 어긋나면 0°·180° → 90°·270°는 큰 쪽, 반대는 작은 쪽으로 맞춘다.
      * 그래서 계속 돌려도 0°와 180°, 90°와 270°가 같은 칸이고 가구가 방 안을 걸어가지 않는다.
      */
-    fun rotate(room: FrontRoomCatalog, p: FrontPlacement): FrontPlacement {
-        val r = p.rotation.next()
+    fun rotate(room: FrontRoomCatalog, p: FrontPlacement, clockwise: Boolean = false): FrontPlacement {
+        val r = if (clockwise) p.rotation.previous() else p.rotation.next()
         val (w, d) = p.spec.size(r)
         val up = r.degrees % 180 != 0
         fun snap(v: Float) = if (up) kotlin.math.floor(v + 0.5f).toInt() else kotlin.math.ceil(v - 0.5f).toInt()

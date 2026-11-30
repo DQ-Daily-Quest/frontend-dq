@@ -155,10 +155,13 @@ class RoomDecorEditViewModel(
         update { s -> s.copy(items = s.items.map { if (it.key == key) it.copy(placement = it.placement.copy(gridX = start.x, gridY = start.y)) else it }) }
     }
 
-    /** 선택한 가구를 90도 돌린다([FrontLayout.rotate]: 가운데를 지키고 방 안으로). */
-    fun rotateSelected() {
+    /**
+     * 선택한 가구를 90도 돌린다([FrontLayout.rotate]: 가운데를 지키고 방 안으로).
+     * [clockwise]면 "오른쪽으로 돌리기"(위에서 볼 때 시계 방향), 아니면 "왼쪽으로 돌리기".
+     */
+    fun rotateSelected(clockwise: Boolean = false) {
         val sel = _ui.value.selected ?: return
-        val turned = FrontLayout.rotate(catalog, sel.placement)
+        val turned = FrontLayout.rotate(catalog, sel.placement, clockwise)
         update { s -> s.copy(items = s.items.map { if (it.key == sel.key) it.copy(placement = turned) else it }) }
     }
 
