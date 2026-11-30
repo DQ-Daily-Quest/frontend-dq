@@ -69,7 +69,7 @@ private val SERVER_BACKED_ROUTES = PUBLIC_ROUTES + setOf(
     Routes.PROOF_SUBMIT, Routes.PROOF_DETAIL, Routes.PENDING_PROOFS, Routes.FEED, Routes.NOTIFICATIONS,
     Routes.SHOP, Routes.COIN_HISTORY, Routes.INVENTORY,
     Routes.PROFILE_EDIT, Routes.PASSWORD_CHANGE, Routes.WITHDRAW,
-    Routes.ROOM_DECOR, Routes.HOME, Routes.HOME_PUBLIC, Routes.ROOM, Routes.FEED,
+    Routes.ROOM_DECOR, Routes.MY_ROOM_DECOR, Routes.HOME, Routes.HOME_PUBLIC, Routes.ROOM, Routes.FEED,
 )
 
 @Composable

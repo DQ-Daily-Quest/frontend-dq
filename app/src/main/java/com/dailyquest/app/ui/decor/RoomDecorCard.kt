@@ -78,12 +78,42 @@ fun RoomDecorCard(
     val catalog = remember { FrontRoomCatalogs.load(context) }
     val vm: RoomDecorViewModel = viewModel(key = "roomDecor-$roomId", factory = RoomDecorViewModel.Factory(container, roomId, catalog))
     val ui by vm.ui.collectAsStateWithLifecycle()
-    var fullScreen by rememberSaveable(roomId) { mutableStateOf(false) }
 
     LaunchedEffect(roomId, isMember, canViewDecor) { vm.setAccess(isMember = isMember, canViewDecor = canViewDecor) }
     // 편집 화면에서 저장하고 돌아오면(또는 다른 멤버가 바꿨으면) 다시 받는다. 받는 동안 이전 모습은 그대로 보인다.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResume() }
 
+    DecorRoomCard(ui, showDecorate = isMember, onDecorate = onDecorate, modifier = modifier, cardTag = "roomDecorCard", stateKey = roomId)
+}
+
+/**
+ * 내 방(개인 방) 카드 (개인 방 P-2, 마이페이지). 내 방 API로 읽어 3D로 그린다. 누르면 크게 보기.
+ * 꾸미기 버튼은 카드에 두지 않고 화면 쪽(마이페이지)에서 "아바타 꾸미기"와 나란히 둔다.
+ */
+@Composable
+fun MyRoomCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val container = LocalAppContainer.current
+    val catalog = remember { FrontRoomCatalogs.load(context) }
+    val vm: RoomDecorViewModel = viewModel(key = "myRoomDecor", factory = RoomDecorViewModel.MyRoomFactory(container, catalog))
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.setAccess(isMember = true, canViewDecor = true) }
+    // 내 방 꾸미기에서 저장하고 돌아오면 다시 받는다.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResume() }
+    DecorRoomCard(ui, showDecorate = false, onDecorate = {}, modifier = modifier, cardTag = "myRoomCard", stateKey = -1L)
+}
+
+/** 꾸민 방 카드 그리기(그룹 방·내 방 공통). [showDecorate]면 카드 아래 테두리에 "방 꾸미기" 버튼. */
+@Composable
+private fun DecorRoomCard(
+    ui: RoomDecorUiState,
+    showDecorate: Boolean,
+    onDecorate: () -> Unit,
+    modifier: Modifier,
+    cardTag: String,
+    stateKey: Long,
+) {
+    var fullScreen by rememberSaveable(stateKey) { mutableStateOf(false) }
     val furniture = ui.decor?.furniture.orEmpty()
     val shape = RoundedCornerShape(20.dp)
     // 크기는 예전 고정 일러스트(RoomInterior, 358×252 디자인)와 같은 비율이다. 방 화면의 다른 부분 위치가 바뀌지 않게 하기 위해서다.
@@ -93,13 +123,13 @@ fun RoomDecorCard(
     Box(modifier.fillMaxWidth()) {
     Box(
         Modifier
-            .padding(bottom = if (isMember) DECOR_BUTTON_HEIGHT / 2 else 0.dp)
+            .padding(bottom = if (showDecorate) DECOR_BUTTON_HEIGHT / 2 else 0.dp)
             .fillMaxWidth()
             .aspectRatio(CARD_WIDTH / CARD_HEIGHT)
             .clip(shape)
             .border(1.dp, Color(0xFFE8D9BF), shape)
             .background(DQColors.Soft, shape)
-            .testTag("roomDecorCard"),
+            .testTag(cardTag),
     ) {
         Room3dView(
             roomCode = ui.roomCode,
@@ -112,7 +142,7 @@ fun RoomDecorCard(
             CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp).testTag("roomDecorLoading"), strokeWidth = 3.dp)
         }
     }
-    if (isMember) {
+    if (showDecorate) {
         Row(
             Modifier.align(Alignment.BottomCenter).height(DECOR_BUTTON_HEIGHT)
                 .shadow(6.dp, CircleShape, spotColor = DQColors.Shadow.copy(alpha = 0.35f))

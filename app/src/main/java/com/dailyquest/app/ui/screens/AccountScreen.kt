@@ -40,6 +40,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.Routes
+import com.dailyquest.app.navigation.switchTo
+import com.dailyquest.app.ui.decor.MyRoomCard
 import com.dailyquest.app.ui.components.DqCard
 import com.dailyquest.app.ui.components.Medium
 import com.dailyquest.app.ui.components.SessionCoinPill
@@ -118,6 +120,10 @@ fun AccountScreen() {
                     } else if (ui.refreshing && !ui.loaded) {
                         Txt("불러오는 중…", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
                     }
+                    MyRoomSection(
+                        onAvatar = { nav.switchTo(Routes.SHOP) },
+                        onRoom = { nav.navigate(Routes.MY_ROOM_DECOR) { launchSingleTop = true } },
+                    )
                     StatsRow(profile)
                     MenuGroup {
                         MenuItem("프로필 수정", "myEditProfile") { nav.navigate(Routes.PROFILE_EDIT) { launchSingleTop = true } }
@@ -157,6 +163,22 @@ private fun ProfileCard(profile: UserProfile) {
                     Txt("가입일 $it", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp).testTag("myJoinedAt"))
                 }
             }
+        }
+    }
+}
+
+/**
+ * 내 방(개인 방 P-2): 3D로 그린 내 방 카드와 "아바타 꾸미기"·"방 꾸미기" 버튼.
+ * 아바타 꾸미기는 상점 아바타 탭(입어 보기·착용), 방 꾸미기는 내 방 편집 화면을 연다.
+ */
+@Composable
+private fun MyRoomSection(onAvatar: () -> Unit, onRoom: () -> Unit) {
+    Column(Modifier.padding(top = 16.dp).fillMaxWidth().testTag("myRoomSection")) {
+        Txt("내 방", size = 17f, weight = Bold, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+        MyRoomCard()
+        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Btn("아바타 꾸미기", Modifier.weight(1f).height(44.dp).testTag("myAvatarDecorate"), style = BtnStyle.Outline, size = 14f, onClick = onAvatar)
+            Btn("방 꾸미기", Modifier.weight(1f).height(44.dp).testTag("myRoomDecorate"), size = 14f, onClick = onRoom)
         }
     }
 }

@@ -81,4 +81,14 @@ class RoomDecorViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             RoomDecorViewModel(roomId) { container.decorRepository.loadFront(it, catalog) } as T
     }
+
+    /** 내 방(개인 방, 마이페이지). 내 방 API로 읽는다. 방 번호는 쓰지 않는다. */
+    class MyRoomFactory(
+        private val container: AppContainer,
+        private val catalog: FrontRoomCatalog,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            RoomDecorViewModel(0) { container.decorRepository.loadMine(catalog) } as T
+    }
 }
