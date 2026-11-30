@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import android.util.LruCache
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
@@ -99,6 +100,7 @@ private const val MAX_EDGE = 1280
  * 앱 안에 같은 그림(assets/bundled)이 있으면 그것을 쓰고, 없으면 받는다. 받은 파일은 서버가 허용하면 기기에 저장해 다시 받지 않는다([RemoteImages]).
  * [contentScale] 기본은 칸을 꽉 채우고 넘치는 부분을 자른다(Crop). 상점 가구 그림처럼 잘리면 안 되는 그림은 Fit을 넘긴다(STEP 10-8).
  * [appUrl]을 주면 그 그림을 **앱 안에서만** 먼저 찾는다(받지 않음). 없으면 [url]로 평소처럼(앱 안 썸네일 규칙, [com.dailyquest.app.data.assets.AppThumbs]).
+ * [fallback]이 있으면 그림이 없을 때 안내 글자 대신 그것을 그린다(방 사진이 없을 때 집 그림 등).
  */
 @Composable
 fun RemoteImage(
@@ -107,6 +109,7 @@ fun RemoteImage(
     placeholder: String = "미리보기를 불러올 수 없어요",
     contentScale: ContentScale = ContentScale.Crop,
     appUrl: String? = null,
+    fallback: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var attempt by remember(url, appUrl) { mutableIntStateOf(0) }
@@ -131,6 +134,7 @@ fun RemoteImage(
     Box(modifier.let { if (bitmap == null && !url.isNullOrBlank()) it.clickable { attempt++ } else it }, contentAlignment = Alignment.Center) {
         val b = bitmap
         if (b != null) Image(b.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = contentScale)
+        else if (fallback != null) fallback()
         else Txt(placeholder, size = 12f, color = DQColors.Muted)
     }
 }

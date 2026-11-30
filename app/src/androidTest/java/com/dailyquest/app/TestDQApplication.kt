@@ -160,7 +160,7 @@ class TestDQApplication : DQApplication() {
         )
         private val roomNames = mapOf(9001L to "서버 공개방 A", 9002L to "서버 공개방 B") +
             (1..5).associate { 9100L + it to "서버 내 방 $it" }
-        override suspend fun listMyRooms(): List<RoomSummaryDto> = ((1..5).map {
+        override suspend fun listMyRooms(): List<RoomSummaryDto> = ((1..TestRoomCalls.mineCount).map {
             RoomSummaryDto(roomId = 9100L + it, name = "서버 내 방 $it", isPublic = it % 2 == 0, memberCount = it.toLong(), maxMembers = 10, joined = true)
         } + TestRoomCalls.created.map {
             RoomSummaryDto(roomId = it.roomId, name = it.name, isPublic = it.isPublic, memberCount = 1, maxMembers = it.maxMembers, joined = true)
@@ -197,7 +197,8 @@ class TestDQApplication : DQApplication() {
         )
 
         private fun baseRoom(roomId: Long): RoomDetailDto {
-            val isPublic = roomId == 9001L || roomId == 9002L || (roomId in 9101L..9105L && roomId % 2 == 0L)
+            val lastMine = 9100L + maxOf(5, TestRoomCalls.mineCount)
+            val isPublic = roomId == 9001L || roomId == 9002L || (roomId in 9101L..lastMine && roomId % 2 == 0L)
             if (roomId == TestRoomCalls.forbiddenRoomId) throw HttpException(
                 Response.error<Any>(403, """{"code":"FORBIDDEN","message":"x"}""".toResponseBody("application/json".toMediaType()))
             )
@@ -211,7 +212,7 @@ class TestDQApplication : DQApplication() {
             val role = when {
                 roomId == 9001L -> null
                 roomId == 9101L -> "OWNER"
-                roomId == 9002L || roomId in 9102L..9105L -> "MEMBER"
+                roomId == 9002L || roomId in 9102L..lastMine -> "MEMBER"
                 else -> throw HttpException(
                     Response.error<Any>(404, """{"code":"ROOM_NOT_FOUND","message":"x"}""".toResponseBody("application/json".toMediaType()))
                 )
@@ -732,7 +733,7 @@ object TestRoomCalls {
     @Volatile var createFailure: Throwable? = null
     fun reset() {
         created.clear(); createCalls = 0; createFailure = null; forbiddenRoomId = null; membersRequested.clear()
-        detailRequested.clear(); viewRecorded.clear(); viewFailure = null
+        detailRequested.clear(); viewRecorded.clear(); viewFailure = null; mineCount = 5
         calls.clear(); joined.clear(); left.clear(); gone.clear(); kicked.clear(); transferred.clear()
         renamed.clear(); describedAs.clear(); maxOverride.clear(); publicOverride.clear(); inviteOverride.clear()
         mutationFailure = null; lastUpdate = null; memberAvatars.clear(); extraMembers.clear(); usersRequested.clear()
@@ -766,6 +767,8 @@ object TestRoomCalls {
     /** POST /rooms/{id}/view 호출 기록과 실패 설정. 실서버에는 요청하지 않는다. */
     val viewRecorded: MutableList<Long> = java.util.Collections.synchronizedList(mutableListOf())
     @Volatile var viewFailure: Throwable? = null
+    /** GET /rooms/mine가 돌려줄 기본 내 방 수(9101부터, "서버 내 방 N"). 마을 지도의 방 개수별 확인용. 기본 5. */
+    @Volatile var mineCount = 5
 }
 
 /** 비밀번호 재설정 API 호출 기록과 응답 설정. 실제 서버에는 요청하지 않는다. */

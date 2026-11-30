@@ -58,7 +58,6 @@ class MapRoomLabelTest {
         assertTrue(a.bottom <= b.top)
     }
 }
-
 /** 홈 상단: 슬로건 제거, 탭 이름 '비공개', 탭 전환·방 라벨 동작(FakeApi). */
 class HomeHeaderUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -92,5 +91,22 @@ class HomeHeaderUiTest {
         compose.onAllNodesWithTag("mapRoomLabel").onFirst().assert(hasText("서버 내 방 1") and hasText("1명"))
         compose.onNode(hasText("서버 내 방 1") and hasText("1명")).performClick()
         waitText("서버 설명 9101")
+    }
+
+    @Test fun publicTabUsesNewVillageBackgroundAndStableHouseTagPerRoomId() {
+        click("홈 · 공개 (다른 마을 구경)")
+        waitText("서버 공개방 A")
+        compose.onNodeWithTag("publicVillageBg").assertExists()
+        compose.onNodeWithTag("publicRoomHouse-9001", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("publicRoomHouse-9002", useUnmergedTree = true).assertExists()
+
+        // 정렬·검색으로 목록 순서/내용이 바뀌어도 roomId 기반 집 태그는 유지된다.
+        compose.onNodeWithText("신규").performClick()
+        waitText("서버 공개방 A")
+        compose.onNodeWithTag("publicRoomHouse-9001", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("publicRoomHouse-9002", useUnmergedTree = true).assertExists()
+        compose.onNode(hasSetTextAction()).performTextReplacement("A")
+        waitText("서버 공개방 A")
+        compose.onNodeWithTag("publicRoomHouse-9001", useUnmergedTree = true).assertExists()
     }
 }

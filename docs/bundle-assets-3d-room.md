@@ -490,3 +490,17 @@ main의 PR #22(QA 후속: 인증 승인 뒤 목록 복귀, 방 상세 랭킹 탭
 
 - main에서도 똑같이 실패하므로 이 브랜치에서 고치지 않았다(다른 팀원 화면). 팀에 알린다.
 - UI 테스트를 돌리면 앱이 지워져 에뮬레이터 로그인이 풀린다.
+
+### main 다시 합치기: PR #23 (2026-11-30)
+
+PR을 올리기 전에 main에 PR #23(yjione, `feat/dynamic-home-village`: 움직이는 마을 지도, 공개방 목록 방 사진, 공개방은 비멤버도 꾸민 방 보기)이 들어와 다시 합쳤다.
+
+| 파일 | 처리 |
+| --- | --- |
+| `ui/proof/RemoteImage.kt` | 충돌. 우리 `appUrl`(앱 안 썸네일)과 PR #23 `fallback`(사진이 없을 때 집 그림)을 둘 다 살림 |
+| `RoomDecorViewModelTest.kt` | 충돌(머리 주석). PR #23의 새 테스트 2개가 지운 옛 2D 타입(`RoomDecor`, `backgroundUrl`)을 써서 `FrontRoomDecor`·`roomCode`로 바꿈 |
+| `RoomDecorCard.kt`·`RoomDecorViewModel.kt`·`DecorRepository.kt`·`RoomDecorSaveTest.kt` | 자동으로 합쳐짐. 공개방 비멤버는 3D 방을 읽기 전용으로 보고, "방 꾸미기" 버튼은 멤버만 |
+
+- PR #23의 공개방 목록 사진(`RoomThumbnailImage`)은 4-4에서 저장할 때 올리는 방 사진(`thumbnailUrl`)을 쓴다.
+- 확인: 단위 테스트 769개 통과(743 + main 26), 빌드·UI 테스트 컴파일 통과.
+- UI 테스트(방·홈 관련 11개 클래스, 78개) 모두 통과: `RoomDecorCardTest`·`RoomDecorEditTest`·`RoomDecorSaveFlowTest`·`RoomFlowTest`·`VillageHomeUiTest`·`MemberStoryRingTest`·`MapRoomLabelTest`·`HomeHeaderUiTest`·`RoomManageFlowTest`·`RoomViewCountUiTest`·`RoomDetailRequestCountTest`. 앞서 main에서도 실패하던 `MemberStoryRingTest` 3개는 PR #23에서 고쳐져 통과.

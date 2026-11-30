@@ -59,7 +59,7 @@ import com.dailyquest.app.ui.theme.DQColors
  * - 멤버: 서버에 저장된 배치를 보여준다. 한 번도 저장하지 않은 방은 기본 방. 카드 아래 테두리 가운데에 걸친 "방 꾸미기" 버튼.
  * - 방 그림 안에는 안내 글자를 넣지 않는다(QA 디자인 3단계, 사용자 요청). 꾸미기 정보를 못 받으면 기본 방이 보이고,
  *   방 화면에 다시 들어오면(ON_RESUME) 다시 받는다.
- * - 비멤버: 꾸미기 API가 멤버 전용이라 부르지 않고 기본 방만 보여준다.
+ * - 비멤버: 공개방이면 읽기 전용으로 서버 배치를 보고, 비공개방이면 기본 방만 보여준다.
  * - 방을 누르면 크게 보기 창이 열린다(두 손가락 확대·이동, 두 번 탭 되돌리기).
  *   카드 안에서는 확대하지 않는다. 방 화면이 세로 스크롤이라 손가락 동작이 겹치지 않게 하기 위해서다.
  *
@@ -69,6 +69,7 @@ import com.dailyquest.app.ui.theme.DQColors
 fun RoomDecorCard(
     roomId: Long,
     isMember: Boolean,
+    canViewDecor: Boolean,
     onDecorate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -79,7 +80,7 @@ fun RoomDecorCard(
     val ui by vm.ui.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable(roomId) { mutableStateOf(false) }
 
-    LaunchedEffect(isMember) { vm.setMember(isMember) }
+    LaunchedEffect(roomId, isMember, canViewDecor) { vm.setAccess(isMember = isMember, canViewDecor = canViewDecor) }
     // 편집 화면에서 저장하고 돌아오면(또는 다른 멤버가 바꿨으면) 다시 받는다. 받는 동안 이전 모습은 그대로 보인다.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResume() }
 

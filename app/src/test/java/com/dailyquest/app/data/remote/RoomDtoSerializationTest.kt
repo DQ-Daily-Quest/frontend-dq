@@ -39,10 +39,13 @@ class RoomDtoSerializationTest {
         assertEquals(0L, json.decodeFromString(RoomSummaryDto.serializer(), summary).viewCount)
         val detail = json.decodeFromString(
             RoomDetailDto.serializer(),
-            """{"roomId":2,"name":"n","isPublic":true,"owner":{"userId":5,"nickname":"o"},"viewCount":4294967296,"unknownFuture":1}""",
+            """{"roomId":2,"name":"n","isPublic":true,"thumbnailUrl":"https://cdn.example.com/r2.jpg","owner":{"userId":5,"nickname":"o"},"viewCount":4294967296,"unknownFuture":1}""",
         )
         assertEquals(4294967296L, detail.viewCount)
-        assertEquals(0L, json.decodeFromString(RoomDetailDto.serializer(), """{"roomId":2,"name":"n","isPublic":true,"owner":{"userId":5,"nickname":"o"}}""").viewCount)
+        assertEquals("https://cdn.example.com/r2.jpg", detail.thumbnailUrl)
+        val oldDetail = json.decodeFromString(RoomDetailDto.serializer(), """{"roomId":2,"name":"n","isPublic":true,"owner":{"userId":5,"nickname":"o"}}""")
+        assertEquals(0L, oldDetail.viewCount)
+        assertNull(oldDetail.thumbnailUrl)
     }
 
     @Test fun mineSummaryHasMissionFields() {
