@@ -44,7 +44,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.R
-import com.dailyquest.app.data.decor.RoomCatalogs
+import com.dailyquest.app.data.decor.FrontRoomCatalogs
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Btn
 import com.dailyquest.app.ui.components.BtnStyle
@@ -54,6 +54,7 @@ import com.dailyquest.app.ui.theme.DQColors
 
 /**
  * 방 화면에 넣는 "꾸민 방" (STEP 10-5). 예전 고정 일러스트(RoomInterior) 자리를 대신한다.
+ * 3D 방 3단계부터 새 방(10×8)을 3D로 그린다([Room3dView]). 서버 기본 방은 새 방으로 보인다.
  *
  * - 멤버: 서버에 저장된 배치를 보여준다. 한 번도 저장하지 않은 방은 기본 방. 카드 아래 테두리 가운데에 걸친 "방 꾸미기" 버튼.
  * - 방 그림 안에는 안내 글자를 넣지 않는다(QA 디자인 3단계, 사용자 요청). 꾸미기 정보를 못 받으면 기본 방이 보이고,
@@ -74,8 +75,7 @@ fun RoomDecorCard(
 ) {
     val context = LocalContext.current
     val container = LocalAppContainer.current
-    val catalog = remember { RoomCatalogs.load(context) }
-    val images = container.decorImages ?: remember { DecorImages.source(context) }
+    val catalog = remember { FrontRoomCatalogs.load(context) }
     val vm: RoomDecorViewModel = viewModel(key = "roomDecor-$roomId", factory = RoomDecorViewModel.Factory(container, roomId, catalog))
     val ui by vm.ui.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable(roomId) { mutableStateOf(false) }
@@ -87,7 +87,7 @@ fun RoomDecorCard(
     val furniture = ui.decor?.furniture.orEmpty()
     val shape = RoundedCornerShape(20.dp)
     // 크기는 예전 고정 일러스트(RoomInterior, 358×252 디자인)와 같은 비율이다. 방 화면의 다른 부분 위치가 바뀌지 않게 하기 위해서다.
-    // 방 그림(4:3)은 그 안에 맞춰 넣고 남는 양옆은 배경색으로 둔다. 안내 문구도 카드 안쪽 아래에 넣는다.
+    // 3D 방은 가로가 카드에 꽉 차고 세로 가운데에 놓인다. 남는 위아래는 배경색이다.
     // 멤버면 "방 꾸미기" 버튼을 방 그림 아래 테두리 가운데에 반쯤 걸치게 둔다(QA 디자인 3단계).
     // 버튼이 눌리도록 바깥 상자 안에 두고, 방 그림은 버튼 절반 높이만큼 위로 띄운다.
     Box(modifier.fillMaxWidth()) {
@@ -101,14 +101,12 @@ fun RoomDecorCard(
             .background(DQColors.Soft, shape)
             .testTag("roomDecorCard"),
     ) {
-        RoomView(
-            room = catalog.room,
-            backgroundUrl = ui.backgroundUrl,
+        Room3dView(
+            roomCode = ui.roomCode,
             furniture = furniture,
             modifier = Modifier.fillMaxSize(),
-            zoomable = false,
-            images = images,
             onTap = { fullScreen = true },
+            render3d = LocalAppContainer.current.avatar3dEnabled,
         )
         if (ui.loading && ui.decor == null) {
             CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp).testTag("roomDecorLoading"), strokeWidth = 3.dp)
@@ -135,17 +133,19 @@ fun RoomDecorCard(
         RoomFullScreen(
             onClose = { fullScreen = false },
         ) {
-            RoomView(
-                room = catalog.room,
-                backgroundUrl = ui.backgroundUrl,
+            Room3dView(
+                roomCode = ui.roomCode,
                 furniture = furniture,
-                modifier = Modifier.fillMaxWidth().aspectRatio(catalog.room.widthPx / catalog.room.heightPx.toFloat()).testTag("roomDecorFullView"),
+                modifier = Modifier.fillMaxWidth().aspectRatio(FULL_VIEW_ASPECT).testTag("roomDecorFullView"),
                 zoomable = true,
-                images = images,
+                render3d = LocalAppContainer.current.avatar3dEnabled,
             )
         }
     }
 }
+
+/** 크게 보기 방 비율: 방 그림(1080×617)보다 조금 높게 잡아 확대해도 위아래 여유가 있게. */
+private const val FULL_VIEW_ASPECT = 1080f / 760f
 
 /** 방 꾸미기 버튼 높이. 이 절반만큼 방 그림 아래 테두리에 걸친다. */
 private val DECOR_BUTTON_HEIGHT = 44.dp

@@ -62,4 +62,17 @@ object GlbFormat {
             bytes[0] == 'g'.code.toByte() && bytes[1] == 'l'.code.toByte() &&
             bytes[2] == 'T'.code.toByte() && bytes[3] == 'F'.code.toByte() &&
             bytes[4].toInt() == 2 && bytes[5].toInt() == 0 && bytes[6].toInt() == 0 && bytes[7].toInt() == 0
+
+    /**
+     * GLB 안에 그림(텍스처)이 있는지. 첫 덩어리(JSON)에 `"images"`가 있으면 있다고 본다. GLB가 아니거나 읽을 수 없으면 true(기다리는 쪽이 안전).
+     * 방·가구 GLB는 그림 없이 색만 있어서, 텍스처를 기다릴 필요가 없다(3D 방 3단계).
+     */
+    fun hasImages(bytes: ByteArray): Boolean {
+        if (!isGlb(bytes) || bytes.size < 20) return true
+        val length = (bytes[12].toInt() and 0xFF) or ((bytes[13].toInt() and 0xFF) shl 8) or
+            ((bytes[14].toInt() and 0xFF) shl 16) or ((bytes[15].toInt() and 0xFF) shl 24)
+        val isJson = bytes[16] == 'J'.code.toByte() && bytes[17] == 'S'.code.toByte() && bytes[18] == 'O'.code.toByte() && bytes[19] == 'N'.code.toByte()
+        if (!isJson || length <= 0 || 20L + length > bytes.size) return true
+        return String(bytes, 20, length, Charsets.UTF_8).contains("\"images\"")
+    }
 }

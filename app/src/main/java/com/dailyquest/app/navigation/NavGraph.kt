@@ -54,7 +54,7 @@ import com.dailyquest.app.ui.proof.ProofDetailScreen
 import com.dailyquest.app.ui.proof.ProofDetailViewModel
 import com.dailyquest.app.ui.proof.ProofSubmitScreen
 import com.dailyquest.app.ui.proof.ProofSubmitViewModel
-import com.dailyquest.app.data.decor.RoomCatalogs
+import com.dailyquest.app.data.decor.FrontRoomCatalogs
 import com.dailyquest.app.ui.decor.RoomDecorEditScreen
 import com.dailyquest.app.ui.decor.RoomDecorEditViewModel
 import com.dailyquest.app.ui.screens.*
@@ -295,12 +295,12 @@ fun DQNavGraph() {
             ) { backStackEntry ->
                 val roomId = requireNotNull(backStackEntry.arguments).getLong("roomId")
                 val context = LocalContext.current
-                val catalog = remember { RoomCatalogs.load(context) }
+                val catalog = remember { FrontRoomCatalogs.load(context) }
                 val vm: RoomDecorEditViewModel = viewModel(
                     key = "room-decor-$roomId",
                     factory = RoomDecorEditViewModel.Factory(LocalAppContainer.current, roomId, catalog),
                 )
-                RoomDecorEditScreen(vm, catalog)
+                RoomDecorEditScreen(vm)
             }
 
             composable(Routes.NOTIFICATIONS) {

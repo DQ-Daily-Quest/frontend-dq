@@ -6,6 +6,8 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.dailyquest.app.data.assets.BundledAssets
+import com.dailyquest.app.data.assets.BundledFirstFetcher
 import com.dailyquest.app.data.avatar.AvatarModelFetcher
 import com.dailyquest.app.data.avatar.CachingAvatarModelFetcher
 import com.dailyquest.app.data.avatar.HttpAvatarModelFetcher
@@ -18,7 +20,7 @@ import java.io.IOException
 
 /**
  * 방·가구 PNG를 그릴 수 있는 그림으로 가져온다 (STEP 10-4). 실패는 [Result.failure].
- * 화면([RoomView])은 이 인터페이스만 알고, 테스트는 가짜 그림을 넣는다.
+ * 화면(방 꾸미기 가구 목록 [DecorThumb])은 이 인터페이스만 알고, 테스트는 가짜 그림을 넣는다.
  */
 fun interface DecorImageSource {
     suspend fun load(url: String): Result<ImageBitmap>
@@ -72,6 +74,7 @@ object DecorImages {
     }
 
     fun source(context: Context): CachedDecorImages = source ?: synchronized(this) {
-        source ?: CachedDecorImages(files(context)).also { source = it }
+        // 앱 안 그림(assets/bundled) → 기기 저장 캐시 → S3 (앱 안 파일 1단계).
+        source ?: CachedDecorImages(BundledFirstFetcher(BundledAssets.get(context), PngFormat::isPng, files(context))).also { source = it }
     }
 }

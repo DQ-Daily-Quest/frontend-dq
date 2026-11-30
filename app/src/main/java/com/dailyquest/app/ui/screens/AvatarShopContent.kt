@@ -91,6 +91,8 @@ private data class ShopCardData(
     val item: ShopItem?,
     val category: ItemCategory = ItemCategory.UNKNOWN,
     val modelUrl: String? = null,
+    /** 앱 안에서 먼저 찾을 썸네일(앱 안 썸네일 규칙). */
+    val appImageUrl: String? = null,
 )
 
 /**
@@ -150,7 +152,9 @@ private fun ShopSheetLayout(
             var scenePx by remember { mutableFloatStateOf(0f) }
             (collapsedPx - gapPx * 2).let { if (it > scenePx) scenePx = it }
             val sceneHeight = with(density) { scenePx.toDp() }
-            avatar(
+            // 크기·위치·태그는 바깥 상자에 둔다. 아바타 미리보기도 자기 태그(myAvatarPreview)를 달기 때문에
+            // 같은 요소에 태그를 두 번 달면 바깥 것만 남아 미리보기 태그를 찾을 수 없다.
+            Box(
                 Modifier.padding(horizontal = 16.dp).padding(top = SHEET_GAP).fillMaxWidth()
                     .layout { measurable, constraints ->
                         // 시트 위치를 읽어 높이만 다시 잰다(다시 그리기만, 화면 구성은 다시 하지 않음).
@@ -159,9 +163,13 @@ private fun ShopSheetLayout(
                         layout(placeable.width, h) { placeable.place(0, 0) }
                     }
                     .testTag(if (collapsed) "shopAvatarLarge" else "shopAvatarSmall"),
-                sceneHeight,
-                { ((top - gapPx * 2) / scenePx).coerceIn(0.05f, 1f) },
-            )
+            ) {
+                avatar(
+                    Modifier.fillMaxSize(),
+                    sceneHeight,
+                    { ((top - gapPx * 2) / scenePx).coerceIn(0.05f, 1f) },
+                )
+            }
         }
 
         val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
@@ -213,8 +221,9 @@ private fun ShopSheetLayout(
 private fun thumbScale(type: ItemType): ContentScale = if (type == ItemType.FURNITURE) ContentScale.Fit else ContentScale.Crop
 
 // 카드에는 상점용 썸네일(있으면)을 쓴다. 3D 입어보기는 modelUrl만 쓰므로 영향이 없다.
-private fun ShopItem.toCard(owned: Boolean) = ShopCardData(itemId, name, cardImageUrl, owned, isDefault, price, this, category, modelUrl)
-private fun InventoryItem.toCard() = ShopCardData(itemId, name, cardImageUrl, true, isDefault, price, null, category, modelUrl)
+// 그림은 앱 안 썸네일(파일 이름 + _thumb.png)을 먼저 찾고, 없으면 서버 주소의 그림을 쓴다.
+private fun ShopItem.toCard(owned: Boolean) = ShopCardData(itemId, name, cardImageUrl, owned, isDefault, price, this, category, modelUrl, appThumbUrl)
+private fun InventoryItem.toCard() = ShopCardData(itemId, name, cardImageUrl, true, isDefault, price, null, category, modelUrl, appThumbUrl)
 
 /** 아바타 카드면 입어볼 아이템으로 바꾼다. 아바타 슬롯이 아닌 카테고리면 null. */
 private fun ShopCardData.toTryOn(): TryOnItem? =
@@ -444,7 +453,7 @@ private fun ProductCard(c: ShopCardData, selected: Boolean, modifier: Modifier, 
     ) {
         RemoteImage(
             c.imageUrl, Modifier.size(72.dp).background(DQColors.Soft, RoundedCornerShape(12.dp)).testTag("shopThumb_${c.id}"),
-            placeholder = "이미지 없음", contentScale = thumbScale(c.category.type),
+            placeholder = "이미지 없음", contentScale = thumbScale(c.category.type), appUrl = c.appImageUrl,
         )
         Txt(c.name, size = 11f, maxLines = 2, modifier = Modifier.padding(top = 6.dp))
         Txt(
@@ -491,7 +500,7 @@ private fun ShopDetailDialog(
                 RemoteImage(
                     item.cardImageUrl,
                     Modifier.padding(top = 12.dp).fillMaxWidth().height(190.dp).clip(RoundedCornerShape(16.dp)).background(DQColors.Soft),
-                    placeholder = "이미지 없음", contentScale = ContentScale.Fit,
+                    placeholder = "이미지 없음", contentScale = ContentScale.Fit, appUrl = item.appThumbUrl,
                 )
                 Txt("${item.type.label} · ${item.category.label}", size = 12.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 14.dp))
                 Txt(item.name, size = 20f, weight = Bold, color = DQColors.InkGreen, modifier = Modifier.padding(top = 2.dp))
@@ -538,7 +547,7 @@ private fun ShopDetailDialog(
                 ) {
                     RemoteImage(
                         item.cardImageUrl, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(DQColors.Soft),
-                        placeholder = "", contentScale = ContentScale.Fit,
+                        placeholder = "", contentScale = ContentScale.Fit, appUrl = item.appThumbUrl,
                     )
                     Column(Modifier.weight(1f)) {
                         Txt(item.name, size = 15f, weight = Bold, maxLines = 1)

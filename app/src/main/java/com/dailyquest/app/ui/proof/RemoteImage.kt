@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import com.dailyquest.app.data.assets.BundledAssets
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.theme.DQColors
 import kotlinx.coroutines.Dispatchers
@@ -96,8 +97,10 @@ private const val MAX_EDGE = 1280
 
 /**
  * 인증 사진/썸네일 표시. 이미지 라이브러리를 추가하지 않고 인증 헤더 없이 공개 URL을 받아 축소 디코딩한다.
- * 받은 파일은 서버가 허용하면 기기에 저장해 다시 받지 않는다([RemoteImages]).
+ * 앱 안에 같은 그림(assets/bundled)이 있으면 그것을 쓰고, 없으면 받는다. 받은 파일은 서버가 허용하면 기기에 저장해 다시 받지 않는다([RemoteImages]).
  * [contentScale] 기본은 칸을 꽉 채우고 넘치는 부분을 자른다(Crop). 상점 가구 그림처럼 잘리면 안 되는 그림은 Fit을 넘긴다(STEP 10-8).
+ * [appUrl]을 주면 그 그림을 **앱 안에서만** 먼저 찾는다(받지 않음). 없으면 [url]로 평소처럼(앱 안 썸네일 규칙, [com.dailyquest.app.data.assets.AppThumbs]).
+ * [fallback]이 있으면 그림이 없을 때 안내 글자 대신 그것을 그린다(방 사진이 없을 때 집 그림 등).
  */
 @Composable
 fun RemoteImage(
@@ -105,16 +108,27 @@ fun RemoteImage(
     modifier: Modifier = Modifier,
     placeholder: String = "미리보기를 불러올 수 없어요",
     contentScale: ContentScale = ContentScale.Crop,
+    appUrl: String? = null,
     fallback: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var attempt by remember(url) { mutableIntStateOf(0) }
-    val bitmap by produceState<Bitmap?>(url?.let { bitmapCache.get(it) }, url, attempt) {
+    var attempt by remember(url, appUrl) { mutableIntStateOf(0) }
+    val initial = appUrl?.let { bitmapCache.get(it) } ?: url?.let { bitmapCache.get(it) }
+    val bitmap by produceState<Bitmap?>(initial, url, appUrl, attempt) {
+        if (!appUrl.isNullOrBlank()) {
+            bitmapCache.get(appUrl)?.let { value = it; return@produceState }
+            val fromApp = withContext(Dispatchers.IO) { BundledAssets.get(context).read(appUrl)?.let { decodeSampled(it) } }
+            if (fromApp != null) { bitmapCache.put(appUrl, fromApp); value = fromApp; return@produceState }
+        }
         if (url.isNullOrBlank()) return@produceState
         bitmapCache.get(url)?.let { value = it; return@produceState }
         value = withContext(Dispatchers.IO) {
-            val client = RemoteImages.client(context)
-            loadWithRetry { download(client, url, context.cacheDir) }
+            // 앱 안 그림(assets/bundled)이 있으면 인터넷 없이 바로(앱 안 파일 1단계).
+            BundledAssets.get(context).read(url)?.let { decodeSampled(it) }
+                ?: run {
+                    val client = RemoteImages.client(context)
+                    loadWithRetry { download(client, url, context.cacheDir) }
+                }
         }?.also { bitmapCache.put(url, it) }
     }
     Box(modifier.let { if (bitmap == null && !url.isNullOrBlank()) it.clickable { attempt++ } else it }, contentAlignment = Alignment.Center) {
@@ -133,6 +147,16 @@ internal fun fetchToFile(client: OkHttpClient, url: String, file: File): Boolean
         r.body?.byteStream()?.use { ins -> file.outputStream().use { ins.copyTo(it) } } ?: return false
     }
     return true
+}
+
+/** 그림 내용을 [MAX_EDGE] 이하로 줄여 읽는다. 그림이 아니면 null. */
+private fun decodeSampled(bytes: ByteArray): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / sample > MAX_EDGE || bounds.outHeight / sample > MAX_EDGE) sample *= 2
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
 }
 
 private fun download(client: OkHttpClient, url: String, tmpDir: File): Bitmap? {

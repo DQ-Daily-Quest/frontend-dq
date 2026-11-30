@@ -49,9 +49,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.asImageBitmap
+import com.dailyquest.app.data.assets.BundledAssets
+import com.dailyquest.app.data.avatar.PngFormat
 import com.dailyquest.app.data.decor.AvailableFurniture
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import com.dailyquest.app.data.decor.Cell
-import com.dailyquest.app.data.decor.RoomCatalog
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Btn
 import com.dailyquest.app.ui.components.BtnStyle
@@ -63,21 +71,31 @@ import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.ui.theme.DQColors
 
 /**
- * 방 꾸미기 편집 화면 (STEP 10-6). 방 화면의 "방 꾸미기" 버튼으로 연다.
+ * 방 꾸미기 편집 화면 (STEP 10-6, 3D 방 4단계에서 3D로). 방 화면의 "방 꾸미기" 버튼으로 연다.
  *
- * - 위: 방. 가구를 잡고 끌면 칸에 맞춰 옮겨진다. 두 손가락으로 확대, 확대한 뒤 빈 곳을 끌면 화면 이동.
+ * - 위: 3D 방(10×8, [Room3dView]). 가구를 누르면 고르고, 잡고 끌면 칸에 맞춰 옮겨진다. 두 손가락으로 확대, 확대한 뒤 빈 곳을 끌면 화면 이동.
  * - 가운데: 선택한 가구의 돌리기·빼기, 겹침·방 밖 개수.
  * - 아래: 놓을 수 있는 가구 목록(바닥·벽 제외). 누르면 방 가운데 가까운 빈자리에 놓인다. 남은 개수를 보여준다.
- * - 오른쪽 위 "저장"(STEP 10-7): 바뀐 것이 있을 때만 켜진다. 저장하면 방 화면으로 돌아간다.
+ * - 오른쪽 위 "저장"(STEP 10-7): 바뀐 것이 있을 때만 켜진다. 저장할 때 3D 방을 사진으로 찍어 올리고(방 목록 카드용, API 8.2) 방 화면으로 돌아간다.
  * - 저장하지 않고 나가려 하면(위 뒤로 버튼·기기 뒤로 버튼) 확인을 묻는다.
  */
 @Composable
-fun RoomDecorEditScreen(vm: RoomDecorEditViewModel, catalog: RoomCatalog) {
+fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val container = LocalAppContainer.current
     val images = container.decorImages ?: remember { DecorImages.source(context) }
-    val viewState = rememberRoomViewState()
+    val roomController = remember { Room3dController() }
+    // 방 사진은 화면의 3D를 찍으므로 화면 쪽 코루틴(그리기 시계가 있음)에서 찍는다.
+    val captureScope = rememberCoroutineScope()
+    val capture: suspend () -> ByteArray? = {
+        captureScope.async {
+            val shot = roomController.capture() ?: return@async null
+            withContext(Dispatchers.Default) {
+                RoomThumbnail.fromRoomView(shot, DQColors.Soft.toArgb()).also { shot.recycle() }
+            }
+        }.await()
+    }
 
     val nav = LocalNav.current
     var askLeave by remember { mutableStateOf(false) }
@@ -136,7 +154,7 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel, catalog: RoomCatalog) {
                     Btn(
                         if (ui.saving) "저장 중…" else "저장",
                         Modifier.width(72.dp).height(34.dp).testTag("decorSave"),
-                        size = 13f, enabled = ui.canSave, onClick = vm::save,
+                        size = 13f, enabled = ui.canSave, onClick = { vm.save(capture) },
                     )
                 },
             )
@@ -152,7 +170,7 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel, catalog: RoomCatalog) {
                     Txt(ui.loadError.orEmpty(), size = 14f, align = TextAlign.Center, modifier = Modifier.testTag("decorEditError"))
                     Btn("다시 시도", Modifier.padding(top = 16.dp).width(160.dp).height(44.dp).testTag("decorEditRetry"), onClick = vm::load)
                 }
-                else -> EditBody(ui, vm, catalog, images, viewState)
+                else -> EditBody(ui, vm, images, roomController)
             }
         }
     }
@@ -162,36 +180,29 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel, catalog: RoomCatalog) {
 private fun EditBody(
     ui: DecorEditUiState,
     vm: RoomDecorEditViewModel,
-    catalog: RoomCatalog,
     images: DecorImageSource,
-    viewState: RoomViewState,
+    roomController: Room3dController,
 ) {
     val keys = ui.items.map { it.key }
-    val editor = remember(vm) {
-        object : RoomEditor {
-            // 화면이 최신 목록으로 다시 그려진 뒤의 순번을 쓰도록 매번 현재 상태에서 찾는다.
-            override fun onSelect(index: Int?) = vm.select(index?.let { vm.ui.value.items.getOrNull(it)?.key })
-            override fun onMove(index: Int, start: Cell) {
-                vm.ui.value.items.getOrNull(index)?.let { vm.moveTo(it.key, start) }
-            }
-        }
-    }
     val selectedIndex = ui.selectedKey?.let { keys.indexOf(it) }?.takeIf { it >= 0 }
     val problemIndices = keys.indices.filterTo(HashSet()) { keys[it] in ui.problemKeys }
 
     Column(Modifier.fillMaxSize()) {
-        RoomView(
-            room = catalog.room,
-            backgroundUrl = ui.background?.imageUrl ?: com.dailyquest.app.data.decor.DecorRepository.DEFAULT_ROOM_IMAGE_URL,
-            furniture = ui.furniture,
-            modifier = Modifier.fillMaxWidth().aspectRatio(catalog.room.widthPx / catalog.room.heightPx.toFloat())
-                .background(DQColors.Soft).testTag("decorEditRoom"),
-            state = viewState,
-            images = images,
-            editor = editor,
-            selectedIndex = selectedIndex,
-            problemIndices = problemIndices,
-        )
+        Box(Modifier.fillMaxWidth().aspectRatio(EDIT_ROOM_ASPECT).testTag("decorEditRoom")) {
+            Room3dView(
+                roomCode = ui.roomCode,
+                furniture = ui.furniture,
+                modifier = Modifier.matchParentSize().background(DQColors.Soft),
+                zoomable = true,
+                selectedIndex = selectedIndex,
+                problemIndices = problemIndices,
+                // 화면이 최신 목록으로 다시 그려진 뒤의 순번을 쓰도록 매번 현재 상태에서 찾는다.
+                onSelect = { index -> vm.select(index?.let { vm.ui.value.items.getOrNull(it)?.key }) },
+                onMove = { index, x, y -> vm.ui.value.items.getOrNull(index)?.let { vm.moveTo(it.key, Cell(x, y)) } },
+                controller = roomController,
+                render3d = LocalAppContainer.current.avatar3dEnabled,
+            )
+        }
 
         // 상태 줄: 가구 수, 문제 수, 원래 크기
         Row(
@@ -207,9 +218,9 @@ private fun EditBody(
                 color = if (ui.problemKeys.isEmpty()) DQColors.Muted else DQColors.Orange,
                 modifier = Modifier.weight(1f).testTag("decorEditStatus"),
             )
-            if (viewState.viewport?.isZoomed == true) {
+            if (roomController.isZoomed) {
                 Btn("원래 크기", Modifier.width(84.dp).height(30.dp).testTag("decorEditResetZoom"), style = BtnStyle.Outline, size = 12f) {
-                    viewState.reset()
+                    roomController.reset()
                 }
             }
         }
@@ -222,10 +233,12 @@ private fun EditBody(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (selected == null) {
-                Txt("가구를 누르면 돌리거나 뺄 수 있어요. 잡고 끌면 옮겨져요.", size = 12f, color = DQColors.Muted)
+                Txt("가구를 누르면 왼쪽·오른쪽으로 돌리거나 뺄 수 있어요. 잡고 끌면 옮겨져요.", size = 12f, color = DQColors.Muted)
             } else {
                 Txt(selected.item.name, size = 14f, weight = Bold, maxLines = 1, modifier = Modifier.weight(1f).testTag("decorEditSelected"))
-                Btn("돌리기", Modifier.width(76.dp).height(36.dp).testTag("decorRotate"), style = BtnStyle.Outline, size = 13f, onClick = vm::rotateSelected)
+                // 위에서 내려다볼 때 반시계(↺)·시계(↻) 방향으로 90도.
+                Btn("↺ 왼쪽", Modifier.width(72.dp).height(36.dp).testTag("decorRotateLeft"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = false) }
+                Btn("↻ 오른쪽", Modifier.width(84.dp).height(36.dp).testTag("decorRotateRight"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = true) }
                 Btn("빼기", Modifier.width(64.dp).height(36.dp).testTag("decorRemove"), style = BtnStyle.Outline, size = 13f, onClick = vm::removeSelected)
             }
         }
@@ -252,6 +265,9 @@ private fun EditBody(
     }
 }
 
+/** 편집 화면 3D 방 비율(방 화면 크게 보기와 같음). */
+private const val EDIT_ROOM_ASPECT = 1080f / 760f
+
 /** 가구 목록 카드 하나: 그림, 이름, 남은 개수. 더 놓을 수 없으면 흐리게(눌러도 이유를 알려준다). */
 @Composable
 private fun TrayCard(f: AvailableFurniture, remaining: Int, images: DecorImageSource, onAdd: () -> Unit) {
@@ -269,7 +285,7 @@ private fun TrayCard(f: AvailableFurniture, remaining: Int, images: DecorImageSo
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        DecorThumb(f.item.listImageUrl, images, Modifier.size(64.dp))
+        DecorThumb(f.item.listImageUrl, images, Modifier.size(64.dp), appUrl = f.item.appThumbUrl)
         Txt(f.item.name, size = 11.5f, maxLines = 1, align = TextAlign.Center)
         Txt(
             when {
@@ -284,11 +300,19 @@ private fun TrayCard(f: AvailableFurniture, remaining: Int, images: DecorImageSo
 
 /** 가구 그림을 칸에 잘리지 않게 맞춰 보여준다. 방 그림과 같은 캐시를 쓴다. */
 @Composable
-fun DecorThumb(url: String?, images: DecorImageSource, modifier: Modifier = Modifier) {
-    val bitmap by produceState<ImageBitmap?>(null, url, images) {
-        value = url?.let { images.load(it).getOrNull() }
+fun DecorThumb(url: String?, images: DecorImageSource, modifier: Modifier = Modifier, appUrl: String? = null) {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(null, url, appUrl, images) {
+        // 앱 안 썸네일(방 그림 이름 + _thumb.png)을 먼저 찾고(받지 않음), 없으면 서버 주소의 그림.
+        value = appUrl?.let { bundledImage(context, it) } ?: url?.let { images.load(it).getOrNull() }
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         bitmap?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
     }
+}
+
+/** 앱 안 그림만 읽는다(인터넷 안 씀). 없거나 그림이 아니면 null. */
+private suspend fun bundledImage(context: android.content.Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    BundledAssets.get(context).read(url, PngFormat::isPng)
+        ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
 }

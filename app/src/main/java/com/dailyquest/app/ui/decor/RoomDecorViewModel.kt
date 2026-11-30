@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.dailyquest.app.data.auth.AppContainer
 import com.dailyquest.app.data.decor.DecorErrorMessages
-import com.dailyquest.app.data.decor.DecorRepository
-import com.dailyquest.app.data.decor.RoomCatalog
-import com.dailyquest.app.data.decor.RoomDecor
+import com.dailyquest.app.data.decor.FrontRoom
+import com.dailyquest.app.data.decor.FrontRoomCatalog
+import com.dailyquest.app.data.decor.FrontRoomDecor
 import com.dailyquest.app.data.remote.ApiResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,23 +17,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 방 화면의 "꾸민 방" 상태 (STEP 10-5).
+ * 방 화면의 "꾸민 방" 상태 (STEP 10-5). 3D 방 3단계부터 새 방(10×8)으로 읽는다([FrontRoomDecor]).
  * @property decor 마지막으로 받은 꾸미기. 다시 받다가 실패해도 이전 모습을 계속 보여준다.
  */
 data class RoomDecorUiState(
     val isMember: Boolean = false,
     val canViewDecor: Boolean = false,
     val loading: Boolean = false,
-    val decor: RoomDecor? = null,
+    val decor: FrontRoomDecor? = null,
     val error: String? = null,
 ) {
-    /** 그릴 방 그림. 한 번도 저장하지 않았거나 비멤버면 기본 방. */
-    val backgroundUrl: String get() = decor?.background?.imageUrl ?: DecorRepository.DEFAULT_ROOM_IMAGE_URL
+    /** 그릴 방. 한 번도 저장하지 않았거나 비멤버면 새 기본 방([FrontRoom.CODE]). */
+    val roomCode: String get() = decor?.roomCode ?: FrontRoom.CODE
 }
 
 class RoomDecorViewModel(
     private val roomId: Long,
-    private val load: suspend (roomId: Long) -> ApiResult<RoomDecor>,
+    private val load: suspend (roomId: Long) -> ApiResult<FrontRoomDecor>,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(RoomDecorUiState())
     val ui: StateFlow<RoomDecorUiState> = _ui.asStateFlow()
@@ -75,10 +75,10 @@ class RoomDecorViewModel(
     class Factory(
         private val container: AppContainer,
         private val roomId: Long,
-        private val catalog: RoomCatalog,
+        private val catalog: FrontRoomCatalog,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            RoomDecorViewModel(roomId) { container.decorRepository.load(it, catalog) } as T
+            RoomDecorViewModel(roomId) { container.decorRepository.loadFront(it, catalog) } as T
     }
 }

@@ -38,7 +38,17 @@ class AvatarEngine private constructor(context: Context) {
     /** 한 번 만든 파츠 모델 보관함(아바타 속도 3단계). 아무도 안 쓰는 모델이 많아지면 오래된 것부터 지운다. */
     val models: AvatarModelCache<ModelInstance> = AvatarModelCache(destroy = { modelLoader.destroyModel(it.model) })
 
+    /**
+     * 3D 방 모델 보관함(3D 방 3단계). 방 하나 + 가구 50종이라 아바타와 따로 둔다. 이름은 `주소`, 같은 가구 두 번째부터 `주소#2` ….
+     * 방을 다시 열면 만들어 둔 모델을 그대로 쓴다.
+     */
+    val roomModels: AvatarModelCache<ModelInstance> =
+        AvatarModelCache(destroy = { modelLoader.destroyModel(it.model) }, maxUnused = ROOM_MODELS_UNUSED)
+
     companion object {
+        /** 아무도 안 쓰는 채로 보관할 방 모델 수. 방 하나 + 가구 50종이 다 들어간다. */
+        private const val ROOM_MODELS_UNUSED = 60
+
         @Volatile private var instance: AvatarEngine? = null
 
         /** 처음 부를 때 만든다. 메인 스레드에서만 부른다. */

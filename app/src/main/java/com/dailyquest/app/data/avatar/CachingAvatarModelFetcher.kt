@@ -1,6 +1,8 @@
 package com.dailyquest.app.data.avatar
 
 import android.content.Context
+import com.dailyquest.app.data.assets.BundledAssets
+import com.dailyquest.app.data.assets.BundledFirstFetcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -136,13 +138,21 @@ class CachingAvatarModelFetcher(
 
 /** 앱 전체에서 같은 캐시를 쓰도록 하나만 만든다. */
 object AvatarModels {
-    @Volatile private var instance: CachingAvatarModelFetcher? = null
+    @Volatile private var cache: CachingAvatarModelFetcher? = null
+    @Volatile private var appFetcher: AvatarModelFetcher? = null
 
     /** 시스템이 저장 공간이 부족할 때 지울 수 있는 캐시 폴더. 지워져도 다시 받으면 된다. */
     fun cacheDirectory(context: Context): File = File(context.applicationContext.cacheDir, "avatar_models")
 
-    fun fetcher(context: Context): CachingAvatarModelFetcher =
-        instance ?: synchronized(this) {
-            instance ?: CachingAvatarModelFetcher(HttpAvatarModelFetcher.shared, cacheDirectory(context)).also { instance = it }
+    /** 기기 저장 캐시(→ S3). */
+    fun cache(context: Context): CachingAvatarModelFetcher =
+        cache ?: synchronized(this) {
+            cache ?: CachingAvatarModelFetcher(HttpAvatarModelFetcher.shared, cacheDirectory(context)).also { cache = it }
+        }
+
+    /** 앱에서 쓰는 GLB 가져오기: 앱 안 파일(assets/bundled) → 기기 저장 캐시 → S3 (앱 안 파일 1단계). */
+    fun fetcher(context: Context): AvatarModelFetcher =
+        appFetcher ?: synchronized(this) {
+            appFetcher ?: BundledFirstFetcher(BundledAssets.get(context), GlbFormat::isGlb, cache(context)).also { appFetcher = it }
         }
 }

@@ -1,5 +1,6 @@
 package com.dailyquest.app.data.shop
 
+import com.dailyquest.app.data.assets.AppThumbs
 import com.dailyquest.app.data.remote.ApiConfig
 import com.dailyquest.app.data.remote.dto.CoinTransactionDto
 import com.dailyquest.app.data.remote.dto.ItemDto
@@ -45,6 +46,9 @@ data class ShopItem(
 ) {
     /** 상점 카드·상세에 보여 줄 그림: 썸네일이 있으면 썸네일, 없으면 원래 그림. */
     val cardImageUrl: String? get() = thumbnailUrl ?: imageUrl
+
+    /** 앱 안에서 먼저 찾을 썸네일(파일 이름 + `_thumb.png`). 앱 안에 없으면 [cardImageUrl]. */
+    val appThumbUrl: String? get() = AppThumbs.urlFor(ApiConfig.resolveFileUrl(modelUrl), imageUrl)
 }
 
 fun ItemDto.toShopItem() = ShopItem(
@@ -76,6 +80,9 @@ data class InventoryItem(
     val thumbnailUrl: String? = null,
 ) {
     val cardImageUrl: String? get() = thumbnailUrl ?: imageUrl
+
+    /** 앱 안에서 먼저 찾을 썸네일. [ShopItem.appThumbUrl]과 같다. */
+    val appThumbUrl: String? get() = AppThumbs.urlFor(ApiConfig.resolveFileUrl(modelUrl), imageUrl)
 }
 
 fun MyItemDto.toInventoryItem() = InventoryItem(

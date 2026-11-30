@@ -9,12 +9,13 @@ import com.dailyquest.app.data.decor.Cell
 import com.dailyquest.app.data.decor.DecorChoices
 import com.dailyquest.app.data.decor.DecorErrorMessages
 import com.dailyquest.app.data.decor.DecorItem
-import com.dailyquest.app.data.decor.GridPlacement
+import com.dailyquest.app.data.decor.FrontLayout
+import com.dailyquest.app.data.decor.FrontPlacedFurniture
+import com.dailyquest.app.data.decor.FrontPlacement
+import com.dailyquest.app.data.decor.FrontRoom
+import com.dailyquest.app.data.decor.FrontRoomCatalog
+import com.dailyquest.app.data.decor.FrontRoomDecor
 import com.dailyquest.app.data.decor.KeptPlacement
-import com.dailyquest.app.data.decor.PlacedFurniture
-import com.dailyquest.app.data.decor.RoomCatalog
-import com.dailyquest.app.data.decor.RoomDecor
-import com.dailyquest.app.data.decor.RoomLayout
 import com.dailyquest.app.data.remote.ApiResult
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -25,9 +26,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** 편집 중인 가구 하나. [key]는 화면 안에서만 쓰는 번호다(같은 가구를 여러 개 놓아도 구분). */
-data class EditItem(val key: Long, val item: DecorItem, val placement: GridPlacement)
+data class EditItem(val key: Long, val item: DecorItem, val placement: FrontPlacement)
 
-/** 꾸미기 편집 화면 상태 (STEP 10-6). */
+/** 꾸미기 편집 화면 상태 (STEP 10-6, 3D 방 4단계에서 10×8 방으로). */
 data class DecorEditUiState(
     val loading: Boolean = true,
     /** 처음 불러오기 실패. 화면 전체에 다시 시도를 보여준다. */
@@ -35,17 +36,17 @@ data class DecorEditUiState(
     val roomId: Long = 0,
     val background: DecorItem? = null,
     val items: List<EditItem> = emptyList(),
-    /** 앱이 그릴 수 없어 그대로 두는 배치(3단계). 개수 제한 계산에 포함한다. */
+    /** 앱이 그릴 수 없어 그대로 두는 배치. 개수 제한 계산에 포함한다. */
     val kept: List<KeptPlacement> = emptyList(),
     val choices: DecorChoices? = null,
     val selectedKey: Long? = null,
     /** 놓을 수 없는 가구(겹침·방 밖)의 [EditItem.key]. */
     val problemKeys: Set<Long> = emptySet(),
-    /** 불러온 뒤 바뀐 것이 있는지. 저장 버튼·나가기 확인에 쓴다(7단계). */
+    /** 불러온 뒤 바뀐 것이 있는지. 저장 버튼·나가기 확인에 쓴다. */
     val dirty: Boolean = false,
     /** 한 번 보여 줄 안내. 보여 준 뒤 [RoomDecorEditViewModel.consumeMessage]로 지운다. */
     val message: String? = null,
-    /** 저장 요청 중 (STEP 10-7). 저장 버튼을 막는다. */
+    /** 저장 요청 중(사진 찍기·올리기 포함). 저장 버튼을 막는다. */
     val saving: Boolean = false,
     /** 저장 성공. 화면이 방 화면으로 돌아간 뒤 [RoomDecorEditViewModel.consumeSaved]로 지운다. */
     val saved: Boolean = false,
@@ -55,8 +56,11 @@ data class DecorEditUiState(
 
     val selected: EditItem? get() = items.firstOrNull { it.key == selectedKey }
 
-    /** [RoomView]에 넘길 가구 목록 (순서 = [items] 순서). */
-    val furniture: List<PlacedFurniture> get() = items.map { PlacedFurniture(it.item, it.placement) }
+    /** 앱이 그릴 방 코드(서버 기본 방이면 새 방). */
+    val roomCode: String get() = FrontRoom.drawCode(background?.code)
+
+    /** [Room3dView]에 넘길 가구 목록 (순서 = [items] 순서). */
+    val furniture: List<FrontPlacedFurniture> get() = items.map { FrontPlacedFurniture(it.item, it.placement) }
 
     /** 같은 가구를 지금 몇 개 놓았는지(그릴 수 없는 보관 배치 포함). */
     fun placedCount(itemId: Long): Int = items.count { it.item.itemId == itemId } + kept.count { it.item.itemId == itemId }
@@ -65,18 +69,27 @@ data class DecorEditUiState(
     fun remaining(f: AvailableFurniture): Int = (f.ownerCount - placedCount(f.item.itemId)).coerceAtLeast(0)
 }
 
+/**
+ * 방 꾸미기 편집 상태. 10×8 방([FrontRoomCatalog])에 가구를 넣고 옮기고 돌리고 빼서 저장한다.
+ * 저장할 때 방 사진([save]의 `capture`)을 찍어 올리고 그 주소를 같이 보낸다(백엔드 API 8.2). 사진이 실패해도 배치는 저장한다.
+ */
 class RoomDecorEditViewModel(
     private val roomId: Long,
-    private val catalog: RoomCatalog,
-    private val loadDecor: suspend (Long) -> ApiResult<RoomDecor>,
+    private val catalog: FrontRoomCatalog,
+    private val loadDecor: suspend (Long) -> ApiResult<FrontRoomDecor>,
     private val loadChoices: suspend (Long) -> ApiResult<DecorChoices>,
-    private val saveDecor: suspend (RoomDecor, DecorItem?) -> ApiResult<RoomDecor> = { _, _ -> error("저장이 연결되지 않았습니다") },
+    /** (방, 배경이 없을 때 보낼 기본 방, 방 사진 주소 — null이면 보내지 않아 예전 사진 유지) */
+    private val saveDecor: suspend (FrontRoomDecor, DecorItem?, String?) -> ApiResult<FrontRoomDecor> = { _, _, _ -> error("저장이 연결되지 않았습니다") },
+    /** 방 사진(JPG)을 올리고 저장에 보낼 주소를 받는다. */
+    private val uploadThumbnail: suspend (ByteArray) -> ApiResult<String> = { error("사진 올리기가 연결되지 않았습니다") },
 ) : ViewModel() {
     private val _ui = MutableStateFlow(DecorEditUiState(roomId = roomId))
     val ui: StateFlow<DecorEditUiState> = _ui.asStateFlow()
     private var nextKey = 1L
     /** 불러온 직후 배치. 바뀐 것이 있는지 비교할 때 쓴다. */
     private var original: List<Snapshot> = emptyList()
+    /** 마지막으로 올린 방 사진(그때의 배치 → 주소). 저장이 실패해 다시 누를 때 같은 배치면 다시 올리지 않는다. */
+    private var uploaded: Pair<List<Snapshot>, String>? = null
 
     private data class Snapshot(val itemId: Long, val x: Int, val y: Int, val rotation: Int)
 
@@ -119,7 +132,7 @@ class RoomDecorEditViewModel(
             spec == null -> message("앱을 업데이트해야 놓을 수 있는 가구예요.")
             s.remaining(f) <= 0 -> message("${f.item.name}은(는) 방 멤버가 가진 ${f.ownerCount}개까지만 놓을 수 있어요.")
             else -> {
-                val spot = RoomLayout.findFreeSpot(catalog.room, s.items.map { it.placement }, spec)
+                val spot = FrontLayout.findFreeSpot(catalog, s.items.map { it.placement }, spec)
                 if (spot == null) {
                     message("빈 자리가 없어요. 다른 가구를 빼거나 옮겨 주세요.")
                 } else {
@@ -135,23 +148,21 @@ class RoomDecorEditViewModel(
         if (_ui.value.selectedKey != key) _ui.update { it.copy(selectedKey = key) }
     }
 
-    /** 끄는 중: 시작 칸을 바꾼다. 방 밖·겹침이어도 일단 옮기고 빨간색으로 보여준다. */
+    /** 끄는 중: 시작 칸을 바꾼다. 겹쳐도 일단 옮기고 빨간색으로 보여준다(3D 화면은 방 밖으로 끌지 못하게 막는다). */
     fun moveTo(key: Long, start: Cell) {
         val target = _ui.value.items.firstOrNull { it.key == key } ?: return
         if (target.placement.gridX == start.x && target.placement.gridY == start.y) return
         update { s -> s.copy(items = s.items.map { if (it.key == key) it.copy(placement = it.placement.copy(gridX = start.x, gridY = start.y)) else it }) }
     }
 
-    /** 선택한 가구를 90도 돌린다. 돌려서 방 밖으로 나가면 방 안으로 밀어 넣는다. */
-    fun rotateSelected() {
+    /**
+     * 선택한 가구를 90도 돌린다([FrontLayout.rotate]: 가운데를 지키고 방 안으로).
+     * [clockwise]면 "오른쪽으로 돌리기"(위에서 볼 때 시계 방향), 아니면 "왼쪽으로 돌리기".
+     */
+    fun rotateSelected(clockwise: Boolean = false) {
         val sel = _ui.value.selected ?: return
-        val turned = sel.placement.copy(rotation = sel.placement.rotation.next())
-        val room = catalog.room
-        val fitted = turned.copy(
-            gridX = turned.gridX.coerceIn(0, (room.columns - turned.width).coerceAtLeast(0)),
-            gridY = turned.gridY.coerceIn(0, (room.rows - turned.depth).coerceAtLeast(0)),
-        )
-        update { s -> s.copy(items = s.items.map { if (it.key == sel.key) it.copy(placement = fitted) else it }) }
+        val turned = FrontLayout.rotate(catalog, sel.placement, clockwise)
+        update { s -> s.copy(items = s.items.map { if (it.key == sel.key) it.copy(placement = turned) else it }) }
     }
 
     fun removeSelected() {
@@ -164,12 +175,13 @@ class RoomDecorEditViewModel(
     fun consumeSaved() = _ui.update { it.copy(saved = false) }
 
     /**
-     * 방 전체를 저장한다 (STEP 10-7).
+     * 방 전체를 저장한다.
      * - 겹치거나 방 밖인 가구가 있으면 보내지 않고, 첫 번째 문제 가구를 선택해 알려 준다(서버는 칸 겹침을 검사하지 않는다).
+     * - [capture]로 방 사진(JPG)을 찍어 올리고 그 주소를 같이 보낸다. 못 찍거나 올리지 못하면 주소 없이 저장한다(예전 사진 유지).
      * - 성공하면 서버가 저장한 결과로 화면을 다시 채우고 [DecorEditUiState.saved]를 켠다.
      * - 실패하면 편집한 내용을 그대로 두고 안내한다. 개수 초과(403)는 서버 문구에 가구 이름이 들어 있다.
      */
-    fun save() {
+    fun save(capture: (suspend () -> ByteArray?)? = null) {
         val s = _ui.value
         if (!s.canSave) return
         if (s.problemKeys.isNotEmpty()) {
@@ -184,11 +196,17 @@ class RoomDecorEditViewModel(
         }
         _ui.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val decor = RoomDecor(roomId, s.background, s.furniture, s.kept)
-            when (val r = saveDecor(decor, s.choices?.defaultBackground)) {
+            val layout = s.items.snapshot().sortedWith(SNAPSHOT_ORDER)
+            val thumbnailUrl = uploaded?.takeIf { it.first == layout }?.second
+                ?: capture?.let { runCatching { it() }.getOrNull() }
+                    ?.let { bytes -> (runCatching { uploadThumbnail(bytes) }.getOrNull() as? ApiResult.Success)?.value }
+                    ?.also { uploaded = layout to it }
+            val decor = FrontRoomDecor(roomId, s.background, s.furniture, s.kept)
+            when (val r = saveDecor(decor, s.choices?.defaultBackground, thumbnailUrl)) {
                 is ApiResult.Success -> {
                     val items = r.value.furniture.map { EditItem(nextKey++, it.item, it.placement) }
                     original = items.snapshot()
+                    uploaded = null
                     _ui.update {
                         it.copy(
                             saving = false, saved = true, message = "방을 저장했어요.",
@@ -207,7 +225,7 @@ class RoomDecorEditViewModel(
 
     /** 겹침·방 밖 검사와 바뀜 여부를 다시 계산한다. */
     private fun DecorEditUiState.withChecks(): DecorEditUiState {
-        val bad = RoomLayout.problems(catalog.room, items.map { it.placement })
+        val bad = FrontLayout.problems(catalog, items.map { it.placement })
         return copy(
             problemKeys = bad.mapTo(HashSet()) { items[it].key },
             dirty = items.snapshot().sortedWith(SNAPSHOT_ORDER) != original.sortedWith(SNAPSHOT_ORDER),
@@ -219,14 +237,17 @@ class RoomDecorEditViewModel(
     class Factory(
         private val container: AppContainer,
         private val roomId: Long,
-        private val catalog: RoomCatalog,
+        private val catalog: FrontRoomCatalog,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = RoomDecorEditViewModel(
             roomId, catalog,
-            loadDecor = { container.decorRepository.load(it, catalog) },
+            loadDecor = { container.decorRepository.loadFront(it, catalog) },
             loadChoices = { container.decorRepository.available(it, catalog) },
-            saveDecor = { decor, defaultBackground -> container.decorRepository.save(decor, catalog, defaultBackground) },
+            saveDecor = { decor, defaultBackground, thumbnailUrl ->
+                container.decorRepository.saveFront(decor, catalog, defaultBackground, thumbnailUrl)
+            },
+            uploadThumbnail = { container.decorRepository.uploadRoomThumbnail(it) },
         ) as T
     }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -95,14 +96,16 @@ fun DqToast(text: String, isError: Boolean, modifier: Modifier = Modifier) {
             .background(if (isError) DQColors.Danger else DQColors.InkGreen, shape)
             .padding(horizontal = 18.dp, vertical = 11.dp)
             .testTag("dqToast")
-            .semantics {
+            // 아이콘과 글자를 한 알림으로 묶는다(화면 읽기 프로그램이 한 번에 읽고, 테스트도 알림 글자를 찾을 수 있음).
+            .semantics(mergeDescendants = true) {
                 stateDescription = if (isError) "실패" else "성공"
                 liveRegion = LiveRegionMode.Polite
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(20.dp).border(1.5.dp, DQColors.White, CircleShape), contentAlignment = Alignment.Center) {
+        // 체크·느낌표 아이콘은 모양일 뿐이라 읽지 않는다(성공·실패는 stateDescription으로 알린다).
+        Box(Modifier.size(20.dp).border(1.5.dp, DQColors.White, CircleShape).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             if (isError) Txt("!", size = 12f, weight = Bold, color = DQColors.White)
             else Image(painterResource(R.drawable.ic_check_white), null, Modifier.size(11.dp))
         }

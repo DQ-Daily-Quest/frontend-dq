@@ -4,12 +4,12 @@ import com.dailyquest.app.data.decor.AvailableFurniture
 import com.dailyquest.app.data.decor.Cell
 import com.dailyquest.app.data.decor.DecorChoices
 import com.dailyquest.app.data.decor.DecorItem
-import com.dailyquest.app.data.decor.GridPlacement
+import com.dailyquest.app.data.decor.FrontLayout
+import com.dailyquest.app.data.decor.FrontPlacedFurniture
+import com.dailyquest.app.data.decor.FrontPlacement
+import com.dailyquest.app.data.decor.FrontRoomCatalog
+import com.dailyquest.app.data.decor.FrontRoomDecor
 import com.dailyquest.app.data.decor.KeptPlacement
-import com.dailyquest.app.data.decor.PlacedFurniture
-import com.dailyquest.app.data.decor.RoomCatalog
-import com.dailyquest.app.data.decor.RoomDecor
-import com.dailyquest.app.data.decor.RoomLayout
 import com.dailyquest.app.data.decor.Rotation
 import com.dailyquest.app.data.remote.ApiException
 import com.dailyquest.app.data.remote.ApiResult
@@ -31,14 +31,14 @@ import org.junit.Test
 import java.io.File
 import java.io.IOException
 
-/** STEP 10-6 편집 상태: 불러오기, 가구 넣기(빈자리·개수 제한), 선택·옮기기·돌리기·빼기, 겹침 표시, 바뀜 여부. */
+/** 편집 상태(STEP 10-6, 3D 방 4-4에서 10×8 방으로): 불러오기, 가구 넣기(빈자리·개수 제한), 선택·옮기기·돌리기·빼기, 겹침 표시, 바뀜 여부. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomDecorEditViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private val catalog = RoomCatalog.parse(File("src/main/assets/" + RoomCatalog.ASSET_PATH).readText())
+    private val catalog = FrontRoomCatalog.parse(File("src/main/assets/" + FrontRoomCatalog.ASSET_PATH).readText())
     private val room = DecorItem(138, "기본 방", "FLOOR", "room_16x16", "https://s3/room.png")
     private fun item(id: Long, code: String) = DecorItem(id, code, "DESK", code, "https://s3/$code.png")
     private fun avail(id: Long, code: String?, owners: Int) =
@@ -48,13 +48,13 @@ class RoomDecorEditViewModelTest {
     private val chair = avail(143, "chair_sage", owners = 1)
     private val unknown = avail(900, null, owners = 1)
 
-    private var decor: ApiResult<RoomDecor> = ApiResult.Success(RoomDecor(10, null, emptyList()))
+    private var decor: ApiResult<FrontRoomDecor> = ApiResult.Success(FrontRoomDecor(10, null, emptyList()))
     private var choices: ApiResult<DecorChoices> = ApiResult.Success(DecorChoices(room, listOf(room), listOf(desk, chair, unknown)))
 
     private fun newVm() = RoomDecorEditViewModel(10, catalog, { decor }, { choices })
 
     @Test fun loadsSavedFurnitureAndChoices() = runTest(dispatcher) {
-        decor = ApiResult.Success(RoomDecor(10, room, listOf(PlacedFurniture(desk.item, GridPlacement(desk.spec!!, 1, 1, Rotation.R90)))))
+        decor = ApiResult.Success(FrontRoomDecor(10, room, listOf(FrontPlacedFurniture(desk.item, FrontPlacement(desk.spec!!, 1, 1, Rotation.R90)))))
         val vm = newVm()
         advanceUntilIdle()
         val s = vm.ui.value
@@ -64,6 +64,7 @@ class RoomDecorEditViewModelTest {
         assertEquals(3, s.choices?.furniture?.size)
         assertFalse("불러온 직후에는 바뀐 것이 없다", s.dirty)
         assertEquals(1, s.remaining(desk))
+        assertEquals("서버 기본 방이면 새 방을 그린다", "room_10x8", s.roomCode)
     }
 
     @Test fun loadFailureShowsErrorAndRetryWorks() = runTest(dispatcher) {
@@ -85,7 +86,7 @@ class RoomDecorEditViewModelTest {
         val s = vm.ui.value
         assertEquals(1, s.items.size)
         assertEquals(s.items[0].key, s.selectedKey)
-        assertTrue(s.items[0].placement.gridX in 6..8)
+        assertTrue("10×8 방 가운데 가까이", s.items[0].placement.gridX in 3..5 && s.items[0].placement.gridY in 3..4)
         assertEquals(1, s.remaining(desk))
         assertTrue(s.dirty)
         assertEquals(emptySet<Long>(), s.problemKeys)
@@ -103,7 +104,7 @@ class RoomDecorEditViewModelTest {
 
     @Test fun keptPlacementsCountTowardTheLimit() = runTest(dispatcher) {
         // 앱이 그릴 수 없는 위치(32칸 시절 값)에 의자가 이미 하나 있다 → 더 놓을 수 없다
-        decor = ApiResult.Success(RoomDecor(10, room, emptyList(), kept = listOf(KeptPlacement(chair.item, 0.03125, 0.0, 0, 0, "칸에 맞지 않음"))))
+        decor = ApiResult.Success(FrontRoomDecor(10, room, emptyList(), kept = listOf(KeptPlacement(chair.item, 0.03125, 0.0, 0, 0, "빈자리가 없음"))))
         val vm = newVm()
         advanceUntilIdle()
         assertEquals(0, vm.ui.value.remaining(chair))
@@ -129,7 +130,7 @@ class RoomDecorEditViewModelTest {
         assertEquals(setOf(d.key, c.key), vm.ui.value.problemKeys)
         vm.moveTo(c.key, Cell(0, 0))
         assertEquals(emptySet<Long>(), vm.ui.value.problemKeys)
-        vm.moveTo(c.key, Cell(16, 3)) // 방 밖
+        vm.moveTo(c.key, Cell(10, 3)) // 방 밖
         assertEquals(setOf(c.key), vm.ui.value.problemKeys)
     }
 
@@ -138,14 +139,18 @@ class RoomDecorEditViewModelTest {
         advanceUntilIdle()
         vm.add(desk)
         val key = vm.ui.value.selectedKey!!
-        vm.moveTo(key, Cell(14, 15)) // 2×1이 오른쪽 아래 끝에 딱 맞음
-        vm.rotateSelected() // 90° → 1×2: 아래로 넘치므로 한 칸 위로
+        vm.moveTo(key, Cell(8, 7)) // 2×1이 맨 앞줄 왼쪽 끝에 딱 맞음
+        vm.rotateSelected() // 90° → 1×2: 앞으로 넘치므로 한 줄 뒤로
         val p = vm.ui.value.selected!!.placement
         assertEquals(Rotation.R90, p.rotation)
-        assertEquals(14, p.gridX)
-        assertEquals(14, p.gridY)
-        assertTrue(RoomLayout.fitsInRoom(catalog.room, p))
+        assertEquals(9, p.gridX)
+        assertEquals(6, p.gridY)
+        assertTrue(FrontLayout.fitsInRoom(catalog, p))
         repeat(3) { vm.rotateSelected() }
+        assertEquals(Rotation.R0, vm.ui.value.selected!!.placement.rotation)
+        vm.rotateSelected(clockwise = true)
+        assertEquals("오른쪽으로 돌리면 270°", Rotation.R270, vm.ui.value.selected!!.placement.rotation)
+        vm.rotateSelected(clockwise = false)
         assertEquals(Rotation.R0, vm.ui.value.selected!!.placement.rotation)
     }
 
@@ -174,7 +179,7 @@ class RoomDecorEditViewModelTest {
     }
 
     @Test fun movingBackToOriginalPlaceIsNotDirty() = runTest(dispatcher) {
-        decor = ApiResult.Success(RoomDecor(10, room, listOf(PlacedFurniture(desk.item, GridPlacement(desk.spec!!, 3, 3, Rotation.R0)))))
+        decor = ApiResult.Success(FrontRoomDecor(10, room, listOf(FrontPlacedFurniture(desk.item, FrontPlacement(desk.spec!!, 3, 3, Rotation.R0)))))
         val vm = newVm()
         advanceUntilIdle()
         val key = vm.ui.value.items[0].key

@@ -1,9 +1,8 @@
 package com.dailyquest.app.ui.decor
 
 import com.dailyquest.app.data.decor.DecorItem
-import com.dailyquest.app.data.decor.DecorRepository
 import com.dailyquest.app.data.decor.DecorUser
-import com.dailyquest.app.data.decor.RoomDecor
+import com.dailyquest.app.data.decor.FrontRoomDecor
 import com.dailyquest.app.data.remote.ApiErrorCode
 import com.dailyquest.app.data.remote.ApiException
 import com.dailyquest.app.data.remote.ApiResult
@@ -22,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 
-/** STEP 10-5 방 화면의 "꾸민 방" 상태: 권한별 조회, 실패해도 이전 모습 유지, 다시 시도. */
+/** STEP 10-5 방 화면의 "꾸민 방" 상태: 권한별 조회(공개방은 비멤버도 보기), 실패해도 이전 모습 유지, 다시 시도. 3D 방 3단계부터 새 방(10×8). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomDecorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -31,7 +30,7 @@ class RoomDecorViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private val requests = mutableListOf<Long>()
-    private var next: ApiResult<RoomDecor> = ApiResult.Success(RoomDecor(10, null, emptyList()))
+    private var next: ApiResult<FrontRoomDecor> = ApiResult.Success(FrontRoomDecor(10, null, emptyList()))
     private fun vm() = RoomDecorViewModel(10) { requests += it; next }
 
     private val wall = DecorItem(200, "다른 방", "WALL", "wall_x", "https://s3/wall_x.png")
@@ -42,40 +41,40 @@ class RoomDecorViewModelTest {
         vm.setAccess(isMember = false, canViewDecor = false)
         advanceUntilIdle()
         assertEquals(emptyList<Long>(), requests)
-        assertEquals(DecorRepository.DEFAULT_ROOM_IMAGE_URL, vm.ui.value.backgroundUrl)
+        assertEquals("서버 기본 방 대신 새 방", "room_10x8", vm.ui.value.roomCode)
         assertFalse(vm.ui.value.loading)
     }
 
     @Test fun nonMemberWithViewPermissionLoadsDecorReadOnly() = runTest(dispatcher) {
-        next = ApiResult.Success(RoomDecor(10, wall, emptyList()))
+        next = ApiResult.Success(FrontRoomDecor(10, wall, emptyList()))
         val vm = vm()
         vm.setAccess(isMember = false, canViewDecor = true)
         advanceUntilIdle()
         assertEquals(listOf(10L), requests)
         assertFalse(vm.ui.value.isMember)
-        assertEquals("https://s3/wall_x.png", vm.ui.value.backgroundUrl)
+        assertEquals("서버에 저장된 방을 그린다", "wall_x", vm.ui.value.roomCode)
     }
 
     @Test fun memberLoadsDecorAndUsesSavedBackground() = runTest(dispatcher) {
-        next = ApiResult.Success(RoomDecor(10, wall, emptyList(), updatedBy = DecorUser(1, "지원")))
+        next = ApiResult.Success(FrontRoomDecor(10, wall, emptyList(), updatedBy = DecorUser(1, "지원")))
         val vm = vm()
         vm.setAccess(isMember = true, canViewDecor = true)
         advanceUntilIdle()
         assertEquals(listOf(10L), requests)
-        assertEquals("https://s3/wall_x.png", vm.ui.value.backgroundUrl)
+        assertEquals("기본 방이 아닌 배경은 그 방", "wall_x", vm.ui.value.roomCode)
         assertEquals("지원", vm.ui.value.decor?.updatedBy?.nickname)
     }
 
-    @Test fun neverSavedRoomUsesDefaultRoomImage() = runTest(dispatcher) {
+    @Test fun neverSavedRoomUsesNewDefaultRoom() = runTest(dispatcher) {
         val vm = vm()
         vm.setAccess(isMember = true, canViewDecor = true)
         advanceUntilIdle()
         assertNull(vm.ui.value.decor?.background)
-        assertEquals(DecorRepository.DEFAULT_ROOM_IMAGE_URL, vm.ui.value.backgroundUrl)
+        assertEquals("서버 기본 방 대신 새 방", "room_10x8", vm.ui.value.roomCode)
     }
 
     @Test fun failureKeepsPreviousDecorAndRetryLoadsAgain() = runTest(dispatcher) {
-        next = ApiResult.Success(RoomDecor(10, wall, emptyList()))
+        next = ApiResult.Success(FrontRoomDecor(10, wall, emptyList()))
         val vm = vm()
         vm.setAccess(isMember = true, canViewDecor = true)
         advanceUntilIdle()
@@ -86,7 +85,7 @@ class RoomDecorViewModelTest {
         assertEquals("이전 모습을 계속 보여준다", wall, vm.ui.value.decor?.background)
         assertFalse(vm.ui.value.error.isNullOrBlank())
 
-        next = ApiResult.Success(RoomDecor(10, null, emptyList()))
+        next = ApiResult.Success(FrontRoomDecor(10, null, emptyList()))
         vm.refresh()
         advanceUntilIdle()
         assertNull(vm.ui.value.error)
@@ -102,7 +101,7 @@ class RoomDecorViewModelTest {
     }
 
     @Test fun nonMemberBecomesViewableAfterLatePublicDetailLoad() = runTest(dispatcher) {
-        next = ApiResult.Success(RoomDecor(10, wall, emptyList()))
+        next = ApiResult.Success(FrontRoomDecor(10, wall, emptyList()))
         val vm = vm()
         vm.setAccess(isMember = false, canViewDecor = false) // detail 로딩 전
         advanceUntilIdle()
@@ -111,7 +110,7 @@ class RoomDecorViewModelTest {
         vm.setAccess(isMember = false, canViewDecor = true) // detail 로딩 후 공개방 확정
         advanceUntilIdle()
         assertEquals(1, requests.size)
-        assertEquals("https://s3/wall_x.png", vm.ui.value.backgroundUrl)
+        assertEquals("서버에 저장된 방을 그린다", "wall_x", vm.ui.value.roomCode)
     }
 
     @Test fun becomingMemberLoadsAndLeavingClears() = runTest(dispatcher) {
