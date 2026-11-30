@@ -75,7 +75,7 @@ class MyRoomsViewModel(
             _ui.update {
                 when (r) {
                     is ApiResult.Success -> {
-                        val rooms = r.value.distinctBy { room -> room.roomId }
+                        val rooms = r.value.distinctBy { room -> room.roomId }.sortedBy { room -> room.roomId }
                         // 목록 길이가 줄어 현재 페이지가 범위를 벗어나면 보정한다.
                         it.copy(rooms = rooms, loaded = true, initialLoading = false, refreshing = false, error = null)
                             .let { n -> n.copy(page = n.currentPage) }

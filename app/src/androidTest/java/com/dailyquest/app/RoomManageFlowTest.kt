@@ -48,7 +48,9 @@ class RoomManageFlowTest {
         compose.onNodeWithText("코드 재발급").assertDoesNotExist()
         click("방 나가기")
         confirm()
-        waitText("1 / 1 페이지 · 4개 방")
+        waitText("내 방 4개")
+        // 방을 나가면 그 집도 마을에서 사라진다(5채 → 4채).
+        compose.onAllNodes(villageHouses()).assertCountEquals(4)
         compose.onNodeWithText("서버 내 방 2").assertDoesNotExist()
         assertEquals(listOf("leave:9102"), TestRoomCalls.calls.toList())
     }
@@ -139,7 +141,9 @@ class RoomManageFlowTest {
         menu("방 삭제")
         compose.onNodeWithText("복구할 수 없어요.", substring = true).assertExists()
         confirm()
-        waitText("1 / 1 페이지 · 4개 방")
+        waitText("내 방 4개")
+        // 방을 삭제하면 그 집도 마을에서 사라진다(5채 → 4채).
+        compose.onAllNodes(villageHouses()).assertCountEquals(4)
         compose.onNodeWithText("서버 내 방 1").assertDoesNotExist()
         assertEquals(listOf("delete:9101"), TestRoomCalls.calls.toList())
     }

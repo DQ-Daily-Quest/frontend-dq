@@ -2,8 +2,8 @@ package com.dailyquest.app.ui.room
 
 import com.dailyquest.app.data.model.Room
 
-/** 우리만 탭 지도에 한 번에 표시하는 방 수(MAP_ROOM_SLOTS 개수). 서버 페이지네이션과 무관한 UI 페이지 단위다. */
-const val MAP_PAGE_SIZE = 4
+/** 우리만 탭 지도 페이지 크기. 서버 페이지네이션과 무관한 UI 페이지 단위다. */
+const val MAP_PAGE_SIZE = 8
 
 /** 지도 핀에 그릴 임시 캐릭터 수. 실제 멤버 수보다 많거나 슬롯 이미지 수를 넘기지 않는다. */
 fun mapAvatarCount(memberCount: Long, slotAvatarCount: Int): Int =
@@ -17,7 +17,7 @@ fun mapExtraAvatarCount(memberCount: Long, slotAvatarCount: Int): Int =
     mapAvatarCount(memberCount - 1, slotAvatarCount)
 
 /**
- * 내가 참여한 방. GET /rooms/mine은 전체 배열이므로 [page]는 서버 페이지가 아닌 4개 단위 UI 페이지(0부터)다.
+ * 내가 참여한 방. GET /rooms/mine은 전체 배열이므로 [page]는 서버 페이지가 아닌 8개 단위 UI 페이지(0부터)다.
  * 방 순서는 서버가 준 그대로 유지한다.
  */
 data class MyRoomsUiState(

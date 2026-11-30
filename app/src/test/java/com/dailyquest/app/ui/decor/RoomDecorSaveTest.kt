@@ -156,7 +156,7 @@ class RoomDecorSaveTest {
         card.onResume() // 멤버 여부를 모를 때는 받지 않는다
         advanceUntilIdle()
         assertEquals(0, loads)
-        card.setMember(true)
+        card.setAccess(isMember = true, canViewDecor = true)
         advanceUntilIdle()
         assertEquals(1, loads)
         card.onResume() // 편집 화면에서 돌아옴

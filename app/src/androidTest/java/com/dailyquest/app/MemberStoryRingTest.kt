@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -41,7 +42,8 @@ class MemberStoryRingTest {
     private fun openRoom() {
         compose.onNode(hasText("홈 · 우리만 (마을 지도)") and hasClickAction()).performClick()
         waitText("서버 내 방 1")
-        compose.onNodeWithText("서버 내 방 1").performClick()
+        // 홈의 미션 카드에도 방 이름이 있으므로, 마을 지도의 방 라벨로 정확히 고른다.
+        compose.onNode(hasTestTag("mapRoomLabel") and hasText("서버 내 방 1", substring = true)).performClick()
         waitText("서버멤버")
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("memberFace-7").fetchSemanticsNodes().any {

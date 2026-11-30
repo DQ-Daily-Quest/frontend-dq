@@ -33,11 +33,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,8 +52,11 @@ import com.dailyquest.app.ui.room.JOIN_UNKNOWN_MESSAGE
 import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.ui.room.LocalMyRooms
 import com.dailyquest.app.ui.room.LocalPublicRooms
+import com.dailyquest.app.ui.room.RoomThumbnailImage
 import com.dailyquest.app.ui.room.RoomDetailViewModel
 import com.dailyquest.app.ui.room.RoomJoinViewModel
+import com.dailyquest.app.ui.room.resolveRoomThumbnailUrl
+import com.dailyquest.app.ui.room.roomFallbackHouseDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -78,6 +83,7 @@ import com.dailyquest.app.ui.components.TabBar
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.theme.DQColors
 import com.dailyquest.app.ui.theme.NotoSansKr
+import com.dailyquest.app.ui.village.villageBackgroundDrawable
 
 // 현재 백엔드에서 지원하는 정렬 방식
 private val FILTERS = listOf("인기", "신규")
@@ -85,18 +91,20 @@ private val FILTERS = listOf("인기", "신규")
 // 공개방 카드 전용 UI 데이터
 private data class PublicRoom(
     val room: Room,
-    @DrawableRes val house: Int,
+    @DrawableRes val fallbackHouse: Int,
 )
 
-private val HOUSES = listOf(
-    R.drawable.img_house_1, R.drawable.img_house_2, R.drawable.img_house_3, R.drawable.img_house_4
-)
+private val PUBLIC_CARD_SHAPE = RoundedCornerShape(20.dp)
+private val PUBLIC_CARD_IMAGE_SHAPE = RoundedCornerShape(15.dp)
+private val PUBLIC_CARD_HEIGHT = 176.dp
+private val PUBLIC_CARD_IMAGE_HEIGHT = 98.dp
+private val PUBLIC_DECOR_HOUSE_SIZE = androidx.compose.ui.unit.DpSize(78.dp, 62.dp)
 
-// 서버가 집 이미지를 내려주지 않으므로 roomId로 기본 집 이미지를 고른다.
+// 공개방 대표 이미지는 thumbnailUrl 우선, 비어 있거나 실패하면 roomId 기반 집 에셋으로 대체한다.
 // 방장 얼굴은 내가 참여한 방만 보여준다(프로필 얼굴 7단계, rememberRoomOwnerFaces).
 private fun createPublicRooms(rooms: List<Room>): List<PublicRoom> =
     rooms.map { room ->
-        PublicRoom(room, HOUSES[Math.floorMod(room.roomId, HOUSES.size.toLong()).toInt()])
+        PublicRoom(room, roomFallbackHouseDrawable(room.roomId))
     }
 
 /** 02 · 홈 · 공개 (다른 마을 구경) */
@@ -123,14 +131,9 @@ fun HomePublicScreen() {
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
 
-            val bandH = (220 * maxWidth.value / 390f).dp
+            val bandH = (238 * maxWidth.value / 390f).dp
 
-            DqImage(
-                R.drawable.img_village_map,
-                Modifier
-                    .fillMaxWidth()
-                    .height(bandH)
-            )
+            PublicVillageTopBand(Modifier.fillMaxWidth().height(bandH))
 
             HomeHeader(scope = Scope.Public)
 
@@ -145,7 +148,7 @@ fun HomePublicScreen() {
                         .weight(1f)
                         .fillMaxWidth()
                         .background(
-                            DQColors.White,
+                            Color(0xFFFFFBF2),
                             RoundedCornerShape(
                                 topStart = 26.dp,
                                 topEnd = 26.dp
@@ -300,7 +303,7 @@ fun HomePublicScreen() {
 
     // 공개방 상세 미리보기
     selectedRoom?.let { item ->
-        RoomPreviewDialog(item.room, item.house, onDismiss = { selectedRoom = null })
+        RoomPreviewDialog(item.room, item.fallbackHouse, onDismiss = { selectedRoom = null })
     }
 }
 
@@ -312,7 +315,7 @@ fun HomePublicScreen() {
  * 내가 참여한 방은 목록에서 바로 들어가므로 이 팝업이 뜨지 않는다.
  */
 @Composable
-private fun RoomPreviewDialog(room: Room, @DrawableRes house: Int, onDismiss: () -> Unit) {
+private fun RoomPreviewDialog(room: Room, @DrawableRes fallbackHouse: Int, onDismiss: () -> Unit) {
     val nav = LocalNav.current
     val vm: RoomDetailViewModel = viewModel(
         key = "preview-${room.roomId}",
@@ -350,7 +353,13 @@ private fun RoomPreviewDialog(room: Room, @DrawableRes house: Int, onDismiss: ()
                 Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(16.dp))
                     .background(Brush.verticalGradient(listOf(Color(0xFFDCEFF7), Color(0xFFCDE6B2)))),
                 contentAlignment = Alignment.Center,
-            ) { DqImage(house, Modifier.size(130.dp, 96.dp)) }
+            ) {
+                RoomThumbnailImage(
+                    thumbnailUrl = resolveRoomThumbnailUrl(room.thumbnailUrl, detail?.thumbnailUrl),
+                    fallbackHouse = fallbackHouse,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
 
             Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(detail?.name ?: room.name, size = 19f, weight = Bold, color = DQColors.InkGreen, maxLines = 1, modifier = Modifier.weight(1f))
@@ -419,6 +428,99 @@ private fun RoomPreviewDialog(room: Room, @DrawableRes house: Int, onDismiss: ()
 }
 
 @Composable
+private fun PublicVillageTopBand(modifier: Modifier = Modifier) {
+    Box(modifier) {
+        DqImage(
+            villageBackgroundDrawable(),
+            Modifier.matchParentSize().testTag("publicVillageBg"),
+        )
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0x220A2D1B),
+                            Color(0x110B2216),
+                            Color(0x05FFFDF4),
+                            Color(0x66FFFBF2),
+                            Color(0xD9FFFBF2)
+                        )
+                    )
+                )
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(118.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color(0x52FFFBF2),
+                            Color(0xDEFFFBF2)
+                        )
+                    )
+                )
+        )
+        VillageDecorHouse(
+            roomId = 9001L,
+            alpha = 0.68f,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 20.dp, bottom = 26.dp)
+                .size(PUBLIC_DECOR_HOUSE_SIZE.width, PUBLIC_DECOR_HOUSE_SIZE.height)
+        )
+        VillageDecorHouse(
+            roomId = 9002L,
+            alpha = 0.84f,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 28.dp)
+                .size(84.dp, 66.dp)
+        )
+        VillageDecorHouse(
+            roomId = 9003L,
+            alpha = 0.74f,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 124.dp, bottom = 14.dp)
+                .size(74.dp, 58.dp)
+        )
+    }
+}
+
+@Composable
+private fun VillageDecorHouse(roomId: Long, alpha: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier,
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        DqImage(
+            roomFallbackHouseDrawable(roomId),
+            Modifier
+                .alpha(alpha)
+                .matchParentSize(),
+            scale = ContentScale.Fit,
+        )
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color(0x18FFF9E5),
+                            Color(0x36FFF6DD)
+                        )
+                    )
+                )
+        )
+    }
+}
+
+@Composable
 private fun StatusText(text: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
         Txt(text, size = 14f, color = DQColors.Muted)
@@ -434,52 +536,63 @@ private fun PublicRoomCard(
     onClick: () -> Unit
 ) {
 
-    val shape = RoundedCornerShape(18.dp)
-
     Column(
         modifier
-            .height(110.dp)
+            .height(PUBLIC_CARD_HEIGHT)
             .shadow(
                 6.dp,
-                shape,
+                PUBLIC_CARD_SHAPE,
                 spotColor = DQColors.Shadow.copy(alpha = 0.2f)
             )
-            .clip(shape)
-            .background(DQColors.Cream)
+            .clip(PUBLIC_CARD_SHAPE)
+            .background(Color(0xFFFFFAEF))
             .border(
                 1.dp,
-                DQColors.Line,
-                shape
+                Color(0xFFE9E2CC),
+                PUBLIC_CARD_SHAPE
             )
             .clickable(onClick = onClick),
     ) {
 
         Box(
             Modifier
+                .padding(start = 7.dp, end = 7.dp, top = 7.dp)
                 .fillMaxWidth()
-                .height(65.dp)
+                .height(PUBLIC_CARD_IMAGE_HEIGHT)
+                .clip(PUBLIC_CARD_IMAGE_SHAPE)
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xFFDCEFF7),
-                            Color(0xFFCDE6B2)
+                            Color(0xFFB6DBD5),
+                            Color(0xFFD9E9C0)
                         )
                     )
                 ),
-            contentAlignment = Alignment.TopCenter,
+            contentAlignment = Alignment.TopStart,
         ) {
-            DqImage(
-                r.house,
+            RoomThumbnailImage(
+                thumbnailUrl = r.room.thumbnailUrl,
+                fallbackHouse = r.fallbackHouse,
                 Modifier
-                    .padding(top = 10.dp)
-                    .size(71.5.dp, 52.8.dp)
+                    .matchParentSize()
+                    .testTag("publicRoomHouse-${r.room.roomId}"),
+                fallbackTestTag = "publicRoomHouseFallback-${r.room.roomId}",
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Transparent, Color(0x3D273112))
+                        )
+                    )
             )
 
             // 방장 얼굴: 내가 참여한 방만(목록에 있음). 참여하지 않은 방은 비워 둔다.
             if (r.room.roomId in ownerFaces) {
                 ProfileFace(
                     ownerFaces[r.room.roomId], 30.dp,
-                    Modifier.align(Alignment.TopStart).padding(8.dp).testTag("publicRoomOwner-${r.room.roomId}"),
+                    Modifier.align(Alignment.TopStart).padding(7.dp).testTag("publicRoomOwner-${r.room.roomId}"),
                     contentDescription = "방장 아바타",
                 )
             }
@@ -490,7 +603,7 @@ private fun PublicRoomCard(
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                        .padding(7.dp)
                         .background(
                             Color(0xFFFFE6D5),
                             RoundedCornerShape(8.dp)
@@ -513,12 +626,13 @@ private fun PublicRoomCard(
         // 방 이름
         Txt(
             r.room.name,
-            size = 13f,
+            size = 13.5f,
             weight = Bold,
             maxLines = 1,
             modifier = Modifier.padding(
                 start = 11.dp,
-                top = 5.dp
+                end = 11.dp,
+                top = 8.dp,
             )
         )
 
@@ -547,7 +661,7 @@ private fun PublicRoomCard(
                 } else {
                     "미참여"
                 },
-                size = 10.5f,
+                size = 10.8f,
                 weight = Bold,
                 color = if (r.room.joined) {
                     DQColors.Green
