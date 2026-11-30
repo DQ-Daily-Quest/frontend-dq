@@ -39,7 +39,20 @@ import com.dailyquest.app.data.decor.FrontRoom
 import com.dailyquest.app.data.decor.FrontRoomCatalog
 import com.dailyquest.app.data.decor.FrontRoomCatalogs
 import com.dailyquest.app.data.decor.Rotation
+import com.dailyquest.app.ui.decor.Room3dController
 import com.dailyquest.app.ui.decor.Room3dView
+import com.dailyquest.app.ui.decor.RoomThumbnail
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import com.dailyquest.app.ui.theme.DQColors
 import com.dailyquest.app.ui.theme.DailyQuestTheme
 
@@ -49,6 +62,7 @@ import com.dailyquest.app.ui.theme.DailyQuestTheme
  * 서버 없이 예시 배치(모서리·2칸·2×2·방향·러그 겹침)를 3D 방에 놓아 위치와 방향을 눈으로 확인한다.
  * 아래 크게 보기 방은 가구를 눌러 고르고(4-1) 끌어 옮기고(4-2) "돌리기"로 90도씩 돌린다(4-3). 겹친 가구는 빨갛게 보인다.
  * 고른 가구 이름·칸·방향과 겹친 가구 수가 아래에 나온다.
+ * "사진 찍기"(4-4): 저장할 때와 같은 방법으로 방 사진(640×480 JPG)을 만들어 아래에 보여 주고 앱 캐시 `room_thumb.jpg`에 쓴다(서버에 올리지 않음).
  *
  * 방 그림 찍기(`--es capture black|white`): 빈 방 3D만 화면 가로(1080px)에 꽉 차게 검은/흰 배경으로 그린다.
  * 두 장을 찍어 배경을 빼면 투명 배경 방 그림이 된다(3D가 그려지기 전에 까는 `room_10x8_3d.png`).
@@ -105,7 +119,14 @@ private fun Room3dTestScreen() {
     var furniture by remember(which) { mutableStateOf(build(catalog, LAYOUTS[which].second)) }
     var selected by remember(which) { mutableStateOf<Int?>(null) }
     val problems = remember(furniture) { FrontLayout.problems(catalog, furniture.map { it.placement }) }
-    Column(Modifier.fillMaxSize().background(DQColors.Bg).systemBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val controller = remember { Room3dController() }
+    val scope = rememberCoroutineScope()
+    var photo by remember { mutableStateOf<ImageBitmap?>(null) }
+    var photoInfo by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().background(DQColors.Bg).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Text("3D 방 확인 (debug)", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LAYOUTS.forEachIndexed { i, (name, _) ->
@@ -116,7 +137,7 @@ private fun Room3dTestScreen() {
         Text("크게 보기(눌러서 고르기, 두 손가락 확대·이동, 두 번 탭 되돌리기)", style = MaterialTheme.typography.bodySmall)
         Room3dView(
             FrontRoom.CODE, furniture, Modifier.fillMaxWidth().aspectRatio(1080f / 760f).background(DQColors.Soft), zoomable = true,
-            selectedIndex = selected, onSelect = { selected = it }, problemIndices = problems,
+            selectedIndex = selected, onSelect = { selected = it }, problemIndices = problems, controller = controller,
             onMove = { i, x, y ->
                 furniture = furniture.mapIndexed { j, f -> if (j == i) f.copy(placement = f.placement.copy(gridX = x, gridY = y)) else f }
             },
@@ -134,7 +155,26 @@ private fun Room3dTestScreen() {
                 enabled = selected != null, modifier = Modifier.testTag("rotate"),
             ) { Text("돌리기") }
         }
-        Text("겹친 가구 ${problems.size}개", style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("problemCount"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("겹친 가구 ${problems.size}개", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).testTag("problemCount"))
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        val started = System.currentTimeMillis()
+                        val shot = controller.capture()
+                        val jpeg = shot?.let { withContext(Dispatchers.Default) { RoomThumbnail.fromRoomView(it, DQColors.Soft.toArgb()) } }
+                        photoInfo = if (jpeg == null) "사진 실패" else "사진 ${jpeg.size / 1024}KB, ${System.currentTimeMillis() - started}ms"
+                        photo = jpeg?.let {
+                            File(context.cacheDir, "room_thumb.jpg").writeBytes(it)
+                            BitmapFactory.decodeByteArray(it, 0, it.size).asImageBitmap()
+                        }
+                    }
+                },
+                modifier = Modifier.testTag("capture"),
+            ) { Text("사진 찍기") }
+        }
+        if (photoInfo.isNotEmpty()) Text(photoInfo, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("photoInfo"))
+        photo?.let { Image(it, null, Modifier.fillMaxWidth(0.6f).aspectRatio(4f / 3f)) }
     }
 }
 

@@ -178,6 +178,18 @@ class FrontRoomTest {
         assertEquals(1L, buildFrontSaveRequest(d, catalog, defaultBackground = DecorItem(1, "기본 방", "FLOOR", "room_16x16", null)).backgroundItemId)
     }
 
+    @Test fun `방 사진 주소는 있을 때만 보낸다`() {
+        val d = FrontRoomDecor(9, null, emptyList())
+        val json = com.dailyquest.app.data.remote.NetworkModule.json
+        val without = json.encodeToString(com.dailyquest.app.data.remote.dto.SaveDecorationsRequest.serializer(), buildFrontSaveRequest(d, catalog, null))
+        assertFalse("없으면 빠져야 예전 사진이 남는다(null을 보내면 서버가 지움)", without.contains("thumbnailUrl"))
+        val with = json.encodeToString(
+            com.dailyquest.app.data.remote.dto.SaveDecorationsRequest.serializer(),
+            buildFrontSaveRequest(d, catalog, null, thumbnailUrl = "https://s3/rooms/a_thumb.jpg"),
+        )
+        assertTrue(with.contains("\"thumbnailUrl\":\"https://s3/rooms/a_thumb.jpg\""))
+    }
+
     // ---- 빈자리
 
     @Test fun `새 가구는 방 가운데에서 가까운 빈자리`() {

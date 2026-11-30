@@ -24,7 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
-/** STEP 10-7 저장 흐름 (앱 전체 + 가짜 서버, 방 9101). */
+/** STEP 10-7 저장 흐름 (앱 전체 + 가짜 서버, 방 9101). 3D 방 4-4부터 10×8 칸 값. 테스트 앱은 3D가 꺼져 있어 방 사진 없이 저장한다. */
 class RoomDecorSaveFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -38,7 +38,7 @@ class RoomDecorSaveFlowTest {
         )
     }
 
-    @After fun resetFakeServer() { TestRoomCalls.reset(); TestDecorCalls.reset() }
+    @After fun resetFakeServer() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestProofCalls.reset() }
 
     private fun click(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
     private fun waitFor(matcher: androidx.compose.ui.test.SemanticsMatcher) =
@@ -86,8 +86,11 @@ class RoomDecorSaveFlowTest {
             assertEquals("한 번도 저장 안 한 방은 기본 방을 배경으로 보낸다", 9001L, body.backgroundItemId)
             val p = body.placements.single()
             assertEquals(142L, p.itemId)
-            assertTrue("0.0625 단위 칸 위치", (p.x * 16) % 1.0 == 0.0 && (p.y * 16) % 1.0 == 0.0)
+            assertTrue("10×8 칸 위치(x는 0.1, y는 0.125 단위)", kotlin.math.abs(p.x * 10 - Math.round(p.x * 10)) < 1e-9 && (p.y * 8) % 1.0 == 0.0)
             assertEquals(0, p.rotation)
+            // 테스트 앱은 3D를 끄므로 방 사진을 찍지 못한다 → 올리지 않고, 주소 없이 저장(예전 사진 유지). 사진은 에뮬레이터에서 확인.
+            assertTrue("방 사진을 올리지 않았다", TestProofCalls.calls.none { it.startsWith("upload:") })
+            assertEquals(null, body.thumbnailUrl)
         }
 
         // 다시 편집 화면을 열면 저장된 가구가 들어 있다

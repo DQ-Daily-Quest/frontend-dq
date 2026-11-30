@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -23,7 +24,8 @@ import java.io.IOException
 
 /**
  * STEP 10-6 꾸미기 편집 화면 (앱 전체 + 가짜 서버). 방 9101("서버 내 방 1")에서 "방 꾸미기"로 들어간다.
- * 가구 목록: 책상(멤버 2명 보유), 의자(1명 보유). 손가락으로 끌어 옮기기는 ui.decor.RoomEditGesturesTest가 확인한다.
+ * 3D 방 4-4부터 방은 3D(10×8)다. 가구 목록: 책상(멤버 2명 보유), 의자(1명 보유).
+ * 3D에서 누르기·끌기 계산은 단위 테스트(Room3dTest)와 디버그 화면에서 확인한다.
  */
 class RoomDecorEditTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -77,7 +79,7 @@ class RoomDecorEditTest {
         compose.onNodeWithTag("decorTray_142").performClick()
         status("가구 1개")
         compose.onNode(hasTestTag("decorEditSelected") and hasText("오크 서랍 책상")).assertExists()
-        compose.onNode(hasTestTag("decorEditRoom") and hasContentDescription("방, 가구 1개")).assertExists()
+        compose.onNode(hasTestTag("roomView") and hasAnyAncestor(hasTestTag("decorEditRoom")) and hasContentDescription("방, 가구 1개")).assertExists()
         remaining(142, "남은 1개")
 
         compose.onNodeWithTag("decorRotate").performClick()

@@ -66,8 +66,14 @@ private fun Double.sameAs(other: Double) = kotlin.math.abs(this - other) < 0.000
 /**
  * 10×8 방 저장 요청. 배경은 서버 값 그대로([FrontRoomDecor.background], 없으면 [defaultBackground] = 서버 기본 방).
  * z는 [FrontLayout.drawOrder] 순서(서버 범위 0~100). [FrontRoomDecor.kept]는 받은 값 그대로 다시 보낸다.
+ * [thumbnailUrl]은 방 사진 주소(4-4). null이면 보내지 않는다(예전 사진 유지).
  */
-fun buildFrontSaveRequest(decor: FrontRoomDecor, catalog: FrontRoomCatalog, defaultBackground: DecorItem?): SaveDecorationsRequest {
+fun buildFrontSaveRequest(
+    decor: FrontRoomDecor,
+    catalog: FrontRoomCatalog,
+    defaultBackground: DecorItem?,
+    thumbnailUrl: String? = null,
+): SaveDecorationsRequest {
     val grid = decor.furniture.map { it.placement }
     val rank = IntArray(grid.size)
     FrontLayout.drawOrder(grid).forEachIndexed { order, index -> rank[index] = minOf(order, MAX_Z) }
@@ -84,6 +90,7 @@ fun buildFrontSaveRequest(decor: FrontRoomDecor, catalog: FrontRoomCatalog, defa
     return SaveDecorationsRequest(
         backgroundItemId = (decor.background ?: defaultBackground)?.itemId,
         placements = placed + kept,
+        thumbnailUrl = thumbnailUrl,
     )
 }
 

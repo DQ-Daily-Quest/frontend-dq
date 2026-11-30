@@ -105,6 +105,7 @@ fun RoomDecorCard(
             furniture = furniture,
             modifier = Modifier.fillMaxSize(),
             onTap = { fullScreen = true },
+            render3d = LocalAppContainer.current.avatar3dEnabled,
         )
         if (ui.loading && ui.decor == null) {
             CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp).testTag("roomDecorLoading"), strokeWidth = 3.dp)
@@ -136,6 +137,7 @@ fun RoomDecorCard(
                 furniture = furniture,
                 modifier = Modifier.fillMaxWidth().aspectRatio(FULL_VIEW_ASPECT).testTag("roomDecorFullView"),
                 zoomable = true,
+                render3d = LocalAppContainer.current.avatar3dEnabled,
             )
         }
     }

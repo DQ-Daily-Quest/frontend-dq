@@ -137,7 +137,8 @@ class DecorRepositoryTest {
                 {"item":${item(142, "desk_oak")},"ownerCount":2,"placedCount":1,"owners":[]},
                 {"item":${item(900, "new_sofa_2027", "CHAIR")},"ownerCount":1,"placedCount":0,"owners":[]}]""",
         )
-        val choices = repo.available(10, catalog).ok()
+        val front = FrontRoomCatalog.parse(java.io.File("src/main/assets/" + FrontRoomCatalog.ASSET_PATH).readText())
+        val choices = repo.available(10, front).ok()
         assertEquals(138L, choices.defaultBackground?.itemId)
         assertEquals(listOf(138L), choices.backgrounds.map { it.itemId })
         assertEquals(listOf(142L, 900L), choices.furniture.map { it.item.itemId })
@@ -185,6 +186,34 @@ class DecorRepositoryTest {
         assertEquals(900L, p[2]["itemId"]!!.jsonPrimitive.long)
         assertEquals(0.5, p[2]["x"]!!.jsonPrimitive.double, 0.0)
         assertEquals(7, p[2]["z"]!!.jsonPrimitive.int)
+    }
+
+    // ---- 방 사진 (API 8.2)
+
+    @Test fun roomPictureUploadsAsRoomThumbnailAndSaveSendsItsAddress() = runBlocking {
+        responses["POST /api/v1/uploads?purpose=ROOM_THUMBNAIL"] = json(
+            """{"url":"https://s3/rooms/a.jpg","thumbnailUrl":"https://s3/rooms/a_thumb.jpg","mediaType":"IMAGE","width":640,"height":480}""",
+            status = 201,
+        )
+        val url = repo.uploadRoomThumbnail(byteArrayOf(-1, -40, -1)).ok()
+        assertEquals("서버가 만든 작은 JPG 주소를 쓴다", "https://s3/rooms/a_thumb.jpg", url)
+        val upload = requests.last()
+        assertTrue(upload.getHeader("Content-Type")!!.startsWith("multipart/form-data"))
+        val body = upload.body.readUtf8()
+        assertTrue(body.contains("name=\"file\"; filename=\"room.jpg\""))
+        assertTrue(body.contains("Content-Type: image/jpeg"))
+
+        responses["PUT /api/v1/rooms/10/decorations"] = decorations(room)
+        val front = FrontRoomCatalog.parse(File("src/main/assets/" + FrontRoomCatalog.ASSET_PATH).readText())
+        repo.saveFront(FrontRoomDecor(10, null, emptyList()), front, null, thumbnailUrl = url)
+        assertEquals("https://s3/rooms/a_thumb.jpg", lastBody()["thumbnailUrl"]!!.jsonPrimitive.content)
+        repo.saveFront(FrontRoomDecor(10, null, emptyList()), front, null)
+        assertEquals("사진이 없으면 보내지 않는다", null, lastBody()["thumbnailUrl"])
+    }
+
+    @Test fun roomPictureFallsBackToOriginalWhenServerMadeNoSmallCopy() = runBlocking {
+        responses["POST /api/v1/uploads?purpose=ROOM_THUMBNAIL"] = json("""{"url":"https://s3/rooms/b.jpg","mediaType":"IMAGE"}""", status = 201)
+        assertEquals("https://s3/rooms/b.jpg", repo.uploadRoomThumbnail(byteArrayOf(1)).ok())
     }
 
     @Test fun saveKeepsCurrentBackgroundOverDefault() = runBlocking {

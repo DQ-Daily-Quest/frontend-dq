@@ -51,7 +51,15 @@ data class PlacementRequest(val itemId: Long, val x: Double, val y: Double, val 
  * [backgroundItemId]를 null로 보내면 서버가 배경을 지우므로 항상 채워 보낸다.
  */
 @Serializable
-data class SaveDecorationsRequest(val backgroundItemId: Long?, val placements: List<PlacementRequest>)
+data class SaveDecorationsRequest(
+    val backgroundItemId: Long?,
+    val placements: List<PlacementRequest>,
+    /**
+     * 방 사진 주소(v0.17, `POST /uploads` purpose=ROOM_THUMBNAIL로 받은 주소만). 기본값 null이면 JSON에서 빠져 예전 사진이 유지된다
+     * (encodeDefaults=false). 서버는 null을 "사진 삭제"로 받지만 앱은 지우지 않으므로 보내지 않는다.
+     */
+    val thumbnailUrl: String? = null,
+)
 
 /** GET /rooms/{roomId}/decorations/available. 같은 가구는 [ownerCount]개까지만 놓을 수 있다. */
 @Serializable

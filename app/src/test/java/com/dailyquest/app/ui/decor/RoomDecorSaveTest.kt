@@ -6,8 +6,8 @@ import com.dailyquest.app.data.decor.DecorChoices
 import com.dailyquest.app.data.decor.DecorItem
 import com.dailyquest.app.data.decor.DecorUser
 import com.dailyquest.app.data.decor.KeptPlacement
-import com.dailyquest.app.data.decor.RoomCatalog
-import com.dailyquest.app.data.decor.RoomDecor
+import com.dailyquest.app.data.decor.FrontRoomCatalog
+import com.dailyquest.app.data.decor.FrontRoomDecor
 import com.dailyquest.app.data.remote.ApiErrorCode
 import com.dailyquest.app.data.remote.ApiException
 import com.dailyquest.app.data.remote.ApiResult
@@ -28,32 +28,39 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 
-/** STEP 10-7 저장: 보내는 내용, 겹침이면 막기, 실패해도 편집 유지, 중복 저장 막기, 방 화면 다시 받기. */
+/** 저장(STEP 10-7, 4-4에서 10×8 방 + 방 사진): 보내는 내용, 겹침이면 막기, 실패해도 편집 유지, 중복 저장 막기, 방 사진 올리기, 방 화면 다시 받기. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomDecorSaveTest {
     private val dispatcher = StandardTestDispatcher()
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private val catalog = RoomCatalog.parse(File("src/main/assets/" + RoomCatalog.ASSET_PATH).readText())
+    private val catalog = FrontRoomCatalog.parse(File("src/main/assets/" + FrontRoomCatalog.ASSET_PATH).readText())
     private val defaultRoom = DecorItem(138, "기본 방", "FLOOR", "room_16x16", "https://s3/room.png")
     private fun item(id: Long, code: String) = DecorItem(id, code, "DESK", code, "https://s3/$code.png")
     private val desk = AvailableFurniture(item(142, "desk_oak"), catalog.furniture("desk_oak"), 2, 0, emptyList())
     private val chair = AvailableFurniture(item(143, "chair_sage"), catalog.furniture("chair_sage"), 1, 0, emptyList())
     private val kept = KeptPlacement(item(900, "new_2027"), 0.5, 0.5, 3, 0, "앱이 모르는 가구")
 
-    private val saves = mutableListOf<Pair<RoomDecor, DecorItem?>>()
+    private val saves = mutableListOf<Pair<FrontRoomDecor, DecorItem?>>()
+    /** 저장마다 보낸 방 사진 주소. */
+    private val sentThumbs = mutableListOf<String?>()
+    private val uploads = mutableListOf<ByteArray>()
+    private var uploadResult: ApiResult<String> = ApiResult.Success("https://s3/rooms/1_thumb.jpg")
     private var gate: CompletableDeferred<Unit>? = null
-    private var result: (RoomDecor) -> ApiResult<RoomDecor> = { sent ->
+    private var result: (FrontRoomDecor) -> ApiResult<FrontRoomDecor> = { sent ->
         ApiResult.Success(sent.copy(background = sent.background ?: defaultRoom, updatedBy = DecorUser(1, "나")))
     }
 
     private fun newVm() = RoomDecorEditViewModel(
         10, catalog,
-        loadDecor = { ApiResult.Success(RoomDecor(10, null, emptyList(), kept = listOf(kept))) },
+        loadDecor = { ApiResult.Success(FrontRoomDecor(10, null, emptyList(), kept = listOf(kept))) },
         loadChoices = { ApiResult.Success(DecorChoices(defaultRoom, listOf(defaultRoom), listOf(desk, chair))) },
-        saveDecor = { decor, bg -> saves += decor to bg; gate?.await(); result(decor) },
+        saveDecor = { decor, bg, thumb -> saves += decor to bg; sentThumbs += thumb; gate?.await(); result(decor) },
+        uploadThumbnail = { uploads += it; uploadResult },
     )
+
+    private val photo = byteArrayOf(1, 2, 3)
 
     @Test fun nothingChangedMeansSaveIsOff() = runTest(dispatcher) {
         val vm = newVm()
@@ -150,9 +157,93 @@ class RoomDecorSaveTest {
         assertTrue(vm.ui.value.dirty)
     }
 
+    // ---- 방 사진 (API 8.2)
+
+    @Test fun savePhotographsUploadsAndSendsTheRoomPicture() = runTest(dispatcher) {
+        val vm = newVm()
+        advanceUntilIdle()
+        vm.add(desk)
+        vm.save { photo }
+        advanceUntilIdle()
+        assertEquals(listOf(photo.toList()), uploads.map { it.toList() })
+        assertEquals(listOf<String?>("https://s3/rooms/1_thumb.jpg"), sentThumbs)
+        assertTrue(vm.ui.value.saved)
+    }
+
+    @Test fun photoProblemsStillSaveTheLayoutWithoutPicture() = runTest(dispatcher) {
+        // 올리기 실패
+        uploadResult = ApiResult.Failure(ApiException.Network(java.io.IOException("offline")))
+        val vm = newVm()
+        advanceUntilIdle()
+        vm.add(desk)
+        vm.save { photo }
+        advanceUntilIdle()
+        assertEquals("사진 없이 저장(예전 사진 유지)", listOf<String?>(null), sentThumbs)
+        assertTrue(vm.ui.value.saved)
+
+        // 찍기 실패(3D가 안 그려짐)·찍다가 오류: 올리지 않고 저장
+        vm.consumeSaved()
+        vm.add(chair)
+        vm.save { null }
+        advanceUntilIdle()
+        vm.consumeSaved()
+        vm.add(desk)
+        vm.save { throw IllegalStateException("화면 없음") }
+        advanceUntilIdle()
+        assertEquals(1, uploads.size)
+        assertEquals(listOf<String?>(null, null, null), sentThumbs)
+        assertEquals(3, saves.size)
+    }
+
+    @Test fun retryAfterFailedSaveReusesTheUploadedPictureUntilLayoutChanges() = runTest(dispatcher) {
+        result = { ApiResult.Failure(ApiException.Network(java.io.IOException("offline"))) }
+        val vm = newVm()
+        advanceUntilIdle()
+        vm.add(desk)
+        vm.save { photo }
+        advanceUntilIdle()
+        vm.save { photo }
+        advanceUntilIdle()
+        assertEquals("같은 배치면 다시 올리지 않는다", 1, uploads.size)
+        assertEquals(listOf<String?>("https://s3/rooms/1_thumb.jpg", "https://s3/rooms/1_thumb.jpg"), sentThumbs)
+
+        vm.rotateSelected()
+        vm.save { photo }
+        advanceUntilIdle()
+        assertEquals("배치가 바뀌면 새로 찍어 올린다", 2, uploads.size)
+    }
+
+    @Test fun nothingIsPhotographedWhenSaveIsBlocked() = runTest(dispatcher) {
+        val vm = newVm()
+        advanceUntilIdle()
+        var shots = 0
+        vm.save { shots++; photo } // 바뀐 것 없음
+        vm.add(desk)
+        vm.add(chair)
+        val (d, c) = vm.ui.value.items
+        vm.moveTo(c.key, Cell(d.placement.gridX, d.placement.gridY))
+        vm.save { shots++; photo } // 겹침
+        advanceUntilIdle()
+        assertEquals(0, shots)
+        assertTrue(uploads.isEmpty())
+    }
+
+    @Test fun roomPictureFitsInside4by3WithMargin() {
+        // 방 그림 비율(1080×617)은 가로가 꽉 차고 위아래가 남는다
+        val (l, t, r, b) = RoomThumbnail.fit(1080, 617).toList()
+        assertEquals(RoomThumbnail.MARGIN, l)
+        assertEquals(RoomThumbnail.WIDTH - RoomThumbnail.MARGIN, r)
+        assertTrue(t > RoomThumbnail.MARGIN && b < RoomThumbnail.HEIGHT - RoomThumbnail.MARGIN)
+        assertTrue("세로 가운데", kotlin.math.abs(t - (RoomThumbnail.HEIGHT - b)) <= 1)
+        assertEquals(1080.0 / 617, (r - l).toDouble() / (b - t), 0.01)
+        // 세로로 긴 그림은 세로가 꽉 찬다
+        val (_, t2, _, b2) = RoomThumbnail.fit(300, 600).toList()
+        assertEquals(RoomThumbnail.MARGIN to RoomThumbnail.HEIGHT - RoomThumbnail.MARGIN, t2 to b2)
+    }
+
     @Test fun roomCardReloadsWhenShownAgainOnlyAfterFirstLoad() = runTest(dispatcher) {
         var loads = 0
-        val card = RoomDecorViewModel(10) { loads++; ApiResult.Success(com.dailyquest.app.data.decor.FrontRoomDecor(10, null, emptyList())) }
+        val card = RoomDecorViewModel(10) { loads++; ApiResult.Success(FrontRoomDecor(10, null, emptyList())) }
         card.onResume() // 멤버 여부를 모를 때는 받지 않는다
         advanceUntilIdle()
         assertEquals(0, loads)

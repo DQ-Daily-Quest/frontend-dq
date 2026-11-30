@@ -12,7 +12,7 @@
 | 1 | 앱 안 파일 먼저 쓰기(없으면 기기 캐시 → S3) | 완료 |
 | 2 | 새 방(10×8) 정보, 16칸 배치 → 10×8 변환, 기본 방 → 새 방(앱에서), 상점 "기본 방" 그림 | 완료 |
 | 3 | 3D 방 보기(방 GLB + 가구 GLB) | 완료 |
-| 4 | 3D 방 꾸미기 편집(4-1 고르기 → 4-2 끌기 → 4-3 돌리기·충돌 → 4-4 넣기·빼기·저장) | 진행 중(4-1~4-3 완료) |
+| 4 | 3D 방 꾸미기 편집(4-1 고르기 → 4-2 끌기 → 4-3 돌리기·충돌 → 4-4 넣기·빼기·저장) | 진행 중(4-1~4-4 완료, 실서버 저장 확인 남음) |
 | 5 | 실서버 확인, 옛 2D 방 정리, 전체 UI 테스트, PR | 대기 |
 
 ## 정한 것 (2026-11-29)
@@ -382,3 +382,49 @@ main의 PR #22(QA 후속: 인증 승인 뒤 목록 복귀, 방 상세 랭킹 탭
 | 세 번 더 돌리기 | (0, 0) 0° — 제자리로 |
 | 의자를 침대 위로 끌기 | 겹친 가구 2개, 의자·침대 바닥 칸이 빨강 |
 | 침대 고르기 | 침대 표시가 굵은 빨강(겹친 채 고름) |
+
+### 4-4. 편집 화면 3D로, 넣기·빼기·저장, 방 사진 (2026-11-30)
+
+#### 무엇을 바꿨나
+
+- **방 꾸미기 편집 화면을 3D로**(`RoomDecorEditScreen`): 옛 2D `RoomView`(16칸) 대신 `Room3dView`(10×8). 누르기·끌기·확대, 겹침 빨강·고른 가구 초록, "원래 크기" 버튼은 `Room3dController`로. 가구 목록·돌리기·빼기·저장 버튼·나가기 확인은 그대로.
+- **편집 상태를 10×8로**(`RoomDecorEditViewModel`): `FrontRoomDecor`·`FrontPlacement`·`FrontLayout`(빈자리 찾기·돌리기·겹침 검사), 불러오기 `loadFront`, 저장 `saveFront`. 바뀜 여부·개수 제한·겹치면 저장 막기 규칙은 그대로.
+- **가구 목록도 10×8 정보로**: `AvailableFurniture.spec`이 `FrontFurnitureSpec`, `DecorRepository.available(roomId, FrontRoomCatalog)`.
+- **방 사진(백엔드 API v0.17, 8.2)**:
+  - `Room3dController.capture`: 원래 크기로 되돌리고, 방·가구 모델이 다 그려지길(최대 10초) 기다린 뒤 3D 화면(TextureView)만 가져온다. 바닥 칸 표시(초록·빨강)는 3D 위에 따로 그리는 것이라 들어가지 않는다.
+  - `RoomThumbnail.fromRoomView`: 방이 있는 세로 부분(1080:617)만 잘라 640×480(4:3), 둘레 여백 24px, 배경색(`DQColors.Soft`)을 깐 JPG(품질 90).
+  - `DecorRepository.uploadRoomThumbnail`: `POST /uploads?purpose=ROOM_THUMBNAIL`(파일 이름 `room.jpg`). 응답의 작은 JPG 주소(`thumbnailUrl`, 400px)를 쓰고, 없으면 원본 `url`.
+  - `SaveDecorationsRequest.thumbnailUrl`: 있을 때만 JSON에 들어간다(null이면 빠짐 → 예전 사진 유지. 서버는 null을 "사진 삭제"로 받으므로 보내지 않음).
+  - `RoomDecorEditViewModel.save(capture)`: 저장 버튼 → (겹침 검사 통과 후) 찍기 → 올리기 → 주소와 함께 저장. 찍기·올리기가 실패하면 주소 없이 저장. 저장이 실패해 다시 누를 때 배치가 같으면 올린 사진을 다시 쓴다(서버에 쓰레기 파일이 쌓이지 않게).
+- **3D 끄기(UI 테스트)**: `Room3dView(render3d = false)`이면 같은 태그·설명의 빈 상자만 그린다. 방 화면 카드·크게 보기·편집 화면이 `AppContainer.avatar3dEnabled`를 넘긴다.
+  - 3단계에서 놓친 것: 3D는 매 프레임 그려서 UI 테스트가 화면이 멈추길 기다리다 끝나지 않는다(아바타는 이미 이렇게 끔). 편집·저장 UI 테스트가 모두 "Compose busy"로 실패해서 찾았다.
+- 디버그 화면: "사진 찍기" 버튼(저장 때와 같은 방법으로 사진을 만들어 보여 주고 앱 캐시 `room_thumb.jpg`에 씀, 서버에 올리지 않음).
+
+#### 테스트
+
+- `RoomDecorEditViewModelTest`·`RoomDecorSaveTest`: 10×8 방 기준으로 고침(가운데 빈자리, 방 밖 = gridX 10, 앞 벽에서 돌리면 한 줄 뒤로). 방 사진 4개 추가: 찍어 올리고 주소 보냄, 올리기·찍기 실패해도 사진 없이 저장, 저장 실패 뒤 같은 배치면 다시 올리지 않음, 저장이 막히면 찍지 않음. 사진 틀 맞추기 1개.
+- `DecorRepositoryTest`: 방 사진 올리기(ROOM_THUMBNAIL, multipart `room.jpg`, 작은 JPG 주소 → 저장 요청에 들어감, 없으면 빠짐), 작은 JPG가 없으면 원본 주소. 가구 목록은 10×8 정보로.
+- `FrontRoomTest`: 방 사진 주소는 있을 때만 JSON에 들어간다.
+- UI 테스트 `RoomDecorEditTest`·`RoomDecorSaveFlowTest`: 편집 화면 3D(태그 `roomView` + 조상 `decorEditRoom`), 10×8 칸 값(x 0.1, y 0.125 단위). 테스트 앱은 3D가 꺼져 있어 방 사진 없이 저장(올리기 없음, `thumbnailUrl` 없음)하는지 본다.
+
+| 종류 | 결과 |
+| --- | --- |
+| 단위 테스트 | 785개 모두 통과(777 + 새 8) |
+| 빌드 | `assembleDebug`, `compileDebugAndroidTestKotlin` 통과 |
+| UI 테스트(바뀐 3개만) | `RoomDecorEditTest`·`RoomDecorSaveFlowTest`·`RoomDecorCardTest` 17개 통과. 전체는 5단계에서 한 번 |
+
+#### 에뮬레이터 확인
+
+검증용 계정(s9app)의 자기 방(STEP10 검증, 가구 3개가 옛 16칸 값으로 저장됨). **저장은 누르지 않았다**(서버 데이터 그대로).
+
+| 동작 | 결과 |
+| --- | --- |
+| 방 꾸미기 열기 | 3D 방에 의자·라운지 체어·화분이 10×8 칸으로 맞춰져 보임, 저장 꺼짐 |
+| 의자 누르기 | 이름·돌리기·빼기 나옴, 초록 표시 |
+| 돌리기 → 끌기 | 돌아간 의자가 (6, 6)으로, 저장 켜짐 |
+| 빼기 → 목록에서 다시 넣기 | 가구 2개 → 3개, 남은 개수 1 → 0, 새 의자는 가운데 빈자리 |
+| 뒤로 → 저장하지 않고 나가기 | 방 화면, 가구 3개 그대로 |
+| 디버그 "사진 찍기"(가구 6개) | 640×480 JPG 27KB, 0.12~0.16초. 방 전체가 여백 안에 들어감, 고른 가구의 초록 표시는 사진에 없음 |
+
+- UI 테스트를 돌리면 앱이 지워져 에뮬레이터 로그인이 풀린다(테스트 도구가 끝나고 지움). 검증용 계정으로 다시 로그인했다.
+- 남은 확인: 실서버에 저장 + 방 사진 올리기(서버 데이터를 바꾸므로 사용자 허락 뒤).

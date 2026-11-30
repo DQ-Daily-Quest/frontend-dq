@@ -14,6 +14,9 @@ import com.dailyquest.app.data.remote.dto.DecorationsDto
 import com.dailyquest.app.data.remote.dto.PlacementDto
 import com.dailyquest.app.data.remote.dto.PlacementRequest
 import com.dailyquest.app.data.remote.dto.SaveDecorationsRequest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /** 서버 가구 요약. [code]로 [RoomCatalog]의 배치 정보를 찾는다. */
 data class DecorItem(
@@ -71,8 +74,8 @@ data class RoomDecor(
 /** 방에 놓을 수 있는 가구 하나. 같은 가구는 [ownerCount]개까지 놓을 수 있다(멤버 중 가진 사람 수). */
 data class AvailableFurniture(
     val item: DecorItem,
-    /** 앱 배치 정보. null이면 앱이 아직 모르는 가구라 놓을 수 없다. */
-    val spec: FurnitureSpec?,
+    /** 앱 배치 정보(10×8 방). null이면 앱이 아직 모르는 가구라 놓을 수 없다. */
+    val spec: FrontFurnitureSpec?,
     val ownerCount: Int,
     /** 마지막으로 저장된 방에 놓인 개수. 편집 중 개수는 화면에서 따로 센다. */
     val placedCount: Int,
@@ -100,13 +103,28 @@ class DecorRepository(private val api: DqApi) {
     suspend fun loadFront(roomId: Long, catalog: FrontRoomCatalog): ApiResult<FrontRoomDecor> =
         apiCall { api.getDecorations(roomId) }.map { it.toFrontRoomDecor(catalog) }
 
-    /** 10×8 방 전체 저장. 응답(서버가 저장한 결과)으로 바꾼 상태를 돌려준다. */
-    suspend fun saveFront(decor: FrontRoomDecor, catalog: FrontRoomCatalog, defaultBackground: DecorItem?): ApiResult<FrontRoomDecor> {
-        val request = buildFrontSaveRequest(decor, catalog, defaultBackground)
+    /** 10×8 방 전체 저장. [thumbnailUrl]은 방 사진([uploadRoomThumbnail], null이면 예전 사진 유지). 응답(서버가 저장한 결과)으로 바꾼 상태를 돌려준다. */
+    suspend fun saveFront(
+        decor: FrontRoomDecor,
+        catalog: FrontRoomCatalog,
+        defaultBackground: DecorItem?,
+        thumbnailUrl: String? = null,
+    ): ApiResult<FrontRoomDecor> {
+        val request = buildFrontSaveRequest(decor, catalog, defaultBackground, thumbnailUrl)
         return apiCall { api.saveDecorations(decor.roomId, request) }.map { it.toFrontRoomDecor(catalog) }
     }
 
-    suspend fun available(roomId: Long, catalog: RoomCatalog): ApiResult<DecorChoices> =
+    /**
+     * 방 사진(JPG)을 올린다(`POST /uploads` purpose=ROOM_THUMBNAIL, API 8.2). 저장할 때만 올린다(올리고 저장하지 않은 파일은 서버가 지우지 않음).
+     * 돌려주는 주소는 서버가 만든 작은 JPG(`thumbnailUrl`, 400px)이고, 없으면 올린 원본(`url`).
+     */
+    suspend fun uploadRoomThumbnail(jpeg: ByteArray): ApiResult<String> = apiCall {
+        val part = MultipartBody.Part.createFormData("file", "room.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+        val r = api.upload(part, PURPOSE_ROOM_THUMBNAIL)
+        r.thumbnailUrl ?: r.url
+    }
+
+    suspend fun available(roomId: Long, catalog: FrontRoomCatalog): ApiResult<DecorChoices> =
         apiCall { api.listAvailableDecor(roomId) }.map { it.toChoices(catalog) }
 
     /**
@@ -125,6 +143,7 @@ class DecorRepository(private val api: DqApi) {
 
     companion object {
         const val DEFAULT_ROOM_CODE = "room_16x16"
+        const val PURPOSE_ROOM_THUMBNAIL = "ROOM_THUMBNAIL"
 
         /**
          * 기본 방 그림. 파일 주소는 `items/furniture/{code}/{code}.png` 규칙이다(연동 규칙 11-2).
@@ -197,7 +216,7 @@ private fun PlacementDto.toPlaced(catalog: RoomCatalog): PlacementParse {
     return PlacementParse.Ok(PlacedFurniture(item.toItem(), grid, ownerId))
 }
 
-internal fun List<AvailableItemDto>.toChoices(catalog: RoomCatalog): DecorChoices {
+internal fun List<AvailableItemDto>.toChoices(catalog: FrontRoomCatalog): DecorChoices {
     val (bg, furniture) = partition { it.item.category in DecorItem.BACKGROUND_CATEGORIES }
     val backgrounds = bg.map { it.item.toItem() }
     return DecorChoices(

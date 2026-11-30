@@ -31,7 +31,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -68,6 +71,8 @@ import kotlinx.coroutines.withContext
  * - 엔진·모델 보관함은 아바타와 같은 것을 쓴다([AvatarEngine]). 방을 다시 열면 만들어 둔 모델을 바로 쓴다.
  * - 배경은 투명하다. 바깥 [modifier]의 배경색이 보인다.
  * - UI 테스트용: 태그 `roomView`, 설명 "방, 가구 N개"(옛 2D [RoomView]와 같음).
+ *   UI 테스트 앱은 3D를 끈다([render3d] = false, `AppContainer.avatar3dEnabled`). 3D는 매 프레임 그려서 테스트가 화면이 멈추길 기다리다 끝나지 않기 때문이다.
+ *   그때는 같은 태그·설명을 단 빈 상자만 그린다(누르기 [onTap]은 받음). 방 사진도 찍지 않는다.
  *
  * @param roomCode 그릴 방([com.dailyquest.app.data.decor.FrontRoomDecor.roomCode])
  * @param fetcher GLB 가져오기. 기본은 앱 안 파일 → 기기 캐시 → S3([AvatarModels.fetcher])
@@ -90,6 +95,10 @@ fun Room3dView(
     onSelect: ((Int?) -> Unit)? = null,
     /** 가구를 끌어 시작 칸이 바뀔 때마다(순번, gridX, gridY). 잡을 때 [onSelect]로 그 가구를 고른다. */
     onMove: ((Int, Int, Int) -> Unit)? = null,
+    /** 확대 상태를 바깥에서 보거나 되돌리고, 방 사진을 찍을 때(4-4). */
+    controller: Room3dController? = null,
+    /** false면 3D 대신 빈 상자(UI 테스트 앱). 화면 쪽에서 `LocalAppContainer.current.avatar3dEnabled`를 넘긴다. */
+    render3d: Boolean = true,
 ) {
     // 3D 엔진을 처음 만들 때 화면이 잠깐 멈추므로, 진행 표시를 먼저 그린 뒤 3D 화면을 만든다(AvatarView와 같음).
     var started by remember { mutableStateOf(false) }
@@ -99,6 +108,10 @@ fun Room3dView(
         started = true
     }
     val described = modifier.semantics { contentDescription = "방, 가구 ${furniture.size}개" }.testTag("roomView")
+    if (!render3d) {
+        Box(if (onTap != null && onSelect == null) described.clickable(onClick = onTap) else described)
+        return
+    }
     if (!started) {
         Box(described) {
             if (showPicture) RoomPicture(roomCode)
@@ -106,7 +119,7 @@ fun Room3dView(
         }
         return
     }
-    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture, selectedIndex, problemIndices, onSelect, onMove)
+    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture, selectedIndex, problemIndices, onSelect, onMove, controller)
 }
 
 @Composable
@@ -122,6 +135,7 @@ private fun Room3dScene(
     problemIndices: Set<Int>,
     onSelect: ((Int?) -> Unit)?,
     onMove: ((Int, Int, Int) -> Unit)?,
+    controller: Room3dController?,
 ) {
     val context = LocalContext.current
     val shared = remember { AvatarEngine.get(context) }
@@ -190,9 +204,10 @@ private fun Room3dScene(
         far = 100f
     }
     var aspect by remember { mutableDoubleStateOf(0.0) }
-    var zoom by remember { mutableDoubleStateOf(1.0) }
-    var panX by remember { mutableDoubleStateOf(0.0) }
-    var panY by remember { mutableDoubleStateOf(0.0) }
+    val ctrl = controller ?: remember { Room3dController() }
+    var zoom by ctrl::zoom
+    var panX by ctrl::panX
+    var panY by ctrl::panY
     LaunchedEffect(cameraNode, aspect, zoom, panX, panY) {
         if (aspect <= 0.0) return@LaunchedEffect
         cameraNode.focalLength = Room3dLayout.focalLengthMm(aspect, zoom)
@@ -202,7 +217,26 @@ private fun Room3dScene(
 
     var widthPx by remember { mutableIntStateOf(0) }
     var heightPx by remember { mutableIntStateOf(0) }
-    Box(modifier.onSizeChanged { widthPx = it.width; heightPx = it.height; if (it.height > 0) aspect = it.width.toDouble() / it.height }) {
+    // 방 사진 찍기용: 모델이 다 그려졌는지, 이 화면 자리에 있는 3D 화면(TextureView).
+    val hostView = LocalView.current
+    var windowLeft by remember { mutableIntStateOf(0) }
+    var windowTop by remember { mutableIntStateOf(0) }
+    val currentSpots by rememberUpdatedState(spots)
+    DisposableEffect(ctrl) {
+        ctrl.attached = true
+        ctrl.isReady = { loader.status == RoomLoadStatus.Ready && currentSpots.all { it.key in loader.shown } }
+        ctrl.findTexture = { findTextureAt(hostView.rootView, windowLeft, windowTop, widthPx, heightPx) }
+        onDispose {
+            ctrl.attached = false
+            ctrl.isReady = { false }
+            ctrl.findTexture = { null }
+        }
+    }
+    Box(
+        modifier
+            .onSizeChanged { widthPx = it.width; heightPx = it.height; if (it.height > 0) aspect = it.width.toDouble() / it.height }
+            .onGloballyPositioned { c -> c.boundsInWindow().let { windowLeft = it.left.toInt(); windowTop = it.top.toInt() } },
+    ) {
         // 3D가 처음 그려지기 전(에뮬레이터에서 가끔 몇 초)에도 방이 보이게, 이 3D 방을 그대로 찍어 둔 그림을 뒤에 깐다.
         // 색·자리가 같아서 3D가 그려져도 바뀌어 보이지 않는다. 확대하면 맞지 않으므로 원래 크기일 때만 보인다.
         if (showPicture && zoom == 1.0 && panX == 0.0 && panY == 0.0) RoomPicture(roomCode)
