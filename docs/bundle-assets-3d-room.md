@@ -13,7 +13,7 @@
 | 2 | 새 방(10×8) 정보, 16칸 배치 → 10×8 변환, 기본 방 → 새 방(앱에서), 상점 "기본 방" 그림 | 완료 |
 | 3 | 3D 방 보기(방 GLB + 가구 GLB) | 완료 |
 | 4 | 3D 방 꾸미기 편집(4-1 고르기 → 4-2 끌기 → 4-3 돌리기·충돌 → 4-4 넣기·빼기·저장) | 완료 |
-| 5 | 실서버 확인, 옛 2D 방 정리, 전체 UI 테스트, PR | 대기 |
+| 5 | 실서버 확인, 옛 2D 방 정리, 전체 UI 테스트, PR | 완료(PR은 사용자가 올림) |
 
 ## 정한 것 (2026-11-29)
 
@@ -446,3 +446,47 @@ main의 PR #22(QA 후속: 인증 승인 뒤 목록 복귀, 방 상세 랭킹 탭
 - `Rotation.previous()`, `FrontLayout.rotate(…, clockwise)`, `RoomDecorEditViewModel.rotateSelected(clockwise)`. 칸 맞추기 규칙(0°·180°는 같은 칸, 90°·270°는 같은 칸)은 방향과 상관없이 그대로라 왼쪽·오른쪽을 섞어 돌려도 가구가 걸어가지 않는다.
 - 테스트: `FrontRoomTest` 1개 추가(오른쪽 = 270°, 왼쪽→오른쪽 제자리, 섞어 돌려도 두 자리), `RoomDecorEditViewModelTest`에 오른쪽 돌리기, UI 테스트 `RoomDecorEditTest`는 두 버튼을 누른다. 단위 테스트 786개 통과, 빌드·UI 테스트 컴파일 통과.
 - 에뮬레이터(검증용 계정 방, 저장 안 함): 의자 90°(오른쪽 봄) → ↻ → 0°(앞) → ↻ → 270°(왼쪽).
+
+---
+
+## 5단계. 옛 2D 방 정리, 전체 UI 테스트, PR (2026-11-30)
+
+실서버 확인은 4-4에서 했다(검증용 계정 방 저장·방 사진).
+
+### 지운 것 (옛 2D 16칸 방)
+
+| 종류 | 파일 |
+| --- | --- |
+| 코드 | `data/decor/RoomCatalog.kt`(16칸 방 정보·방향별 그림 규칙), `data/decor/RoomLayout.kt`(16칸 계산), `ui/decor/RoomView.kt`(2D 방 그리기·손가락), `ui/decor/RoomViewport.kt`(2D 확대) |
+| 저장소 | `DecorRepository`의 16칸 `load`·`save`·`buildSaveRequest`, `RoomDecor`·`PlacedFurniture`·`DecorItem.spriteUrl`·`DEFAULT_ROOM_IMAGE_URL` |
+| 정보 파일 | `assets/decor/room16_catalog.json` |
+| 디버그 | `RoomDecorTestActivity`(옛 방 테스트 화면)·`ExampleRoomLayout`, 매니페스트 항목 |
+| 테스트 | 단위 `RoomCatalogTest`·`RoomLayoutTest`·`FreeSpotTest`·`RoomViewportTest`, UI `RoomViewTest`·`RoomEditGesturesTest`·`RoomDecorTestScreenTest`·`RoomExampleRenderTest` |
+| 앱 안 파일 | 가구 방향별 2D 그림 150장(`_r090`·`_r180`·`_r270.png`, 1.0MB), 옛 기본 방 `room_16x16`의 GLB·그림·썸네일(2.3MB), 새 방 묶음의 Blender 그림 `room_10x8.png`(0.6MB) — 앱이 쓰지 않음 |
+
+- 남긴 것: 가구 0° 그림 `{code}.png`(상점·목록에서 썸네일이 없을 때 대신 쓰는 서버 주소와 같은 파일), 옛 16칸 서버 값을 10×8로 읽는 변환(`FrontLayout.startFromServer`, 아직 저장 안 한 방이 있음), `DecorImages`(가구 목록 썸네일).
+- 방향·칸·층 타입(`Rotation`·`Cell`·`PlacementLayer`)은 새 파일 `data/decor/DecorTypes.kt`로 옮겼다(방향별 그림 이름 규칙은 뺌).
+- 저장소 테스트(`DecorRepositoryTest`)는 10×8 방 API(`loadFront`·`saveFront`)로 바꿨다: 10×8 값은 그대로·옛 16칸 값은 가까운 칸, 그릴 수 없는 배치 보관, 저장 비율(x 0.1·y 0.125 단위)·z·방향, 모든 칸·방향이 저장 후 다시 읽어도 같음, 오류 문구.
+- `FrontRoomTest`: 옛 정보 파일과 비교하던 것을 차지 칸 개수(1×1 29, 2×1 19, 2×2 2)로, 빈자리가 없을 때·러그 겹침 테스트 추가.
+
+### 테스트
+
+| 종류 | 결과 |
+| --- | --- |
+| 단위 테스트 | 743개 모두 통과(옛 2D 테스트를 지워 786 → 743) |
+| 빌드 | `assembleDebug`, `compileDebugAndroidTestKotlin` 통과. 디버그 APK 166MB |
+| 전체 UI 테스트 | 207개 중 201개 통과. 실패 6개는 아래. 방 관련 테스트(방 카드·편집·저장 흐름 등)는 모두 통과 |
+
+### 전체 UI 테스트 실패 6개 (이 브랜치 때문이 아님)
+
+실패한 클래스만 이 브랜치에서 다시 돌리고, 같은 테스트를 깨끗한 main(`c0a6ef0`, PR #22까지)에서도 돌려 비교했다.
+
+| 테스트 | 이 브랜치 | 다시 돌림 | main | 원인 |
+| --- | --- | --- | --- | --- |
+| `MemberStoryRingTest` 3개 | 실패 | 실패 | 실패 | 홈에서 "서버 내 방 1" 글자를 누르는데 두 곳(지도 방 이름표 `mapRoomLabel`, 오늘의 미션 카드)에 있어 하나를 고르지 못함. PR #22에서 지도 이름표를 "이름 · N명" 한 덩어리로 바꾼 뒤부터 |
+| `ShopTryOnTest.avatarTabShowsMyAvatarPreview` | 실패 | 실패 | 실패 | 상점 아바타 탭에서 `myAvatarPreview`를 못 찾음 |
+| `DqToastTest.showsSuccessThenErrorAndDisappears` | 실패 | 실패 | 실패 | 알림 글자 확인 실패 |
+| `FaceStudioTestScreenTest.savedFacesShowWithoutStartingThe3dStudio` | 실패 | 통과 | — | 가끔 실패("Compose busy") |
+
+- main에서도 똑같이 실패하므로 이 브랜치에서 고치지 않았다(다른 팀원 화면). 팀에 알린다.
+- UI 테스트를 돌리면 앱이 지워져 에뮬레이터 로그인이 풀린다.

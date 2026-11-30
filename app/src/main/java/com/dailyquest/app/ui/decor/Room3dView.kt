@@ -70,7 +70,7 @@ import kotlinx.coroutines.withContext
  * - [onMove]가 있으면 가구를 한 손가락으로 잡고 끌어 옮긴다(4-2). 칸에 맞춰, 방 안에서만. 빈 곳을 끌면 크게 보기 화면 이동, 두 손가락은 확대.
  * - 엔진·모델 보관함은 아바타와 같은 것을 쓴다([AvatarEngine]). 방을 다시 열면 만들어 둔 모델을 바로 쓴다.
  * - 배경은 투명하다. 바깥 [modifier]의 배경색이 보인다.
- * - UI 테스트용: 태그 `roomView`, 설명 "방, 가구 N개"(옛 2D [RoomView]와 같음).
+ * - UI 테스트용: 태그 `roomView`, 설명 "방, 가구 N개".
  *   UI 테스트 앱은 3D를 끈다([render3d] = false, `AppContainer.avatar3dEnabled`). 3D는 매 프레임 그려서 테스트가 화면이 멈추길 기다리다 끝나지 않기 때문이다.
  *   그때는 같은 태그·설명을 단 빈 상자만 그린다(누르기 [onTap]은 받음). 방 사진도 찍지 않는다.
  *

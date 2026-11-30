@@ -66,12 +66,9 @@ class FrontRoomTest {
         assertEquals(10, catalog.columns)
         assertEquals(8, catalog.rows)
         assertEquals(50, catalog.furniture.size)
-        val old = RoomCatalog.parse(File("src/main/assets/" + RoomCatalog.ASSET_PATH).readText())
-        assertEquals("옛 16칸 방과 같은 가구 50개", old.furniture.map { it.code }.toSet(), catalog.furniture.map { it.code }.toSet())
-        catalog.furniture.forEach { f ->
-            val o = old.furniture(f.code)!!
-            assertEquals("${f.code} 차지 칸이 옛 방과 같다", o.gridWidth to o.gridDepth, f.gridWidth to f.gridDepth)
-        }
+        // 차지 칸은 옛 16칸 방과 같다(2단계에서 비교, 옛 정보 파일은 5단계에서 지움): 1×1 29개, 2×1 19개, 2×2 2개
+        val sizes = catalog.furniture.groupingBy { it.gridWidth to it.gridDepth }.eachCount()
+        assertEquals(mapOf((1 to 1) to 29, (2 to 1) to 19, (2 to 2) to 2), sizes)
         val rug = catalog.furniture("rug_sage")!!
         assertEquals(PlacementLayer.FLOOR_DECOR, rug.layer)
         assertFalse(rug.blocksPlacement)
@@ -211,6 +208,18 @@ class FrontRoomTest {
         val second = FrontLayout.findFreeSpot(catalog, listOf(first), desk)!!
         assertTrue(first.cells.intersect(second.cells).isEmpty())
         assertTrue(FrontLayout.fitsInRoom(catalog, second))
+    }
+
+    @Test fun `빈자리가 없으면 null, 러그는 가구 위에도 놓인다`() {
+        val chair = catalog.furniture("chair_sage")!!
+        val full = buildList { for (y in 0 until 8) for (x in 0 until 10) add(FrontPlacement(chair, x, y, Rotation.R0)) }
+        assertNull(FrontLayout.findFreeSpot(catalog, full, chair))
+        val bed = FrontLayout.findFreeSpot(catalog, full.drop(1), catalog.furniture("bed_lilac")!!)
+        assertNull("1칸 비어도 2×2는 못 놓음", bed)
+        val rug = FrontLayout.findFreeSpot(catalog, full, catalog.furniture("rug_sage")!!)
+        assertTrue("러그는 겹쳐도 됨", rug != null && FrontLayout.fitsInRoom(catalog, rug))
+        // 빈 1칸이 있으면 의자는 들어간다
+        assertEquals(0 to 0, FrontLayout.findFreeSpot(catalog, full.drop(1), chair)!!.let { it.gridX to it.gridY })
     }
 
     @Test fun `방 밖과 겹침을 찾는다`() {
