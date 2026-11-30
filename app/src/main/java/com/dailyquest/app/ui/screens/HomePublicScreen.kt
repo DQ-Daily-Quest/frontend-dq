@@ -53,6 +53,8 @@ import com.dailyquest.app.ui.room.LocalPublicRooms
 import com.dailyquest.app.ui.room.RoomDetailViewModel
 import com.dailyquest.app.ui.room.RoomJoinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.Routes
 import com.dailyquest.app.ui.components.Black
@@ -105,6 +107,8 @@ fun HomePublicScreen() {
 
     val vm = LocalPublicRooms.current
     val ui by vm.ui.collectAsStateWithLifecycle()
+    // 방에서 돌아와 목록이 다시 보이면 다음 입장은 새로운 진입이다(조회수 요청 중복 방지 해제).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onListResumed() }
     val filter = if (ui.sort == RoomSort.NEWEST) "신규" else "인기"
     val query = ui.keyword
 
@@ -260,7 +264,7 @@ fun HomePublicScreen() {
                                     row.forEach { item ->
                                         // 내가 참여한 방이면 팝업 없이 바로 들어가고, 아니면 미리보기 팝업(QA 디자인 6단계).
                                         PublicRoomCard(item, ownerFaces, Modifier.weight(1f)) {
-                                            if (item.room.joined) nav.navigate(Routes.room(item.room.roomId)) { launchSingleTop = true }
+                                            if (item.room.joined) vm.enterRoom(item.room.roomId) { nav.navigate(Routes.room(item.room.roomId)) { launchSingleTop = true } }
                                             else selectedRoom = item
                                         }
                                     }
@@ -332,9 +336,9 @@ private fun RoomPreviewDialog(room: Room, @DrawableRes house: Int, onDismiss: ()
         val id = joinUi.joinedRoomId ?: return@LaunchedEffect
         join.consumeJoined()
         onDismiss()
-        nav.navigate(Routes.room(id)) { launchSingleTop = true }
+        publicRooms.enterRoom(id) { nav.navigate(Routes.room(id)) { launchSingleTop = true } }
     }
-    val enter = { onDismiss(); nav.navigate(Routes.room(room.roomId)) { launchSingleTop = true } }
+    val enter = { onDismiss(); publicRooms.enterRoom(room.roomId) { nav.navigate(Routes.room(room.roomId)) { launchSingleTop = true } } }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(

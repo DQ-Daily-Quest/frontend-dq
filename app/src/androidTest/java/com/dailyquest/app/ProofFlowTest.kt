@@ -65,13 +65,10 @@ class ProofFlowTest {
         waitTag("proofApprove")
         compose.onNodeWithTag("proofApprove").performClick()
         compose.onNodeWithTag("proofVoteConfirm").performClick()
-        waitTag("proofVoteNotice")
-        assertEquals(listOf("approve:7001"), TestProofCalls.calls.filter { it.startsWith("approve") })
-        compose.onNodeWithTag("proofStatus").assertTextContains("승인 완료")
-        // 투표 후에는 버튼이 사라진다.
-        compose.onNodeWithTag("proofApprove").assertDoesNotExist()
-        Espresso.pressBack()
+        // 승인이 확정되면 상세 화면을 닫고 대기 목록으로 돌아간다. 뒤로가기로 처리 전 상세가 다시 나오지 않는다.
         waitTag("pendingProofs")
+        assertEquals(listOf("approve:7001"), TestProofCalls.calls.filter { it.startsWith("approve") })
+        compose.onNodeWithTag("proofDetail").assertDoesNotExist()
     }
 
     @Test fun rejectedProofShowsRejectedStateAndVoteErrorIsShown() {

@@ -41,7 +41,7 @@ import com.dailyquest.app.ui.theme.DQColors
 
 enum class Scope { Public, Private }
 
-/** 홈 헤더 (01 · 02 · 12 공통) — 로고, 알림, 코인, 공개/우리만 토글 */
+/** 홈 헤더 (01 · 02 · 12 공통) — 로고, 알림, 코인, 공개/비공개 토글 */
 @Composable
 fun HomeHeader(scope: Scope, variantB: Boolean = false) {
     val nav = LocalNav.current
@@ -80,14 +80,11 @@ fun HomeHeader(scope: Scope, variantB: Boolean = false) {
                 SessionCoinPill("homeCoin")
             }
         }
-        if (!variantB) {
-            Txt("작은 하루들이 모여,\n더 특별한 우리", size = 11.5f, weight = Medium, lineHeight = 1.35f, modifier = Modifier.padding(start = 20.dp, top = 2.dp))
-        }
         ScopeToggle(
             scope = scope,
             wide = variantB,
             onScope = onScope,
-            modifier = if (variantB) Modifier.padding(top = 14.dp) else Modifier.padding(top = if (scope == Scope.Public) 2.dp else 0.dp),
+            modifier = if (variantB) Modifier.padding(top = 14.dp) else Modifier.padding(top = 8.dp),
         )
     }
 }
@@ -102,7 +99,7 @@ fun ScopeToggle(scope: Scope, wide: Boolean, onScope: (Scope) -> Unit, modifier:
                 .background(DQColors.White, outer)
                 .padding(4.dp),
         ) {
-            listOf(Scope.Public to "공개", Scope.Private to "우리만").forEach { (s, label) ->
+            listOf(Scope.Public to "공개", Scope.Private to "비공개").forEach { (s, label) ->
                 val on = s == scope
                 val icon = when {
                     s == Scope.Public && on -> R.drawable.ic_globe_white

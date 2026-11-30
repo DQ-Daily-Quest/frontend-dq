@@ -216,6 +216,35 @@ class RoomDetailViewModelTest {
         assertEquals(0, api.memberCalls)
     }
 
+    @Test fun `entering a room requests detail exactly once`() = runTest {
+        vm()
+        assertEquals(1, api.detailCalls)
+    }
+
+    @Test fun `repeated session emission for the same user does not refetch detail`() = runTest {
+        vm(userId = 1)
+        session.value = profile(1)
+        advanceUntilIdle()
+        assertEquals(1, api.detailCalls)
+    }
+
+    // GET 상세는 조회수를 올리지 않는다(조회수는 POST /rooms/{id}/view). 새로고침은 상세와 멤버를 함께 다시 받는다.
+    @Test fun `refresh reloads detail and members`() = runTest {
+        api.members = { listOf(member(8)) }
+        val vm = vm()
+        api.members = { listOf(member(8), member(9)) }
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(2, api.detailCalls)
+        assertEquals(2, api.memberCalls)
+        assertEquals(2, vm.ui.value.members.size)
+    }
+
+    @Test fun `viewCount from detail response is parsed`() = runTest {
+        api.detail = { detail(it).copy(viewCount = 128) }
+        assertEquals(128L, vm().ui.value.detail?.viewCount)
+    }
+
     @Test fun `each room has its own state with no leakage`() = runTest {
         val a = vm(roomId = 1)
         val b = vm(roomId = 2)

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,6 +48,9 @@ import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.data.avatar.AvatarGender
 import com.dailyquest.app.ui.avatar.ProfileFace
 
+/** 서비스 슬로건(두 줄). */
+const val SPLASH_SLOGAN = "작은 하루들이 모여,\n더 특별한 우리"
+
 /** 앱 시작 화면: 저장된 세션을 확인하는 동안 표시하고, 서버 확인에 실패하면 재시도를 안내한다. */
 @Composable
 fun SplashScreen() {
@@ -60,6 +64,11 @@ fun SplashScreen() {
             verticalArrangement = Arrangement.Center,
         ) {
             Txt("Daily Quest", size = 28f, weight = Black, color = DQColors.InkGreen)
+            // 홈에서 옮겨 온 슬로건. 세션 확인 중에만 보이는 이 화면에 함께 그리므로 시작이 늦어지지 않는다.
+            Txt(
+                SPLASH_SLOGAN, size = 14f, weight = Medium, color = Color(0xFF335442), align = TextAlign.Center,
+                lineHeight = 1.5f, modifier = Modifier.padding(top = 10.dp).testTag("splashSlogan"),
+            )
             val failed = session as? SessionState.BootstrapFailed
             if (failed == null) {
                 CircularProgressIndicator(Modifier.padding(top = 24.dp), color = DQColors.Primary)

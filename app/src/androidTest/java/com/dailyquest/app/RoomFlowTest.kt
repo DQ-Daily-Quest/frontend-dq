@@ -46,7 +46,7 @@ class RoomFlowTest {
         click("+ 방 만들기")
         compose.onNodeWithText("누구나 공개방 목록에서 참여할 수 있어요.").assertExists()
         back()
-        compose.onNodeWithText("우리만").performClick()
+        compose.onNodeWithText("비공개").performClick()
         click("+ 방 만들기")
         compose.onNodeWithText("초대코드로만 참여할 수 있어요.").assertExists()
     }
@@ -97,7 +97,7 @@ class RoomFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 설명 9001").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(listOf("join:9001"), TestRoomCalls.calls.toList())
         back()
-        compose.onNodeWithText("우리만").performClick()
+        compose.onNodeWithText("비공개").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("1 / 2 페이지 · 6개 방").fetchSemanticsNodes().isNotEmpty() }
     }
 

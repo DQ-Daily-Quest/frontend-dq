@@ -33,6 +33,18 @@ class RoomDtoSerializationTest {
         assertFalse(r.isPublic); assertTrue(r.isHot)
     }
 
+    @Test fun viewCountIsParsedAndDefaultsToZeroForOlderResponses() {
+        val withCount = json.decodeFromString(RoomSummaryDto.serializer(), """{"roomId":1,"name":"n","isPublic":true,"isHot":true,"viewCount":128}""")
+        assertEquals(128L, withCount.viewCount); assertTrue(withCount.isHot)
+        assertEquals(0L, json.decodeFromString(RoomSummaryDto.serializer(), summary).viewCount)
+        val detail = json.decodeFromString(
+            RoomDetailDto.serializer(),
+            """{"roomId":2,"name":"n","isPublic":true,"owner":{"userId":5,"nickname":"o"},"viewCount":4294967296,"unknownFuture":1}""",
+        )
+        assertEquals(4294967296L, detail.viewCount)
+        assertEquals(0L, json.decodeFromString(RoomDetailDto.serializer(), """{"roomId":2,"name":"n","isPublic":true,"owner":{"userId":5,"nickname":"o"}}""").viewCount)
+    }
+
     @Test fun mineSummaryHasMissionFields() {
         val r = json.decodeFromString(
             RoomSummaryDto.serializer(),
