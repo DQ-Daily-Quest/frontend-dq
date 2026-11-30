@@ -79,6 +79,8 @@ import com.dailyquest.app.navigation.backOrHome
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Btn
 import com.dailyquest.app.ui.components.DqIcon
+import com.dailyquest.app.ui.components.DqDialogButton
+import com.dailyquest.app.ui.components.DqPopup
 import com.dailyquest.app.ui.components.DqScreen
 import com.dailyquest.app.ui.components.Medium
 import com.dailyquest.app.ui.components.Member
@@ -112,6 +114,8 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     var tab by remember(roomId) { mutableStateOf("피드") }
     var notice by remember(roomId) { mutableStateOf<String?>(null) }
+    /** 인증이 있는 멤버 얼굴을 눌렀을 때: (멤버, 열 인증). "미션 보기 / 방 보기"를 묻는다(개인 방 P-3). */
+    var askMember by remember(roomId) { mutableStateOf<Pair<Member, Long>?>(null) }
     val manageUi by manage.ui.collectAsStateWithLifecycle()
     val detail = ui.detail
     val session by LocalAuth.current.session.collectAsStateWithLifecycle()
@@ -177,6 +181,25 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
     val faceById = remember(ui.members, faces) { ui.members.mapIndexed { i, m -> m.userId to faces.getOrNull(i) }.toMap() }
     val toast = LocalDqToast.current
     val clipboard = LocalClipboardManager.current
+    askMember?.let { (who, proofId) ->
+        // 인증을 올린 멤버: 미션(인증)을 볼지 방을 볼지 묻는다(개인 방 P-3).
+        DqPopup(onDismiss = { askMember = null }, tag = "memberChoice") {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Txt("${who.name}님", size = 20f, weight = Bold, color = DQColors.InkGreen)
+                Txt("무엇을 볼까요?", size = 14f, color = DQColors.Ink, modifier = Modifier.padding(top = 6.dp))
+                DqDialogButton("미션 보기", Modifier.padding(top = 18.dp).fillMaxWidth().testTag("memberChoiceMission")) {
+                    askMember = null
+                    feedVm?.markViewed(proofId)
+                    nav.navigate(Routes.proofDetail(proofId, roomId))
+                }
+                DqDialogButton("방 보기", Modifier.padding(top = 10.dp).fillMaxWidth().testTag("memberChoiceRoom"), filled = false) {
+                    askMember = null
+                    who.id?.let { nav.navigate(Routes.userRoom(it, who.name)) }
+                }
+            }
+        }
+    }
+
     DqScreen {
         Column(Modifier.fillMaxSize()) {
             NavHeader(
@@ -281,12 +304,13 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                                     }
                                 },
                                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp),
-                                // 테두리 있는 얼굴을 누르면 목록 없이 바로 그 사람의 인증 상세(QA 디자인).
-                                // 안 본 인증이 있으면 그중 가장 최근 것, 다 봤으면 가장 최근 것.
+                                // 얼굴을 누르면(개인 방 P-3): 올린 인증이 없으면 바로 그 사람 방, 있으면 "미션 보기 / 방 보기"를 묻는다.
+                                // 미션 보기는 목록 없이 바로 그 사람의 인증 상세(QA 디자인): 안 본 인증이 있으면 그중 가장 최근 것, 다 봤으면 가장 최근 것.
                                 onMember = { who ->
-                                    storyProofToOpen(proofsOf(feedItems, who.id ?: -1L))?.let { p ->
-                                        feedVm?.markViewed(p.proofId)
-                                        nav.navigate(Routes.proofDetail(p.proofId, roomId))
+                                    who.id?.let { userId ->
+                                        val proof = storyProofToOpen(proofsOf(feedItems, userId))
+                                        if (proof == null) nav.navigate(Routes.userRoom(userId, who.name))
+                                        else askMember = who to proof.proofId
                                     }
                                 },
                             )

@@ -82,6 +82,17 @@ class RoomDecorViewModel(
             RoomDecorViewModel(roomId) { container.decorRepository.loadFront(it, catalog) } as T
     }
 
+    /** 다른 사람 방(개인 방 P-3, 보기만). `GET /users/{userId}/decorations`로 읽는다. */
+    class UserRoomFactory(
+        private val container: AppContainer,
+        private val userId: Long,
+        private val catalog: FrontRoomCatalog,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            RoomDecorViewModel(userId) { container.decorRepository.loadUser(it, catalog) } as T
+    }
+
     /** 내 방(개인 방, 마이페이지). 내 방 API로 읽는다. 방 번호는 쓰지 않는다. */
     class MyRoomFactory(
         private val container: AppContainer,

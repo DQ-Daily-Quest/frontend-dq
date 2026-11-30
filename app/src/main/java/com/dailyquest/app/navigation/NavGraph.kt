@@ -69,7 +69,7 @@ private val SERVER_BACKED_ROUTES = PUBLIC_ROUTES + setOf(
     Routes.PROOF_SUBMIT, Routes.PROOF_DETAIL, Routes.PENDING_PROOFS, Routes.FEED, Routes.NOTIFICATIONS,
     Routes.SHOP, Routes.COIN_HISTORY, Routes.INVENTORY,
     Routes.PROFILE_EDIT, Routes.PASSWORD_CHANGE, Routes.WITHDRAW,
-    Routes.ROOM_DECOR, Routes.MY_ROOM_DECOR, Routes.HOME, Routes.HOME_PUBLIC, Routes.ROOM, Routes.FEED,
+    Routes.ROOM_DECOR, Routes.MY_ROOM_DECOR, Routes.USER_ROOM, Routes.HOME, Routes.HOME_PUBLIC, Routes.ROOM, Routes.FEED,
 )
 
 @Composable
@@ -301,6 +301,18 @@ fun DQNavGraph() {
                     factory = RoomDecorEditViewModel.Factory(LocalAppContainer.current, roomId, catalog),
                 )
                 RoomDecorEditScreen(vm)
+            }
+
+            // 다른 사람 방 보기(개인 방 P-3).
+            composable(
+                route = Routes.USER_ROOM,
+                arguments = listOf(
+                    navArgument("userId") { type = NavType.LongType },
+                    navArgument("name") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { backStackEntry ->
+                val args = requireNotNull(backStackEntry.arguments)
+                com.dailyquest.app.ui.decor.UserRoomScreen(args.getLong("userId"), args.getString("name").orEmpty())
             }
 
             // 내 방(개인 방) 꾸미기. 화면은 그룹 방과 같고 불러오기·저장만 내 방 API.

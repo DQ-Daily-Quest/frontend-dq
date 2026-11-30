@@ -21,14 +21,15 @@ import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 
 /**
- * QA 디자인 2-1단계: 방 멤버 얼굴의 스토리 링(FakeApi). 누르면 바로 인증 상세. 가짜 피드는 인증을 모두 "안 봄"으로 준다.
+ * QA 디자인 2-1단계: 방 멤버 얼굴의 스토리 링(FakeApi). 가짜 피드는 인증을 모두 "안 봄"으로 준다.
  * 서버방장(7)이 인증 하나를 올린 방 9101: 서버방장 얼굴은 분홍(새 인증), 서버멤버(8)는 테두리 없음.
+ * 개인 방 P-3부터 얼굴을 누르면: 인증이 있으면 "미션 보기 / 방 보기"를 묻고, 없으면 바로 그 사람 방.
  */
 class MemberStoryRingTest {
     private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() {
-            TestRoomCalls.reset(); TestMissionCalls.seeded = true
+            TestRoomCalls.reset(); TestDecorCalls.reset(); TestMissionCalls.seeded = true
             TestProofCalls.seedPending(7301, 9101, 8001, status = "APPROVED")
         }
     }).around(compose)
@@ -61,6 +62,9 @@ class MemberStoryRingTest {
     @Test fun tappingRingOpensTheProofDirectlyAndMarksItSeen() {
         openRoom()
         compose.onNodeWithTag("memberFace-7").performClick()
+        // 인증이 있으면 미션(인증)과 방 중에 고른다
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("memberChoice").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("memberChoiceMission").performClick()
         // 목록 창 없이 바로 인증 상세(QA 디자인). 올린 사람 얼굴·이름이 보인다.
         compose.waitUntil(5_000) { TestProofCalls.calls.contains("detail:7301") }
         compose.onNodeWithTag("memberProofs").assertDoesNotExist()
@@ -72,10 +76,34 @@ class MemberStoryRingTest {
         ring(7, "인증 봄")
     }
 
-    @Test fun memberWithoutProofsIsNotClickable() {
+    @Test fun memberWithoutProofsOpensTheirRoomDirectly() {
         openRoom()
         compose.onNodeWithTag("memberFace-8").performClick()
-        compose.onNodeWithTag("memberProofs").assertDoesNotExist()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("userRoom").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("서버멤버님의 방").assertExists()
+        compose.onNodeWithTag("memberChoice").assertDoesNotExist()
         assertTrue(TestProofCalls.calls.none { it.startsWith("detail:") })
+        compose.waitUntil(5_000) { TestDecorCalls.userRoom(8) in TestDecorCalls.getRequests }
+    }
+
+    @Test fun memberWithProofCanChooseTheirRoom() {
+        openRoom()
+        compose.onNodeWithTag("memberFace-7").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("memberChoiceRoom").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("memberChoiceRoom").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("userRoom").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("서버방장님의 방").assertExists()
+        assertTrue("인증은 열지 않았다", TestProofCalls.calls.none { it.startsWith("detail:") })
+    }
+
+    @Test fun proofAuthorOpensTheirRoom() {
+        openRoom()
+        compose.onNodeWithTag("memberFace-7").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("memberChoiceMission").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("memberChoiceMission").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("proofAuthor").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("proofAuthor").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("userRoom").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("서버방장님의 방").assertExists()
     }
 }

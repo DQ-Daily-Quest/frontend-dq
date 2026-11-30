@@ -103,6 +103,28 @@ fun MyRoomCard(modifier: Modifier = Modifier) {
     DecorRoomCard(ui, showDecorate = false, onDecorate = {}, modifier = modifier, cardTag = "myRoomCard", stateKey = -1L)
 }
 
+/**
+ * 다른 사람 방 카드(개인 방 P-3, 보기만). 누르면 크게 보기. 못 받으면 안내와 다시 시도를 카드 아래에 보여 준다.
+ */
+@Composable
+fun UserRoomCard(userId: Long, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val container = LocalAppContainer.current
+    val catalog = remember { FrontRoomCatalogs.load(context) }
+    val vm: RoomDecorViewModel = viewModel(key = "userRoomDecor-$userId", factory = RoomDecorViewModel.UserRoomFactory(container, userId, catalog))
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(userId) { vm.setAccess(isMember = false, canViewDecor = true) }
+    Column(modifier) {
+        DecorRoomCard(ui, showDecorate = false, onDecorate = {}, modifier = Modifier, cardTag = "userRoomCard", stateKey = userId)
+        ui.error?.let { err ->
+            Row(Modifier.padding(top = 10.dp).fillMaxWidth().testTag("userRoomError"), verticalAlignment = Alignment.CenterVertically) {
+                Txt(err, size = 12.5f, color = DQColors.Orange, modifier = Modifier.weight(1f))
+                Btn("다시 시도", Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) { vm.refresh() }
+            }
+        }
+    }
+}
+
 /** 꾸민 방 카드 그리기(그룹 방·내 방 공통). [showDecorate]면 카드 아래 테두리에 "방 꾸미기" 버튼. */
 @Composable
 private fun DecorRoomCard(
