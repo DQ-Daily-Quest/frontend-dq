@@ -63,6 +63,7 @@ import kotlinx.coroutines.withContext
  * - 카메라는 고정이다. 방 가로가 화면 가로에 꽉 차고, 방이 세로 가운데에 온다([Room3dLayout]).
  * - [zoomable]이면 두 손가락으로 확대·이동, 두 번 탭하면 원래대로(크게 보기 창). 아니면 [onTap]만 받는다(방 화면 카드).
  * - [onSelect]가 있으면 가구를 눌러 고른다(4단계 꾸미기). 누른 곳에 보이는 가구, 빈 곳이면 null. 고른 가구([selectedIndex])는 바닥 칸을 초록으로 표시한다.
+ * - [problemIndices](겹친 가구)는 바닥 칸을 빨강으로 표시한다(4-3). 고른 가구가 겹쳐 있으면 빨강을 굵게.
  * - [onMove]가 있으면 가구를 한 손가락으로 잡고 끌어 옮긴다(4-2). 칸에 맞춰, 방 안에서만. 빈 곳을 끌면 크게 보기 화면 이동, 두 손가락은 확대.
  * - 엔진·모델 보관함은 아바타와 같은 것을 쓴다([AvatarEngine]). 방을 다시 열면 만들어 둔 모델을 바로 쓴다.
  * - 배경은 투명하다. 바깥 [modifier]의 배경색이 보인다.
@@ -83,6 +84,8 @@ fun Room3dView(
     showPicture: Boolean = true,
     /** 고른 가구([furniture] 순번). */
     selectedIndex: Int? = null,
+    /** 놓을 수 없는 가구(겹침·방 밖, [furniture] 순번). */
+    problemIndices: Set<Int> = emptySet(),
     /** 가구를 눌렀을 때(빈 곳이면 null). 있으면 [onTap] 대신 쓴다. */
     onSelect: ((Int?) -> Unit)? = null,
     /** 가구를 끌어 시작 칸이 바뀔 때마다(순번, gridX, gridY). 잡을 때 [onSelect]로 그 가구를 고른다. */
@@ -103,7 +106,7 @@ fun Room3dView(
         }
         return
     }
-    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture, selectedIndex, onSelect, onMove)
+    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture, selectedIndex, problemIndices, onSelect, onMove)
 }
 
 @Composable
@@ -116,6 +119,7 @@ private fun Room3dScene(
     fetcher: AvatarModelFetcher,
     showPicture: Boolean,
     selectedIndex: Int?,
+    problemIndices: Set<Int>,
     onSelect: ((Int?) -> Unit)?,
     onMove: ((Int, Int, Int) -> Unit)?,
 ) {
@@ -217,9 +221,18 @@ private fun Room3dScene(
             cameraManipulator = null,
         )
         val screen = if (widthPx > 0 && heightPx > 0) RoomScreen(widthPx, heightPx, zoom, panX, panY) else null
-        // 고른 가구: 차지한 바닥 칸을 초록으로. 3D 위에 겹쳐 그린다.
-        val selected = selectedIndex?.let { furniture.getOrNull(it) }?.placement
-        if (selected != null && screen != null) FloorMark(selected, screen)
+        // 바닥 칸 표시(3D 위에 겹쳐 그림): 겹친 가구는 빨강, 고른 가구는 초록(겹쳐 있으면 굵은 빨강).
+        if (screen != null) {
+            val marks = buildList {
+                problemIndices.filter { it != selectedIndex }.forEach { i ->
+                    furniture.getOrNull(i)?.let { add(FloorMarkSpec(it.placement, DQColors.Danger, selected = false)) }
+                }
+                selectedIndex?.let { furniture.getOrNull(it) }?.let {
+                    add(FloorMarkSpec(it.placement, if (selectedIndex in problemIndices) DQColors.Danger else DQColors.Green, selected = true))
+                }
+            }
+            if (marks.isNotEmpty()) FloorMarks(marks, screen)
+        }
 
         // 3D 화면 위 투명한 층이 손가락을 받는다. 제스처 안에서는 늘 최신 가구 목록·고르기 함수를 쓴다.
         val placements by rememberUpdatedState(furniture.map { it.placement })
@@ -294,20 +307,28 @@ private fun Room3dScene(
     }
 }
 
-/** 가구가 차지한 바닥 칸을 화면에 표시한다(옅은 초록 + 테두리). */
+private class FloorMarkSpec(val placement: FrontPlacement, val color: androidx.compose.ui.graphics.Color, val selected: Boolean)
+
+/** 가구가 차지한 바닥 칸을 화면에 표시한다(옅은 색 + 테두리, 고른 가구는 테두리가 굵다). */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.FloorMark(p: FrontPlacement, screen: RoomScreen) {
-    val (lo, hi) = Room3dLayout.box(p)
-    val corners = listOf(lo[0] to lo[2], hi[0] to lo[2], hi[0] to hi[2], lo[0] to hi[2])
-        .map { (x, z) -> Room3dLayout.project(x, 0.0, z, screen) ?: return }
-    Canvas(Modifier.matchParentSize().testTag("roomViewSelected")) {
-        val path = Path().apply {
-            moveTo(corners[0].first, corners[0].second)
-            corners.drop(1).forEach { (x, y) -> lineTo(x, y) }
-            close()
+private fun androidx.compose.foundation.layout.BoxScope.FloorMarks(marks: List<FloorMarkSpec>, screen: RoomScreen) {
+    val shapes = marks.mapNotNull { m ->
+        val (lo, hi) = Room3dLayout.box(m.placement)
+        val corners = listOf(lo[0] to lo[2], hi[0] to lo[2], hi[0] to hi[2], lo[0] to hi[2])
+            .map { (x, z) -> Room3dLayout.project(x, 0.0, z, screen) ?: return@mapNotNull null }
+        m to corners
+    }
+    val tag = if (marks.any { it.selected }) "roomViewSelected" else "roomViewProblems"
+    Canvas(Modifier.matchParentSize().testTag(tag)) {
+        shapes.forEach { (m, corners) ->
+            val path = Path().apply {
+                moveTo(corners[0].first, corners[0].second)
+                corners.drop(1).forEach { (x, y) -> lineTo(x, y) }
+                close()
+            }
+            drawPath(path, m.color.copy(alpha = 0.18f))
+            drawPath(path, m.color, style = Stroke(width = (if (m.selected) 2.5f else 1.5f).dp.toPx()))
         }
-        drawPath(path, DQColors.Green.copy(alpha = 0.18f))
-        drawPath(path, DQColors.Green, style = Stroke(width = 2.dp.toPx()))
     }
 }
 

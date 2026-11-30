@@ -23,6 +23,30 @@ class FrontRoomTest {
         PlacementDto(id, item(id, code), ownerId = 7, x = x, y = y, z = z, rotation = rotation)
     private fun decor(vararg p: PlacementDto) = DecorationsDto(9, bg, p.toList())
 
+    // ---- 돌리기 (4-3)
+
+    private fun at(code: String, x: Int, y: Int, r: Rotation = Rotation.R0) = FrontPlacement(catalog.furniture(code)!!, x, y, r)
+
+    @Test fun `돌리면 90도씩 돌고 가운데를 지킨다`() {
+        // 1×1은 그 자리에서
+        assertEquals(at("chair_sage", 3, 4, Rotation.R90), FrontLayout.rotate(catalog, at("chair_sage", 3, 4)))
+        // 2×1 (3,4) 가운데 (4, 4.5) → 1×2 가운데 (4, 5) 쪽: 시작 (4 − 0.5 → 4, 4.5 − 1 → 4)
+        assertEquals(at("desk_oak", 4, 4, Rotation.R90), FrontLayout.rotate(catalog, at("desk_oak", 3, 4)))
+        // 계속 돌려도 0°·180°는 같은 칸, 90°·270°는 같은 칸(가구가 걸어가지 않음)
+        var p = at("desk_oak", 3, 4)
+        val seen = (1..8).map { p = FrontLayout.rotate(catalog, p); p }
+        assertEquals(listOf(90, 180, 270, 0, 90, 180, 270, 0), seen.map { it.rotation.degrees })
+        assertEquals(setOf(4 to 4, 3 to 4), seen.map { it.gridX to it.gridY }.toSet())
+        assertEquals(at("desk_oak", 3, 4), seen.last())
+    }
+
+    @Test fun `벽에 붙은 가구를 돌리면 방 안으로 들어온다`() {
+        // 맨 앞줄(gridY 7) 2×1 → 1×2는 7~8줄이 되므로 6~7줄로
+        assertEquals(at("desk_oak", 4, 6, Rotation.R90), FrontLayout.rotate(catalog, at("desk_oak", 3, 7)))
+        // 맨 왼쪽(gridX 9) 1×2(90°) → 2×1(180°)은 9~10칸이 되므로 8~9칸으로
+        assertEquals(at("desk_oak", 8, 3, Rotation.R180), FrontLayout.rotate(catalog, at("desk_oak", 9, 3, Rotation.R90)))
+    }
+
     // ---- 정보 파일
 
     @Test fun `앱에 넣은 10x8 정보 파일을 읽는다`() {
