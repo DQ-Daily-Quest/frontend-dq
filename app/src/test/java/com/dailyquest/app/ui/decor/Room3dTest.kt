@@ -91,6 +91,76 @@ class Room3dTest {
         assertTrue(Room3dLayout.maxPan(1.5, 2.0).first > 0)
     }
 
+    // ---- 화면 점 ↔ 3D 점, 가구 고르기 (4단계)
+
+    /** 방 그림과 같은 비율(1080×617)이면 방 그림 픽셀과 같다. */
+    private val picture = RoomScreen(1080, 617)
+
+    @Test fun `3D 바닥 점이 묶음 방 그림의 같은 픽셀에 보인다`() {
+        // 묶음 assets_manifest.json room.rowsTable: gridY 0 → y 308.65, gridX 0의 x 863.67, 칸당 −64.73px
+        val (x0, y0) = Room3dLayout.project(0.0, 0.0, 0.0, picture)!!
+        assertEquals(863.67f, x0, 0.05f)
+        assertEquals(308.65f, y0, 0.05f)
+        val (x1, _) = Room3dLayout.project(1.0, 0.0, 0.0, picture)!!
+        assertEquals(-64.73f, x1 - x0, 0.05f)
+        // gridY 4 → y 425.52, 칸당 −75.27px
+        val (x4, y4) = Room3dLayout.project(0.0, 0.0, -4.0, picture)!!
+        assertEquals(916.36f, x4, 0.05f)
+        assertEquals(425.52f, y4, 0.05f)
+    }
+
+    @Test fun `화면 점의 시선은 그 점에 보이는 3D 점을 지난다`() {
+        for (screen in listOf(picture, RoomScreen(1080, 760), RoomScreen(716, 504, zoom = 2.0, panX = 0.3, panY = -0.4))) {
+            for ((x, y, z) in listOf(Triple(3.0, 0.0, -2.0), Triple(9.5, 1.7, -7.5), Triple(0.2, 0.5, -0.1))) {
+                val (px, py) = Room3dLayout.project(x, y, z, screen)!!
+                val r = Room3dLayout.ray(px, py, screen)
+                // 시선 위에서 그 점과 가장 가까운 곳까지의 거리
+                val t = (x - r.ox) * r.dx + (y - r.oy) * r.dy + (z - r.oz) * r.dz
+                val (qx, qy, qz) = r.at(t)
+                val miss = kotlin.math.sqrt((qx - x) * (qx - x) + (qy - y) * (qy - y) + (qz - z) * (qz - z))
+                assertTrue("$screen ($x,$y,$z) 빗나감 $miss", miss < 1e-3)
+            }
+        }
+    }
+
+    private fun place(code: String, x: Int, y: Int, r: Rotation = Rotation.R0) = FrontPlacement(catalog.furniture(code)!!, x, y, r)
+
+    /** 3D 점을 눌렀을 때 고른 가구. */
+    private fun tap(furniture: List<FrontPlacement>, x: Double, y: Double, z: Double, screen: RoomScreen = picture): Int? {
+        val (px, py) = Room3dLayout.project(x, y, z, screen)!!
+        return Room3dLayout.pick(px, py, screen, furniture)
+    }
+
+    @Test fun `누른 곳에 보이는 가구를 고른다`() {
+        val room = listOf(place("desk_oak", 0, 0), place("rug_sage", 4, 3), place("chair_sage", 4, 3), place("bookshelf_oak", 6, 0))
+        // 책상 윗면 가운데
+        assertEquals(0, tap(room, 1.0, 0.85, -0.5))
+        // 러그 위 의자(같은 칸)를 누르면 의자
+        assertEquals(2, tap(room, 4.5, 0.5, -3.5))
+        // 러그만 있는 곳
+        assertEquals(1, tap(room, 5.5, 0.03, -4.5))
+        // 빈 바닥
+        assertEquals(null, tap(room, 8.5, 0.0, -6.5))
+        // 확대·이동해도 같다
+        val zoomed = RoomScreen(1080, 760, zoom = 2.5, panX = -0.5, panY = 0.6)
+        assertEquals(2, tap(room, 4.5, 0.5, -3.5, zoomed))
+    }
+
+    @Test fun `앞 가구에 가려진 곳은 앞 가구, 뒤 가구 윗부분은 뒤 가구`() {
+        // 뒷줄 책장(높이 1.79) 바로 앞에 의자
+        val room = listOf(place("bookshelf_oak", 5, 2), place("chair_sage", 5, 3))
+        // 의자 등받이 위쪽: 의자 앞면 쪽에서 보이는 점 → 의자
+        assertEquals(1, tap(room, 5.5, 0.9, -3.0))
+        // 책장 꼭대기 근처(의자보다 높음) → 책장
+        assertEquals(0, tap(room, 5.5, 1.7, -3.0 + 0.01))
+    }
+
+    @Test fun `가구 높이는 모두 있고 러그는 얇다`() {
+        assertTrue(catalog.furniture.all { it.height > 0.4f || it.code == "rug_sage" })
+        assertTrue(catalog.furniture("rug_sage")!!.height < 0.1f)
+        assertTrue(catalog.furniture("wardrobe_cream")!!.height > 2f)
+    }
+
     // ---- 모델 목록 맞추기
 
     private class FakeFetcher : AvatarModelFetcher {

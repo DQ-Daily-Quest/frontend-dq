@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
  * 새 정면 방(10×8칸) 정보 (3D 방 2단계).
  *
  * 에셋 팩 `DailyQuest_RoomFront_10x8_Pack`의 `assets_manifest.json`에서 칸 수와 가구가 차지하는 칸만 골라
- * `assets/decor/room10x8_catalog.json`으로 넣어 두었다. 3D로 그리므로 2D 그림 정보(기준점 등)는 없다.
+ * `assets/decor/room10x8_catalog.json`으로 넣어 두었다. 가구 높이는 4단계에서 GLB 경계를 재어 더했다. 3D로 그리므로 2D 그림 정보(기준점 등)는 없다.
  * 서버 아이템과는 `code`로 연결한다. 가구 50개의 차지 칸은 옛 16칸 방과 같다.
  *
  * 칸 좌표: (0, 0)부터 가로 [columns] × 세로 [rows]. gridY = 0이 뒷벽 쪽이다.
@@ -60,6 +60,8 @@ data class FrontFurnitureSpec(
     val layer: PlacementLayer,
     /** false면 다른 가구와 칸이 겹쳐도 된다(러그). */
     val blocksPlacement: Boolean,
+    /** 3D 모델 높이(칸 단위, 바닥에서 꼭대기까지). 3D 방에서 누른 가구를 찾을 때 쓴다. GLB 경계에서 재어 넣었다. */
+    val height: Float = 1f,
 ) {
     /** [rotation] 방향에서 (가로, 세로) 칸 수. 90°·270°에서는 바뀐다. */
     fun size(rotation: Rotation): Pair<Int, Int> =
@@ -206,15 +208,17 @@ private class FrontFurnitureJson(
     val gridDepth: Int,
     val layer: String,
     val blocksPlacement: Boolean,
+    val height: Float = 1f,
 ) {
     fun toSpec(columns: Int, rows: Int): FrontFurnitureSpec {
         require(gridWidth > 0 && gridDepth > 0) { "$code: 차지하는 칸 수가 잘못됨" }
         require(maxOf(gridWidth, gridDepth) <= minOf(columns, rows)) { "$code: 방보다 큼" }
+        require(height > 0f) { "$code: 높이가 잘못됨" }
         val layer = when (layer) {
             "floor_decor" -> PlacementLayer.FLOOR_DECOR
             "furniture" -> PlacementLayer.FURNITURE
             else -> throw IllegalArgumentException("$code: 모르는 층 '$layer'")
         }
-        return FrontFurnitureSpec(code, gridWidth, gridDepth, layer, blocksPlacement)
+        return FrontFurnitureSpec(code, gridWidth, gridDepth, layer, blocksPlacement, height)
     }
 }

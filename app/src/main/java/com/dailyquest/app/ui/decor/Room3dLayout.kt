@@ -2,12 +2,26 @@ package com.dailyquest.app.ui.decor
 
 import com.dailyquest.app.data.assets.BundledAssets
 import com.dailyquest.app.data.decor.FrontPlacedFurniture
+import com.dailyquest.app.data.decor.FrontPlacement
 import com.dailyquest.app.data.decor.FrontRoom
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** 3D 방에 놓을 모델 하나: 보관함 이름([key]), 파일 주소, 바닥 위 위치(3D 좌표)와 방향. */
 data class RoomModelSpot(val key: String, val url: String, val x: Float, val z: Float, val rotationDeg: Int)
+
+/** 3D 방이 화면에 그려진 모습: 화면 크기(px)와 크게 보기의 배율·이동. 화면 점 ↔ 3D 점 계산에 쓴다. */
+data class RoomScreen(val width: Int, val height: Int, val zoom: Double = 1.0, val panX: Double = 0.0, val panY: Double = 0.0) {
+    val aspect: Double get() = width.toDouble() / height
+}
+
+/** 카메라에서 화면 한 점을 지나 방으로 나가는 시선. [dx]·[dy]·[dz]는 방향(길이 1). */
+data class RoomRay(val ox: Double, val oy: Double, val oz: Double, val dx: Double, val dy: Double, val dz: Double) {
+    fun at(t: Double): Triple<Double, Double, Double> = Triple(ox + dx * t, oy + dy * t, oz + dz * t)
+}
 
 /**
  * 3D 방 계산 (3D 방 3단계). 화면 없이 숫자만 다룬다.
@@ -33,6 +47,10 @@ object Room3dLayout {
     /** 카메라 위치·바라보는 점(3D 좌표). */
     val cameraPosition: FloatArray
     val cameraTarget: FloatArray
+    /** 카메라 방향(길이 1): 앞(화면 안쪽), 화면 오른쪽, 화면 위. */
+    private val forward: DoubleArray
+    private val right: DoubleArray
+    private val up: DoubleArray
 
     init {
         val p = Math.toRadians(PITCH_DEG)
@@ -42,6 +60,9 @@ object Room3dLayout {
         cameraPosition = floatArrayOf((COLUMNS / 2.0).toFloat(), (TARGET_HEIGHT + sin(p) * dist).toFloat(), (-(ROWS / 2.0 + cos(p) * dist)).toFloat())
         cameraTarget = floatArrayOf((COLUMNS / 2.0).toFloat(), TARGET_HEIGHT.toFloat(), (-ROWS / 2.0).toFloat())
         FOCAL_PX = 0.49 * IMAGE_WIDTH * (frontDepth - WALL_HEIGHT * sin(p)) / (COLUMNS / 2.0 + 0.30)
+        forward = normalize(DoubleArray(3) { (cameraTarget[it] - cameraPosition[it]).toDouble() })
+        right = normalize(cross(forward, doubleArrayOf(0.0, 1.0, 0.0))) // 화면 오른쪽 = 3D −x (gridX = 0 쪽)
+        up = cross(right, forward)
     }
 
     /** 방 그림(1080×617)의 크기와, 그 안에서 카메라 중심이 있는 세로 위치(묶음 `room.projection.centerPx`). */
@@ -74,6 +95,82 @@ object Room3dLayout {
         val halfH = IMAGE_HEIGHT * aspect / IMAGE_WIDTH // 방 세로 절반(화면 좌표)
         return (zoom - 1).coerceAtLeast(0.0) to (zoom * halfH - 1).coerceAtLeast(0.0)
     }
+
+    // ---- 화면 점 ↔ 3D 점 (4단계: 가구 고르기·끌기)
+    // 화면 좌표(NDC, −1~1, 위가 +) = 카메라 투영 + 렌즈 시프트. 시프트는 [shift]가 넣는 값의 두 배만큼 옮긴다.
+
+    /** 카메라 중심에서 렌즈 시프트로 옮긴 양(NDC). */
+    private fun shiftNdc(screen: RoomScreen): Pair<Double, Double> {
+        val (sx, sy) = shift(screen.aspect, screen.zoom, screen.panX, screen.panY)
+        return 2 * sx to 2 * sy
+    }
+
+    /** 3D 점이 화면 어디(px, 왼쪽 위가 0)에 보이는지. 카메라 뒤면 null. */
+    fun project(x: Double, y: Double, z: Double, screen: RoomScreen): Pair<Float, Float>? {
+        val c = doubleArrayOf(x - cameraPosition[0], y - cameraPosition[1], z - cameraPosition[2])
+        val depth = dot(c, forward)
+        if (depth <= 1e-6) return null
+        val k = FOCAL_PX / (IMAGE_WIDTH / 2) * screen.zoom
+        val (ox, oy) = shiftNdc(screen)
+        val nx = dot(c, right) / depth * k + ox
+        val ny = dot(c, up) / depth * k * screen.aspect + oy
+        return ((nx + 1) / 2 * screen.width).toFloat() to ((1 - ny) / 2 * screen.height).toFloat()
+    }
+
+    /** 화면 한 점(px)을 지나는 시선. */
+    fun ray(px: Float, py: Float, screen: RoomScreen): RoomRay {
+        val k = FOCAL_PX / (IMAGE_WIDTH / 2) * screen.zoom
+        val (ox, oy) = shiftNdc(screen)
+        val cx = (2.0 * px / screen.width - 1 - ox) / k
+        val cy = (1 - 2.0 * py / screen.height - oy) / (k * screen.aspect)
+        val d = normalize(DoubleArray(3) { right[it] * cx + up[it] * cy + forward[it] })
+        return RoomRay(cameraPosition[0].toDouble(), cameraPosition[1].toDouble(), cameraPosition[2].toDouble(), d[0], d[1], d[2])
+    }
+
+    /** 가구가 차지하는 상자(3D): 차지한 칸 전체 × 모델 높이. (최소 x, y, z) to (최대 x, y, z). */
+    fun box(p: FrontPlacement): Pair<DoubleArray, DoubleArray> = doubleArrayOf(p.gridX.toDouble(), 0.0, -(p.gridY + p.depth).toDouble()) to
+        doubleArrayOf((p.gridX + p.width).toDouble(), p.spec.height.toDouble(), -p.gridY.toDouble())
+
+    /**
+     * 화면 한 점(px)을 눌렀을 때 고른 가구(목록 순번). 시선이 가장 먼저 닿는 가구 상자를 고른다.
+     * 러그 위 의자처럼 겹치면 앞(위)에 있는 의자, 뒤 책장 윗부분을 누르면 책장. 빈 바닥이면 null.
+     */
+    fun pick(px: Float, py: Float, screen: RoomScreen, furniture: List<FrontPlacement>): Int? {
+        val r = ray(px, py, screen)
+        var best: Int? = null
+        var bestT = Double.MAX_VALUE
+        furniture.forEachIndexed { i, p ->
+            val (lo, hi) = box(p)
+            val t = hitBox(r, lo, hi) ?: return@forEachIndexed
+            if (t < bestT) { bestT = t; best = i }
+        }
+        return best
+    }
+
+    /** 시선이 상자에 처음 닿는 거리. 안 닿으면 null (slab 방식). */
+    private fun hitBox(r: RoomRay, lo: DoubleArray, hi: DoubleArray): Double? {
+        val o = doubleArrayOf(r.ox, r.oy, r.oz)
+        val d = doubleArrayOf(r.dx, r.dy, r.dz)
+        var near = 0.0
+        var far = Double.MAX_VALUE
+        for (a in 0..2) {
+            if (kotlin.math.abs(d[a]) < 1e-12) {
+                if (o[a] < lo[a] || o[a] > hi[a]) return null
+                continue
+            }
+            val t1 = (lo[a] - o[a]) / d[a]
+            val t2 = (hi[a] - o[a]) / d[a]
+            near = max(near, min(t1, t2))
+            far = min(far, max(t1, t2))
+            if (near > far) return null
+        }
+        return near
+    }
+
+    private fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    private fun cross(a: DoubleArray, b: DoubleArray) =
+        doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+    private fun normalize(a: DoubleArray): DoubleArray = sqrt(dot(a, a)).let { n -> DoubleArray(3) { a[it] / n } }
 
     /** 3D 파일 주소(앱 안 파일과 같은 경로). 서버 가구 code로 만든다. */
     fun furnitureModelUrl(code: String): String = "${BundledAssets.S3_HOST}items/furniture/$code/$code.glb"

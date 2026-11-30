@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import com.dailyquest.app.ui.theme.DailyQuestTheme
  * 3D 방 3단계 디버그 전용 확인 화면. debug 빌드에만 들어가고 런처 아이콘이 없다.
  * `adb shell am start -n com.dailyquest.app/.debug.Room3dTestActivity`
  * 서버 없이 예시 배치(모서리·2칸·2×2·방향·러그 겹침)를 3D 방에 놓아 위치와 방향을 눈으로 확인한다.
+ * 아래 크게 보기 방은 가구를 눌러 고를 수 있다(4단계 4-1). 고른 가구 이름이 아래에 나온다.
  *
  * 방 그림 찍기(`--es capture black|white`): 빈 방 3D만 화면 가로(1080px)에 꽉 차게 검은/흰 배경으로 그린다.
  * 두 장을 찍어 배경을 빼면 투명 배경 방 그림이 된다(3D가 그려지기 전에 까는 `room_10x8_3d.png`).
@@ -97,6 +99,7 @@ private fun Room3dTestScreen() {
     val catalog = remember { FrontRoomCatalogs.load(context) }
     var which by remember { mutableIntStateOf(0) }
     val furniture = remember(which) { build(catalog, LAYOUTS[which].second) }
+    var selected by remember(which) { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize().background(DQColors.Bg).systemBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("3D 방 확인 (debug)", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -105,8 +108,15 @@ private fun Room3dTestScreen() {
             }
         }
         Room3dView(FrontRoom.CODE, furniture, Modifier.fillMaxWidth().aspectRatio(358f / 252f).background(DQColors.Soft))
-        Text("크게 보기(두 손가락 확대·이동, 두 번 탭 되돌리기)", style = MaterialTheme.typography.bodySmall)
-        Room3dView(FrontRoom.CODE, furniture, Modifier.fillMaxWidth().aspectRatio(1080f / 760f).background(DQColors.Soft), zoomable = true)
+        Text("크게 보기(눌러서 고르기, 두 손가락 확대·이동, 두 번 탭 되돌리기)", style = MaterialTheme.typography.bodySmall)
+        Room3dView(
+            FrontRoom.CODE, furniture, Modifier.fillMaxWidth().aspectRatio(1080f / 760f).background(DQColors.Soft), zoomable = true,
+            selectedIndex = selected, onSelect = { selected = it },
+        )
+        Text(
+            selected?.let { "고른 가구: ${it + 1}번 ${furniture[it].item.code}" } ?: "고른 가구 없음",
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("pickedName"),
+        )
     }
 }
 

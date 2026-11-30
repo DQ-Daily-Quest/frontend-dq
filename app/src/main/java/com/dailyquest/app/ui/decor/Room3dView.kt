@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.decor
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -18,10 +19,14 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -29,15 +34,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.dailyquest.app.data.avatar.AvatarModelFetcher
 import com.dailyquest.app.data.avatar.AvatarModels
 import com.dailyquest.app.data.decor.FrontPlacedFurniture
+import com.dailyquest.app.data.decor.FrontPlacement
 import com.dailyquest.app.data.decor.FrontRoom
 import com.dailyquest.app.ui.avatar.AvatarEngine
 import com.dailyquest.app.ui.avatar.BorrowedModels
 import com.dailyquest.app.ui.avatar.allowEmptyBounds
 import com.dailyquest.app.ui.avatar.createModelSafely
 import com.dailyquest.app.ui.proof.RemoteImage
+import com.dailyquest.app.ui.theme.DQColors
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
 import io.github.sceneview.math.Position
@@ -52,6 +60,7 @@ import kotlinx.coroutines.withContext
  *
  * - 카메라는 고정이다. 방 가로가 화면 가로에 꽉 차고, 방이 세로 가운데에 온다([Room3dLayout]).
  * - [zoomable]이면 두 손가락으로 확대·이동, 두 번 탭하면 원래대로(크게 보기 창). 아니면 [onTap]만 받는다(방 화면 카드).
+ * - [onSelect]가 있으면 가구를 눌러 고른다(4단계 꾸미기). 누른 곳에 보이는 가구, 빈 곳이면 null. 고른 가구([selectedIndex])는 바닥 칸을 초록으로 표시한다.
  * - 엔진·모델 보관함은 아바타와 같은 것을 쓴다([AvatarEngine]). 방을 다시 열면 만들어 둔 모델을 바로 쓴다.
  * - 배경은 투명하다. 바깥 [modifier]의 배경색이 보인다.
  * - UI 테스트용: 태그 `roomView`, 설명 "방, 가구 N개"(옛 2D [RoomView]와 같음).
@@ -69,6 +78,10 @@ fun Room3dView(
     fetcher: AvatarModelFetcher = AvatarModels.fetcher(LocalContext.current),
     /** 3D가 그려지기 전 방 그림을 깔지. 방 그림을 새로 찍을 때(디버그)만 끈다. */
     showPicture: Boolean = true,
+    /** 고른 가구([furniture] 순번). */
+    selectedIndex: Int? = null,
+    /** 가구를 눌렀을 때(빈 곳이면 null). 있으면 [onTap] 대신 쓴다. */
+    onSelect: ((Int?) -> Unit)? = null,
 ) {
     // 3D 엔진을 처음 만들 때 화면이 잠깐 멈추므로, 진행 표시를 먼저 그린 뒤 3D 화면을 만든다(AvatarView와 같음).
     var started by remember { mutableStateOf(false) }
@@ -85,7 +98,7 @@ fun Room3dView(
         }
         return
     }
-    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture)
+    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture, selectedIndex, onSelect)
 }
 
 @Composable
@@ -97,6 +110,8 @@ private fun Room3dScene(
     onTap: (() -> Unit)?,
     fetcher: AvatarModelFetcher,
     showPicture: Boolean,
+    selectedIndex: Int?,
+    onSelect: ((Int?) -> Unit)?,
 ) {
     val context = LocalContext.current
     val shared = remember { AvatarEngine.get(context) }
@@ -193,7 +208,19 @@ private fun Room3dScene(
             cameraNode = cameraNode,
             cameraManipulator = null,
         )
-        // 3D 화면 위 투명한 층이 손가락을 받는다.
+        val screen = if (widthPx > 0 && heightPx > 0) RoomScreen(widthPx, heightPx, zoom, panX, panY) else null
+        // 고른 가구: 차지한 바닥 칸을 초록으로. 3D 위에 겹쳐 그린다.
+        val selected = selectedIndex?.let { furniture.getOrNull(it) }?.placement
+        if (selected != null && screen != null) FloorMark(selected, screen)
+
+        // 3D 화면 위 투명한 층이 손가락을 받는다. 제스처 안에서는 늘 최신 가구 목록·고르기 함수를 쓴다.
+        val placements by rememberUpdatedState(furniture.map { it.placement })
+        val select by rememberUpdatedState(onSelect)
+        val pickAt: (Offset) -> Unit = { o ->
+            if (widthPx > 0 && heightPx > 0) {
+                select?.invoke(Room3dLayout.pick(o.x, o.y, RoomScreen(widthPx, heightPx, zoom, panX, panY), placements))
+            }
+        }
         val touch = when {
             zoomable -> Modifier
                 .pointerInput(Unit) {
@@ -205,7 +232,13 @@ private fun Room3dScene(
                         panY = (panY - 2.0 * pan.y / heightPx).coerceIn(-my, my)
                     }
                 }
-                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom = 1.0; panX = 0.0; panY = 0.0 }) }
+                .pointerInput(onSelect != null) {
+                    detectTapGestures(
+                        onDoubleTap = { zoom = 1.0; panX = 0.0; panY = 0.0 },
+                        onTap = if (onSelect != null) pickAt else null,
+                    )
+                }
+            onSelect != null -> Modifier.pointerInput(Unit) { detectTapGestures(onTap = pickAt) }
             onTap != null -> Modifier.clickable(onClick = onTap)
             else -> Modifier
         }
@@ -219,6 +252,23 @@ private fun Room3dScene(
             }
             else -> if (!roomShown) CircularProgressIndicator(Modifier.align(Alignment.Center).testTag("roomViewLoading"))
         }
+    }
+}
+
+/** 가구가 차지한 바닥 칸을 화면에 표시한다(옅은 초록 + 테두리). */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.FloorMark(p: FrontPlacement, screen: RoomScreen) {
+    val (lo, hi) = Room3dLayout.box(p)
+    val corners = listOf(lo[0] to lo[2], hi[0] to lo[2], hi[0] to hi[2], lo[0] to hi[2])
+        .map { (x, z) -> Room3dLayout.project(x, 0.0, z, screen) ?: return }
+    Canvas(Modifier.matchParentSize().testTag("roomViewSelected")) {
+        val path = Path().apply {
+            moveTo(corners[0].first, corners[0].second)
+            corners.drop(1).forEach { (x, y) -> lineTo(x, y) }
+            close()
+        }
+        drawPath(path, DQColors.Green.copy(alpha = 0.18f))
+        drawPath(path, DQColors.Green, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
