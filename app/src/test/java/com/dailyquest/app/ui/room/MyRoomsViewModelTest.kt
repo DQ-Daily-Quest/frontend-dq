@@ -70,14 +70,14 @@ class MyRoomsViewModelTest {
         assertTrue(vm.ui.value.initialLoading)
     }
 
-    @Test fun `initial load keeps server order and shows public and private rooms`() = runTest {
+    @Test fun `initial load normalizes by roomId and shows public and private rooms`() = runTest {
         api.handler = { listOf(dto(30, isPublic = true, members = 7), dto(10, isPublic = false, members = 3), dto(20, true)) }
         val vm = loggedIn()
         val ui = vm.ui.value
-        assertEquals(listOf(30L, 10L, 20L), ui.rooms.map { it.roomId })
-        assertEquals(listOf(true, false, true), ui.rooms.map { it.isPublic })
-        assertEquals(listOf(7L, 3L, 2L), ui.rooms.map { it.memberCount })
-        assertEquals("방30", ui.rooms.first().name)
+        assertEquals(listOf(10L, 20L, 30L), ui.rooms.map { it.roomId })
+        assertEquals(listOf(false, true, true), ui.rooms.map { it.isPublic })
+        assertEquals(listOf(3L, 2L, 7L), ui.rooms.map { it.memberCount })
+        assertEquals("방10", ui.rooms.first().name)
         assertFalse(ui.initialLoading)
         assertEquals(1, api.calls)
     }
@@ -92,8 +92,8 @@ class MyRoomsViewModelTest {
         assertFalse(ui.hasNext || ui.hasPrev)
     }
 
-    @Test fun `one two three and four rooms fit on a single page`() = runTest {
-        for (n in 1..4) {
+    @Test fun `one to eight rooms fit on a single page`() = runTest {
+        for (n in 1..8) {
             api.handler = { rooms(n) }
             val vm = loggedIn(n.toLong())
             assertEquals(n, vm.ui.value.pageRooms.size)
@@ -102,34 +102,34 @@ class MyRoomsViewModelTest {
         }
     }
 
-    @Test fun `five or more rooms paginate by four with boundary guards`() = runTest {
-        api.handler = { rooms(9) }
+    @Test fun `nine or more rooms paginate by eight with boundary guards`() = runTest {
+        api.handler = { rooms(17) }
         val vm = loggedIn()
         assertEquals(3, vm.ui.value.pageCount)
-        assertEquals(listOf(1L, 2L, 3L, 4L), vm.ui.value.pageRooms.map { it.roomId })
+        assertEquals((1L..8L).toList(), vm.ui.value.pageRooms.map { it.roomId })
         vm.prevPage()
         assertEquals(0, vm.ui.value.currentPage)
         vm.nextPage()
-        assertEquals(listOf(5L, 6L, 7L, 8L), vm.ui.value.pageRooms.map { it.roomId })
+        assertEquals((9L..16L).toList(), vm.ui.value.pageRooms.map { it.roomId })
         vm.nextPage(); vm.nextPage(); vm.nextPage()
         assertEquals(2, vm.ui.value.currentPage)
-        assertEquals(listOf(9L), vm.ui.value.pageRooms.map { it.roomId })
+        assertEquals(listOf(17L), vm.ui.value.pageRooms.map { it.roomId })
         assertFalse(vm.ui.value.hasNext)
         assertTrue(vm.ui.value.hasPrev)
         assertEquals(1, api.calls)
     }
 
     @Test fun `page is corrected when the list shrinks on refresh`() = runTest {
-        api.handler = { rooms(9) }
+        api.handler = { rooms(17) }
         val vm = loggedIn()
         vm.nextPage(); vm.nextPage()
-        api.handler = { rooms(5) }
+        api.handler = { rooms(9) }
         vm.refresh(); advanceUntilIdle()
         assertEquals(1, vm.ui.value.currentPage)
-        api.handler = { rooms(2) }
+        api.handler = { rooms(8) }
         vm.refresh(); advanceUntilIdle()
         assertEquals(0, vm.ui.value.page)
-        assertEquals(2, vm.ui.value.pageRooms.size)
+        assertEquals(8, vm.ui.value.pageRooms.size)
     }
 
     @Test fun `network failure shows error with no rooms and retry recovers`() = runTest {
@@ -207,14 +207,14 @@ class MyRoomsViewModelTest {
     }
 
     @Test fun `unused map slots are never filled`() = runTest {
-        for (n in 0..3) {
+        for (n in 0..7) {
             api.handler = { rooms(n) }
             val ui = loggedIn(100L + n).ui.value
             assertEquals(n, ui.pageRooms.size)
         }
-        api.handler = { rooms(5) }
+        api.handler = { rooms(10) }
         val vm = loggedIn(200)
         vm.nextPage()
-        assertEquals(1, vm.ui.value.pageRooms.size)
+        assertEquals(2, vm.ui.value.pageRooms.size)
     }
 }

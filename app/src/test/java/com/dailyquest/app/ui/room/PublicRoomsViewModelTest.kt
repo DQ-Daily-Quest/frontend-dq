@@ -59,7 +59,8 @@ class PublicRoomsViewModelTest {
     private lateinit var api: FakeApi
     private lateinit var session: MutableStateFlow<SessionState>
 
-    private fun dto(id: Long, name: String = "방$id") = RoomSummaryDto(roomId = id, name = name, isPublic = true, memberCount = 1)
+    private fun dto(id: Long, name: String = "방$id", thumbnailUrl: String? = null) =
+        RoomSummaryDto(roomId = id, name = name, isPublic = true, memberCount = 1, thumbnailUrl = thumbnailUrl)
     private fun page(vararg ids: Long, page: Int = 0, totalPages: Int = 1) =
         PageDto(ids.map { dto(it) }, page, 20, ids.size.toLong(), totalPages)
 
@@ -307,6 +308,32 @@ class PublicRoomsViewModelTest {
         vm.loadMore(); advanceUntilIdle()
         assertEquals(listOf("createdAt,desc", "createdAt,desc"), api.calls.takeLast(2).map { it.sort })
         assertEquals(listOf("러닝", "러닝"), api.calls.takeLast(2).map { it.keyword })
+    }
+
+    @Test fun `refresh reflects changed thumbnail urls from server`() = runTest {
+        var refreshRound = 0
+        api.handler = {
+            val url = if (refreshRound == 0) "https://cdn.example.com/v1.jpg" else "https://cdn.example.com/v2.jpg"
+            PageDto(listOf(dto(1, thumbnailUrl = url)), 0, 20, 1, 1)
+        }
+        val vm = loggedIn()
+        assertEquals("https://cdn.example.com/v1.jpg", vm.ui.value.rooms.single().thumbnailUrl)
+        refreshRound = 1
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("https://cdn.example.com/v2.jpg", vm.ui.value.rooms.single().thumbnailUrl)
+    }
+
+    @Test fun `sort change keeps thumbnail urls from each response`() = runTest {
+        api.handler = { c ->
+            val url = if (c.sort == "createdAt,desc") "https://cdn.example.com/newest.jpg" else "https://cdn.example.com/popular.jpg"
+            PageDto(listOf(dto(7, thumbnailUrl = url)), 0, 20, 1, 1)
+        }
+        val vm = loggedIn()
+        assertEquals("https://cdn.example.com/popular.jpg", vm.ui.value.rooms.single().thumbnailUrl)
+        vm.setSort(RoomSort.NEWEST)
+        advanceUntilIdle()
+        assertEquals("https://cdn.example.com/newest.jpg", vm.ui.value.rooms.single().thumbnailUrl)
     }
 
     @Test fun `next page is appended and duplicate roomIds are dropped`() = runTest {

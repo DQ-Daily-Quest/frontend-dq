@@ -22,7 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 
-/** STEP 10-5 방 화면의 "꾸민 방" 상태: 멤버만 조회, 실패해도 이전 모습 유지, 다시 시도. */
+/** STEP 10-5 방 화면의 "꾸민 방" 상태: 권한별 조회, 실패해도 이전 모습 유지, 다시 시도. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomDecorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -37,19 +37,29 @@ class RoomDecorViewModelTest {
     private val wall = DecorItem(200, "다른 방", "WALL", "wall_x", "https://s3/wall_x.png")
     private fun http(code: String, status: Int = 403) = ApiException.Http(status, code, null, "")
 
-    @Test fun nonMemberDoesNotCallServerAndShowsDefaultRoom() = runTest(dispatcher) {
+    @Test fun nonMemberWithoutViewPermissionDoesNotCallServerAndShowsDefaultRoom() = runTest(dispatcher) {
         val vm = vm()
-        vm.setMember(false)
+        vm.setAccess(isMember = false, canViewDecor = false)
         advanceUntilIdle()
         assertEquals(emptyList<Long>(), requests)
         assertEquals(DecorRepository.DEFAULT_ROOM_IMAGE_URL, vm.ui.value.backgroundUrl)
         assertFalse(vm.ui.value.loading)
     }
 
+    @Test fun nonMemberWithViewPermissionLoadsDecorReadOnly() = runTest(dispatcher) {
+        next = ApiResult.Success(RoomDecor(10, wall, emptyList()))
+        val vm = vm()
+        vm.setAccess(isMember = false, canViewDecor = true)
+        advanceUntilIdle()
+        assertEquals(listOf(10L), requests)
+        assertFalse(vm.ui.value.isMember)
+        assertEquals("https://s3/wall_x.png", vm.ui.value.backgroundUrl)
+    }
+
     @Test fun memberLoadsDecorAndUsesSavedBackground() = runTest(dispatcher) {
         next = ApiResult.Success(RoomDecor(10, wall, emptyList(), updatedBy = DecorUser(1, "지원")))
         val vm = vm()
-        vm.setMember(true)
+        vm.setAccess(isMember = true, canViewDecor = true)
         advanceUntilIdle()
         assertEquals(listOf(10L), requests)
         assertEquals("https://s3/wall_x.png", vm.ui.value.backgroundUrl)
@@ -58,7 +68,7 @@ class RoomDecorViewModelTest {
 
     @Test fun neverSavedRoomUsesDefaultRoomImage() = runTest(dispatcher) {
         val vm = vm()
-        vm.setMember(true)
+        vm.setAccess(isMember = true, canViewDecor = true)
         advanceUntilIdle()
         assertNull(vm.ui.value.decor?.background)
         assertEquals(DecorRepository.DEFAULT_ROOM_IMAGE_URL, vm.ui.value.backgroundUrl)
@@ -67,7 +77,7 @@ class RoomDecorViewModelTest {
     @Test fun failureKeepsPreviousDecorAndRetryLoadsAgain() = runTest(dispatcher) {
         next = ApiResult.Success(RoomDecor(10, wall, emptyList()))
         val vm = vm()
-        vm.setMember(true)
+        vm.setAccess(isMember = true, canViewDecor = true)
         advanceUntilIdle()
 
         next = ApiResult.Failure(ApiException.Network(IOException("offline")))
@@ -86,22 +96,35 @@ class RoomDecorViewModelTest {
     @Test fun forbiddenShowsMemberOnlyMessage() = runTest(dispatcher) {
         next = ApiResult.Failure(http(ApiErrorCode.FORBIDDEN))
         val vm = vm()
-        vm.setMember(true)
+        vm.setAccess(isMember = false, canViewDecor = true)
         advanceUntilIdle()
         assertEquals("이 방의 멤버만 꾸밀 수 있어요.", vm.ui.value.error)
     }
 
+    @Test fun nonMemberBecomesViewableAfterLatePublicDetailLoad() = runTest(dispatcher) {
+        next = ApiResult.Success(RoomDecor(10, wall, emptyList()))
+        val vm = vm()
+        vm.setAccess(isMember = false, canViewDecor = false) // detail 로딩 전
+        advanceUntilIdle()
+        assertEquals(0, requests.size)
+
+        vm.setAccess(isMember = false, canViewDecor = true) // detail 로딩 후 공개방 확정
+        advanceUntilIdle()
+        assertEquals(1, requests.size)
+        assertEquals("https://s3/wall_x.png", vm.ui.value.backgroundUrl)
+    }
+
     @Test fun becomingMemberLoadsAndLeavingClears() = runTest(dispatcher) {
         val vm = vm()
-        vm.setMember(false)
+        vm.setAccess(isMember = false, canViewDecor = false)
         advanceUntilIdle()
-        vm.setMember(true) // 방에 참여한 직후
-        advanceUntilIdle()
-        assertEquals(1, requests.size)
-        vm.setMember(true) // 같은 상태로 다시 불려도 또 부르지 않는다
+        vm.setAccess(isMember = true, canViewDecor = true) // 방에 참여한 직후
         advanceUntilIdle()
         assertEquals(1, requests.size)
-        vm.setMember(false) // 나갔거나 강퇴
+        vm.setAccess(isMember = true, canViewDecor = true) // 같은 상태로 다시 불려도 또 부르지 않는다
+        advanceUntilIdle()
+        assertEquals(1, requests.size)
+        vm.setAccess(isMember = false, canViewDecor = false) // 나갔거나 강퇴
         advanceUntilIdle()
         assertNull(vm.ui.value.decor)
     }

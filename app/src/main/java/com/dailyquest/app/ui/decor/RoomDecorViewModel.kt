@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
  */
 data class RoomDecorUiState(
     val isMember: Boolean = false,
+    val canViewDecor: Boolean = false,
     val loading: Boolean = false,
     val decor: RoomDecor? = null,
     val error: String? = null,
@@ -39,16 +40,16 @@ class RoomDecorViewModel(
     private var job: Job? = null
 
     /**
-     * 멤버 여부가 정해지거나 바뀔 때 부른다(방에 참여한 직후 등).
-     * 꾸미기 API는 멤버 전용이라(비멤버는 403) 비멤버면 부르지 않고 기본 방만 보여준다.
+     * 방 권한이 정해지거나 바뀔 때 부른다.
+     * 공개방 비멤버는 읽기 전용으로 꾸미기를 볼 수 있고, 비공개 비멤버는 기본 방만 보여준다.
      */
-    fun setMember(isMember: Boolean) {
-        val wasMember = _ui.value.isMember
-        _ui.update { it.copy(isMember = isMember) }
-        if (!isMember) {
+    fun setAccess(isMember: Boolean, canViewDecor: Boolean) {
+        val prev = _ui.value
+        _ui.update { it.copy(isMember = isMember, canViewDecor = canViewDecor) }
+        if (!canViewDecor) {
             job?.cancel()
-            _ui.value = RoomDecorUiState(isMember = false)
-        } else if (!wasMember || _ui.value.decor == null) {
+            _ui.value = RoomDecorUiState(isMember = isMember, canViewDecor = false)
+        } else if (!prev.canViewDecor || _ui.value.decor == null) {
             refresh()
         }
     }
@@ -56,11 +57,11 @@ class RoomDecorViewModel(
     /** 화면이 다시 보일 때(편집 화면에서 저장하고 돌아왔을 때 등). 이미 한 번 받은 멤버만 조용히 다시 받는다. */
     fun onResume() {
         val s = _ui.value
-        if (s.isMember && s.decor != null) refresh()
+        if (s.canViewDecor && s.decor != null) refresh()
     }
 
     fun refresh() {
-        if (!_ui.value.isMember) return
+        if (!_ui.value.canViewDecor) return
         job?.cancel()
         job = viewModelScope.launch {
             _ui.update { it.copy(loading = true, error = null) }

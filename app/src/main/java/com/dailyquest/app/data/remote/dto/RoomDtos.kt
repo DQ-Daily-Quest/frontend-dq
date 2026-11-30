@@ -53,6 +53,7 @@ data class RoomDetailDto(
     val name: String,
     val description: String? = null,
     @SerialName("isPublic") @JsonNames("public") val isPublic: Boolean,
+    val thumbnailUrl: String? = null,
     val inviteCode: String? = null,
     val owner: RoomOwnerDto,
     val memberCount: Long = 0,

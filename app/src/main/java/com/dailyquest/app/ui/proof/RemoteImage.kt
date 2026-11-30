@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import android.util.LruCache
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
@@ -104,6 +105,7 @@ fun RemoteImage(
     modifier: Modifier = Modifier,
     placeholder: String = "미리보기를 불러올 수 없어요",
     contentScale: ContentScale = ContentScale.Crop,
+    fallback: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var attempt by remember(url) { mutableIntStateOf(0) }
@@ -118,6 +120,7 @@ fun RemoteImage(
     Box(modifier.let { if (bitmap == null && !url.isNullOrBlank()) it.clickable { attempt++ } else it }, contentAlignment = Alignment.Center) {
         val b = bitmap
         if (b != null) Image(b.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = contentScale)
+        else if (fallback != null) fallback()
         else Txt(placeholder, size = 12f, color = DQColors.Muted)
     }
 }

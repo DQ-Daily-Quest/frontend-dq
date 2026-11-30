@@ -298,6 +298,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                 RoomDecorCard(
                     roomId = roomId,
                     isMember = ui.isMember,
+                    canViewDecor = ui.isMember || detail.isPublic,
                     onDecorate = { nav.navigate(Routes.roomDecor(roomId)) },
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
                 )

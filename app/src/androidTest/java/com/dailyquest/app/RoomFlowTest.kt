@@ -4,12 +4,16 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
+import com.dailyquest.app.data.remote.dto.DecorItemDto
+import com.dailyquest.app.data.remote.dto.DecorationsDto
+import com.dailyquest.app.data.remote.dto.PlacementDto
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import retrofit2.HttpException
 import retrofit2.Response
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -83,7 +87,7 @@ class RoomFlowTest {
         compose.onNodeWithTag("realJoinRoom").assertDoesNotExist()
         assertEquals(4, TestRoomCalls.calls.count { it == "joinCode" })
         back()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("1 / 2 페이지 · 6개 방").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("내 방 6개").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -98,7 +102,7 @@ class RoomFlowTest {
         assertEquals(listOf("join:9001"), TestRoomCalls.calls.toList())
         back()
         compose.onNodeWithText("비공개").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("1 / 2 페이지 · 6개 방").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("내 방 6개").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -120,18 +124,15 @@ class RoomFlowTest {
     fun myRoomsMapShowsServerRoomsOnly() {
         click("홈 · 우리만 (마을 지도)")
         compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 내 방 1").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("1 / 2 페이지 · 5개 방").assertExists()
+        compose.onNodeWithText("내 방 5개").assertExists()
         compose.onNodeWithText("우리들의 아지트").assertDoesNotExist()
         compose.onNodeWithText("서버 내 방 4").assertExists()
-        compose.onNodeWithText("서버 내 방 5").assertDoesNotExist()
-        compose.onNodeWithText("‹ 이전").performClick()
-        compose.onNodeWithText("1 / 2 페이지 · 5개 방").assertExists()
-        click("다음 ›")
-        compose.onNodeWithText("2 / 2 페이지 · 5개 방").assertExists()
-        compose.onNodeWithText("서버 내 방 5").assertExists()
-        compose.onNodeWithText("서버 내 방 1").assertDoesNotExist()
-        click("다음 ›")
-        compose.onNodeWithText("2 / 2 페이지 · 5개 방").assertExists()
+        // 방 5개 = 집 5채. 5번째 집은 마을을 아래로 스크롤하면 나온다(페이지 버튼은 없다).
+        compose.onNodeWithText("‹ 이전").assertDoesNotExist()
+        compose.onNodeWithText("다음 ›").assertDoesNotExist()
+        compose.onNodeWithTag("villageScroll").performTouchInput { swipeUp() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 내 방 5").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("서버 내 방 5").assertIsDisplayed()
         // 서버 방은 서버 상세 화면으로 이동하며 Mock 방 화면(MockRoomScreen)으로 가지 않는다.
         compose.onNodeWithText("서버 내 방 5").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 설명 9105").fetchSemanticsNodes().isNotEmpty() }
@@ -149,7 +150,8 @@ class RoomFlowTest {
     private fun openMyRoom(n: Int, description: String) {
         click("홈 · 우리만 (마을 지도)")
         compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 내 방 1").fetchSemanticsNodes().isNotEmpty() }
-        if (n == 5) click("다음 ›")
+        if (n == 5) compose.onNodeWithTag("villageScroll").performTouchInput { swipeUp() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 내 방 $n").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("서버 내 방 $n").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(description).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -283,8 +285,10 @@ class RoomFlowTest {
         // 뒤로가기는 생성 화면이 아니라 홈으로 돌아가며 중복 생성되지 않는다.
         back()
         compose.onNodeWithTag("realCreateRoom").assertDoesNotExist()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("1 / 2 페이지 · 6개 방").fetchSemanticsNodes().isNotEmpty() }
-        click("다음 ›")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("내 방 6개").fetchSemanticsNodes().isNotEmpty() }
+        // 6번째 집은 마을을 아래로 스크롤하면 나온다.
+        compose.onNodeWithTag("villageScroll").performTouchInput { swipeUp() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("새 비공개방").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("새 비공개방").assertExists()
         assertEquals(1, TestRoomCalls.createCalls)
     }
@@ -320,5 +324,38 @@ class RoomFlowTest {
         compose.onNodeWithTag("publicBrowse").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("참여하지 않은 공개방이에요", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertTrue("둘러보기는 참여하지 않는다", TestRoomCalls.calls.none { it.startsWith("join") })
+    }
+
+    @Test
+    fun publicPreviewBrowseShowsDecorReadOnlyForNonMember() {
+        TestDecorCalls.seed(
+            9001L,
+            DecorationsDto(
+                roomId = 9001L,
+                background = TestDecorCalls.defaultRoom,
+                placements = listOf(
+                    PlacementDto(
+                        placementId = 1L,
+                        item = DecorItemDto(142L, "desk_oak", "DECO", "https://example.invalid/desk_oak.png", null, "desk_oak"),
+                        ownerId = 7L,
+                        x = 0.25,
+                        y = 0.375,
+                        z = 1,
+                        rotation = 0,
+                    ),
+                ),
+            ),
+        )
+        click("홈 · 공개 (다른 마을 구경)")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 공개방 A").fetchSemanticsNodes().isNotEmpty() }
+        click("서버 공개방 A")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("publicBrowse").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("publicBrowse").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("방, 가구 1개").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("roomDecorEdit").assertDoesNotExist()
+        compose.runOnIdle {
+            assertTrue(9001L in TestDecorCalls.getRequests)
+            assertFalse(TestRoomCalls.calls.any { it.startsWith("join") })
+        }
     }
 }
