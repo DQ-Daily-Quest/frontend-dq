@@ -36,11 +36,14 @@ data class PlacementDto(
 /** GET·PUT /rooms/{roomId}/decorations 응답. 한 번도 저장하지 않은 방은 [background]가 null이다. */
 @Serializable
 data class DecorationsDto(
-    val roomId: Long,
+    /** 그룹 방 번호. 개인 방 응답에는 없을 수 있어 0. */
+    val roomId: Long = 0,
     val background: DecorItemDto? = null,
     val placements: List<PlacementDto> = emptyList(),
     val updatedAt: String? = null,
     val updatedBy: DecorUserDto? = null,
+    /** 방 사진(v0.17). 없으면 null. */
+    val thumbnailUrl: String? = null,
 )
 
 @Serializable

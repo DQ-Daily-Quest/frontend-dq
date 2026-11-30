@@ -103,6 +103,32 @@ class DecorRepository(private val api: DqApi) {
     suspend fun available(roomId: Long, catalog: FrontRoomCatalog): ApiResult<DecorChoices> =
         apiCall { api.listAvailableDecor(roomId) }.map { it.toChoices(catalog) }
 
+    // ---- 개인 방 (사람마다 하나, docs/personal-room.md) ----
+    // 그룹 방과 같은 모양으로 읽고 쓴다. [FrontRoomDecor.roomId]는 쓰지 않으므로 0이다.
+
+    /** 내 방. 한 번도 저장하지 않았으면 빈 방(배경 null). */
+    suspend fun loadMine(catalog: FrontRoomCatalog): ApiResult<FrontRoomDecor> =
+        apiCall { api.getMyDecorations() }.map { it.toFrontRoomDecor(catalog) }
+
+    /** 내 방 전체 저장. [thumbnailUrl]은 방 사진(null이면 보내지 않아 예전 사진 유지). */
+    suspend fun saveMine(
+        decor: FrontRoomDecor,
+        catalog: FrontRoomCatalog,
+        defaultBackground: DecorItem?,
+        thumbnailUrl: String? = null,
+    ): ApiResult<FrontRoomDecor> {
+        val request = buildFrontSaveRequest(decor, catalog, defaultBackground, thumbnailUrl)
+        return apiCall { api.saveMyDecorations(request) }.map { it.toFrontRoomDecor(catalog) }
+    }
+
+    /** 내 방에 놓을 수 있는 것: 내가 가진 가구·배경([AvailableFurniture.ownerCount] = 내가 가진 개수). */
+    suspend fun availableMine(catalog: FrontRoomCatalog): ApiResult<DecorChoices> =
+        apiCall { api.listMyAvailableDecor() }.map { it.toChoices(catalog) }
+
+    /** 다른 사람 방 보기(읽기만). */
+    suspend fun loadUser(userId: Long, catalog: FrontRoomCatalog): ApiResult<FrontRoomDecor> =
+        apiCall { api.getUserDecorations(userId) }.map { it.toFrontRoomDecor(catalog) }
+
     companion object {
         const val DEFAULT_ROOM_CODE = "room_16x16"
         const val PURPOSE_ROOM_THUMBNAIL = "ROOM_THUMBNAIL"
@@ -142,6 +168,8 @@ object DecorErrorMessages {
             ApiErrorCode.ITEM_NOT_FOUND -> "판매가 끝난 가구가 있어요. 그 가구를 빼고 다시 저장해 주세요."
             ApiErrorCode.FORBIDDEN -> "이 방의 멤버만 꾸밀 수 있어요."
             ApiErrorCode.ROOM_NOT_FOUND -> "방을 찾을 수 없어요. 삭제되었을 수 있어요."
+            ApiErrorCode.USER_NOT_FOUND -> "사용자를 찾을 수 없어요. 탈퇴했을 수 있어요."
+            ApiErrorCode.ITEM_NOT_OWNED -> e.serverMessage ?: "가지고 있지 않은 가구가 있어요. 그 가구를 빼고 다시 저장해 주세요."
             else -> AuthErrorMessages.forApi(e)
         }
     }

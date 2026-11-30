@@ -363,4 +363,21 @@ interface DqApi {
 
     @GET("rooms/{roomId}/decorations/available")
     suspend fun listAvailableDecor(@Path("roomId") roomId: Long): List<AvailableItemDto>
+
+    // ---- 개인 방 (사람마다 하나, 백엔드에 제안한 모양. docs/personal-room.md) ----
+    // 요청·응답은 그룹 방 꾸미기와 같다. 서버 API가 정해지면 주소·모양을 맞춘다.
+
+    @GET("users/me/decorations")
+    suspend fun getMyDecorations(): DecorationsDto
+
+    /** 내 방 전체를 요청 내용으로 바꾼다(그룹 방 저장과 같음). */
+    @PUT("users/me/decorations")
+    suspend fun saveMyDecorations(@Body body: SaveDecorationsRequest): DecorationsDto
+
+    @GET("users/me/decorations/available")
+    suspend fun listMyAvailableDecor(): List<AvailableItemDto>
+
+    /** 다른 사람 방 보기(읽기만). */
+    @GET("users/{userId}/decorations")
+    suspend fun getUserDecorations(@Path("userId") userId: Long): DecorationsDto
 }

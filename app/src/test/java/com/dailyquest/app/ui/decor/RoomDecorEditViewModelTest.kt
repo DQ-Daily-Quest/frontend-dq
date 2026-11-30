@@ -166,6 +166,24 @@ class RoomDecorEditViewModelTest {
         assertFalse("넣었다 빼면 처음과 같다", vm.ui.value.dirty)
     }
 
+    @Test fun myRoomModeUsesMyWordsAndSavesWithoutRoomId() = runTest(dispatcher) {
+        val saved = mutableListOf<com.dailyquest.app.data.decor.FrontRoomDecor>()
+        val vm = RoomDecorEditViewModel(
+            0, catalog, { decor }, { choices },
+            saveDecor = { d, _, _ -> saved += d; ApiResult.Success(d) },
+            myRoom = true,
+        )
+        advanceUntilIdle()
+        assertTrue(vm.ui.value.myRoom)
+        vm.add(chair)
+        vm.add(chair)
+        assertEquals("내 방은 '방 멤버' 대신 내가 가진 개수", "${chair.item.name}은(는) 가진 1개까지만 놓을 수 있어요.", vm.ui.value.message)
+        vm.save()
+        advanceUntilIdle()
+        assertEquals(0L, saved.single().roomId)
+        assertTrue(vm.ui.value.saved)
+    }
+
     @Test fun selectAndDeselect() = runTest(dispatcher) {
         val vm = newVm()
         advanceUntilIdle()

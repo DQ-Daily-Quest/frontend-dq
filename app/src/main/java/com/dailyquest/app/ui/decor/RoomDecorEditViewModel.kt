@@ -34,6 +34,8 @@ data class DecorEditUiState(
     /** 처음 불러오기 실패. 화면 전체에 다시 시도를 보여준다. */
     val loadError: String? = null,
     val roomId: Long = 0,
+    /** 내 방(개인 방) 편집인지. 아니면 그룹 방([roomId]). 안내 문구가 달라진다. */
+    val myRoom: Boolean = false,
     val background: DecorItem? = null,
     val items: List<EditItem> = emptyList(),
     /** 앱이 그릴 수 없어 그대로 두는 배치. 개수 제한 계산에 포함한다. */
@@ -74,6 +76,7 @@ data class DecorEditUiState(
  * 저장할 때 방 사진([save]의 `capture`)을 찍어 올리고 그 주소를 같이 보낸다(백엔드 API 8.2). 사진이 실패해도 배치는 저장한다.
  */
 class RoomDecorEditViewModel(
+    /** 그룹 방 번호. 내 방([myRoom])이면 0(쓰지 않음). */
     private val roomId: Long,
     private val catalog: FrontRoomCatalog,
     private val loadDecor: suspend (Long) -> ApiResult<FrontRoomDecor>,
@@ -82,8 +85,10 @@ class RoomDecorEditViewModel(
     private val saveDecor: suspend (FrontRoomDecor, DecorItem?, String?) -> ApiResult<FrontRoomDecor> = { _, _, _ -> error("저장이 연결되지 않았습니다") },
     /** 방 사진(JPG)을 올리고 저장에 보낼 주소를 받는다. */
     private val uploadThumbnail: suspend (ByteArray) -> ApiResult<String> = { error("사진 올리기가 연결되지 않았습니다") },
+    /** 내 방(개인 방) 편집. 불러오기·저장 함수는 [MyRoomFactory]가 내 방 API로 넘긴다. */
+    private val myRoom: Boolean = false,
 ) : ViewModel() {
-    private val _ui = MutableStateFlow(DecorEditUiState(roomId = roomId))
+    private val _ui = MutableStateFlow(DecorEditUiState(roomId = roomId, myRoom = myRoom))
     val ui: StateFlow<DecorEditUiState> = _ui.asStateFlow()
     private var nextKey = 1L
     /** 불러온 직후 배치. 바뀐 것이 있는지 비교할 때 쓴다. */
@@ -114,6 +119,7 @@ class RoomDecorEditViewModel(
                     _ui.value = DecorEditUiState(
                         loading = false,
                         roomId = roomId,
+                        myRoom = myRoom,
                         background = decor.value.background,
                         items = items,
                         kept = decor.value.kept,
@@ -130,7 +136,10 @@ class RoomDecorEditViewModel(
         val spec = f.spec
         when {
             spec == null -> message("앱을 업데이트해야 놓을 수 있는 가구예요.")
-            s.remaining(f) <= 0 -> message("${f.item.name}은(는) 방 멤버가 가진 ${f.ownerCount}개까지만 놓을 수 있어요.")
+            s.remaining(f) <= 0 -> message(
+                if (myRoom) "${f.item.name}은(는) 가진 ${f.ownerCount}개까지만 놓을 수 있어요."
+                else "${f.item.name}은(는) 방 멤버가 가진 ${f.ownerCount}개까지만 놓을 수 있어요.",
+            )
             else -> {
                 val spot = FrontLayout.findFreeSpot(catalog, s.items.map { it.placement }, spec)
                 if (spot == null) {
@@ -248,6 +257,24 @@ class RoomDecorEditViewModel(
                 container.decorRepository.saveFront(decor, catalog, defaultBackground, thumbnailUrl)
             },
             uploadThumbnail = { container.decorRepository.uploadRoomThumbnail(it) },
+        ) as T
+    }
+
+    /** 내 방(개인 방) 편집. 내 방 API(`/users/me/decorations`)로 읽고 저장한다. 방 사진은 그룹 방과 같이 올린다. */
+    class MyRoomFactory(
+        private val container: AppContainer,
+        private val catalog: FrontRoomCatalog,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = RoomDecorEditViewModel(
+            roomId = 0, catalog = catalog,
+            loadDecor = { container.decorRepository.loadMine(catalog) },
+            loadChoices = { container.decorRepository.availableMine(catalog) },
+            saveDecor = { decor, defaultBackground, thumbnailUrl ->
+                container.decorRepository.saveMine(decor, catalog, defaultBackground, thumbnailUrl)
+            },
+            uploadThumbnail = { container.decorRepository.uploadRoomThumbnail(it) },
+            myRoom = true,
         ) as T
     }
 

@@ -303,6 +303,17 @@ fun DQNavGraph() {
                 RoomDecorEditScreen(vm)
             }
 
+            // 내 방(개인 방) 꾸미기. 화면은 그룹 방과 같고 불러오기·저장만 내 방 API.
+            composable(Routes.MY_ROOM_DECOR) {
+                val context = LocalContext.current
+                val catalog = remember { FrontRoomCatalogs.load(context) }
+                val vm: RoomDecorEditViewModel = viewModel(
+                    key = "my-room-decor",
+                    factory = RoomDecorEditViewModel.MyRoomFactory(LocalAppContainer.current, catalog),
+                )
+                RoomDecorEditScreen(vm)
+            }
+
             composable(Routes.NOTIFICATIONS) {
                 val vm: NotificationViewModel = viewModel(factory = NotificationViewModel.Factory(LocalAppContainer.current))
                 NotificationScreen(vm)
