@@ -504,3 +504,15 @@ PR을 올리기 전에 main에 PR #23(yjione, `feat/dynamic-home-village`: 움�
 - PR #23의 공개방 목록 사진(`RoomThumbnailImage`)은 4-4에서 저장할 때 올리는 방 사진(`thumbnailUrl`)을 쓴다.
 - 확인: 단위 테스트 769개 통과(743 + main 26), 빌드·UI 테스트 컴파일 통과.
 - UI 테스트(방·홈 관련 11개 클래스, 78개) 모두 통과: `RoomDecorCardTest`·`RoomDecorEditTest`·`RoomDecorSaveFlowTest`·`RoomFlowTest`·`VillageHomeUiTest`·`MemberStoryRingTest`·`MapRoomLabelTest`·`HomeHeaderUiTest`·`RoomManageFlowTest`·`RoomViewCountUiTest`·`RoomDetailRequestCountTest`. 앞서 main에서도 실패하던 `MemberStoryRingTest` 3개는 PR #23에서 고쳐져 통과.
+
+### PR #21에서 생긴 UI 테스트 2개 고침 (2026-11-30, 사용자 요청)
+
+5단계 전체 UI 테스트에서 main에서도 실패하던 것 중 PR #21(`fix/qa-ui-polish`) 작업 2개를 고쳤다. 둘 다 앱 동작은 맞았고, 화면 요소의 테스트 표시가 어긋나 있었다.
+
+| 테스트 | 원인 | 고침 |
+| --- | --- | --- |
+| `ShopTryOnTest.avatarTabShowsMyAvatarPreview` | 상점 시트(`ShopSheetLayout`)가 아바타 미리보기에 태그 `shopAvatarSmall`/`Large`가 붙은 modifier를 넘기고, 미리보기도 같은 요소에 `myAvatarPreview`를 단다. 한 요소에 태그가 두 번이면 바깥 것만 남는다 | 크기·위치·시트 태그를 바깥 `Box`로 옮기고 미리보기는 그 안을 채운다(`AvatarShopContent.kt`) |
+| `DqToastTest.showsSuccessThenErrorAndDisappears` | 알림(`dqToast`)이 아이콘과 글자를 묶지 않아 알림 자체에 글자가 없었다 | `semantics(mergeDescendants = true)`로 묶고, 아이콘은 읽지 않게 `clearAndSetSemantics`(`DqToast.kt`). 화면 읽기 프로그램도 알림을 한 번에 읽는다 |
+
+- 확인: `ShopTryOnTest`·`DqToastTest`·`ShopFlowTest`·`ProofFlowTest`·`RoomFlowTest` 39개 모두 통과. 빌드·단위 테스트 통과.
+- 이제 전체 UI 테스트에서 남은 것은 가끔 실패하는 `FaceStudioTestScreenTest` 하나다.

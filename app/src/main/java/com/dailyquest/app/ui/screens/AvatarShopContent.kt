@@ -152,7 +152,9 @@ private fun ShopSheetLayout(
             var scenePx by remember { mutableFloatStateOf(0f) }
             (collapsedPx - gapPx * 2).let { if (it > scenePx) scenePx = it }
             val sceneHeight = with(density) { scenePx.toDp() }
-            avatar(
+            // 크기·위치·태그는 바깥 상자에 둔다. 아바타 미리보기도 자기 태그(myAvatarPreview)를 달기 때문에
+            // 같은 요소에 태그를 두 번 달면 바깥 것만 남아 미리보기 태그를 찾을 수 없다.
+            Box(
                 Modifier.padding(horizontal = 16.dp).padding(top = SHEET_GAP).fillMaxWidth()
                     .layout { measurable, constraints ->
                         // 시트 위치를 읽어 높이만 다시 잰다(다시 그리기만, 화면 구성은 다시 하지 않음).
@@ -161,9 +163,13 @@ private fun ShopSheetLayout(
                         layout(placeable.width, h) { placeable.place(0, 0) }
                     }
                     .testTag(if (collapsed) "shopAvatarLarge" else "shopAvatarSmall"),
-                sceneHeight,
-                { ((top - gapPx * 2) / scenePx).coerceIn(0.05f, 1f) },
-            )
+            ) {
+                avatar(
+                    Modifier.fillMaxSize(),
+                    sceneHeight,
+                    { ((top - gapPx * 2) / scenePx).coerceIn(0.05f, 1f) },
+                )
+            }
         }
 
         val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
