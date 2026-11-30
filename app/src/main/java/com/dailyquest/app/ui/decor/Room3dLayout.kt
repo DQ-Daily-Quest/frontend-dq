@@ -18,6 +18,12 @@ data class RoomScreen(val width: Int, val height: Int, val zoom: Double = 1.0, v
     val aspect: Double get() = width.toDouble() / height
 }
 
+/**
+ * 끌기 시작할 때 잡은 가구(4-2). 잡은 점의 높이([planeY])에서 손가락을 따라가고,
+ * 잡은 점과 가구 가운데의 차이([offsetX], [offsetZ], 3D)를 유지한다. 그래서 잡은 곳이 손가락 밑에 계속 있다.
+ */
+data class RoomGrab(val index: Int, val planeY: Double, val offsetX: Double, val offsetZ: Double)
+
 /** 카메라에서 화면 한 점을 지나 방으로 나가는 시선. [dx]·[dy]·[dz]는 방향(길이 1). */
 data class RoomRay(val ox: Double, val oy: Double, val oz: Double, val dx: Double, val dy: Double, val dz: Double) {
     fun at(t: Double): Triple<Double, Double, Double> = Triple(ox + dx * t, oy + dy * t, oz + dz * t)
@@ -135,16 +141,40 @@ object Room3dLayout {
      * 화면 한 점(px)을 눌렀을 때 고른 가구(목록 순번). 시선이 가장 먼저 닿는 가구 상자를 고른다.
      * 러그 위 의자처럼 겹치면 앞(위)에 있는 의자, 뒤 책장 윗부분을 누르면 책장. 빈 바닥이면 null.
      */
-    fun pick(px: Float, py: Float, screen: RoomScreen, furniture: List<FrontPlacement>): Int? {
+    fun pick(px: Float, py: Float, screen: RoomScreen, furniture: List<FrontPlacement>): Int? =
+        grab(px, py, screen, furniture)?.index
+
+    /** 화면 한 점(px)을 눌러 가구를 잡는다([pick]과 같은 가구). 빈 곳이면 null. */
+    fun grab(px: Float, py: Float, screen: RoomScreen, furniture: List<FrontPlacement>): RoomGrab? {
         val r = ray(px, py, screen)
-        var best: Int? = null
+        var best = -1
         var bestT = Double.MAX_VALUE
         furniture.forEachIndexed { i, p ->
             val (lo, hi) = box(p)
             val t = hitBox(r, lo, hi) ?: return@forEachIndexed
             if (t < bestT) { bestT = t; best = i }
         }
-        return best
+        if (best < 0) return null
+        val (hx, hy, hz) = r.at(bestT)
+        val p = furniture[best]
+        return RoomGrab(best, hy, hx - p.centerX, hz - (-p.centerY))
+    }
+
+    /**
+     * 잡은 가구를 화면 한 점(px)으로 끌었을 때의 시작 칸(gridX, gridY). 칸에 맞추고 방 안으로 넣는다(겹침은 그대로 둔다).
+     * 시선이 잡은 높이에 닿지 않으면(지평선 위) null.
+     */
+    fun dragTo(grab: RoomGrab, px: Float, py: Float, screen: RoomScreen, p: FrontPlacement): Pair<Int, Int>? {
+        val r = ray(px, py, screen)
+        if (r.dy > -1e-6) return null
+        val t = (grab.planeY - r.oy) / r.dy
+        if (t <= 0) return null
+        val (x, _, z) = r.at(t)
+        val centerX = x - grab.offsetX
+        val centerY = -(z - grab.offsetZ)
+        val gx = kotlin.math.round(centerX - p.width / 2.0).toInt().coerceIn(0, (COLUMNS - p.width).coerceAtLeast(0))
+        val gy = kotlin.math.round(centerY - p.depth / 2.0).toInt().coerceIn(0, (ROWS - p.depth).coerceAtLeast(0))
+        return gx to gy
     }
 
     /** 시선이 상자에 처음 닿는 거리. 안 닿으면 null (slab 방식). */

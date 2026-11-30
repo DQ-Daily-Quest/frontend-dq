@@ -2,6 +2,8 @@ package com.dailyquest.app.ui.decor
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -61,6 +63,7 @@ import kotlinx.coroutines.withContext
  * - 카메라는 고정이다. 방 가로가 화면 가로에 꽉 차고, 방이 세로 가운데에 온다([Room3dLayout]).
  * - [zoomable]이면 두 손가락으로 확대·이동, 두 번 탭하면 원래대로(크게 보기 창). 아니면 [onTap]만 받는다(방 화면 카드).
  * - [onSelect]가 있으면 가구를 눌러 고른다(4단계 꾸미기). 누른 곳에 보이는 가구, 빈 곳이면 null. 고른 가구([selectedIndex])는 바닥 칸을 초록으로 표시한다.
+ * - [onMove]가 있으면 가구를 한 손가락으로 잡고 끌어 옮긴다(4-2). 칸에 맞춰, 방 안에서만. 빈 곳을 끌면 크게 보기 화면 이동, 두 손가락은 확대.
  * - 엔진·모델 보관함은 아바타와 같은 것을 쓴다([AvatarEngine]). 방을 다시 열면 만들어 둔 모델을 바로 쓴다.
  * - 배경은 투명하다. 바깥 [modifier]의 배경색이 보인다.
  * - UI 테스트용: 태그 `roomView`, 설명 "방, 가구 N개"(옛 2D [RoomView]와 같음).
@@ -82,6 +85,8 @@ fun Room3dView(
     selectedIndex: Int? = null,
     /** 가구를 눌렀을 때(빈 곳이면 null). 있으면 [onTap] 대신 쓴다. */
     onSelect: ((Int?) -> Unit)? = null,
+    /** 가구를 끌어 시작 칸이 바뀔 때마다(순번, gridX, gridY). 잡을 때 [onSelect]로 그 가구를 고른다. */
+    onMove: ((Int, Int, Int) -> Unit)? = null,
 ) {
     // 3D 엔진을 처음 만들 때 화면이 잠깐 멈추므로, 진행 표시를 먼저 그린 뒤 3D 화면을 만든다(AvatarView와 같음).
     var started by remember { mutableStateOf(false) }
@@ -98,7 +103,7 @@ fun Room3dView(
         }
         return
     }
-    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture, selectedIndex, onSelect)
+    Room3dScene(roomCode, furniture, described, zoomable, onTap, fetcher, showPicture, selectedIndex, onSelect, onMove)
 }
 
 @Composable
@@ -112,6 +117,7 @@ private fun Room3dScene(
     showPicture: Boolean,
     selectedIndex: Int?,
     onSelect: ((Int?) -> Unit)?,
+    onMove: ((Int, Int, Int) -> Unit)?,
 ) {
     val context = LocalContext.current
     val shared = remember { AvatarEngine.get(context) }
@@ -153,7 +159,9 @@ private fun Room3dScene(
 
     val spots = remember(roomCode, furniture) { Room3dLayout.spots(roomCode, furniture) }
     var retry by remember { mutableIntStateOf(0) }
-    LaunchedEffect(loader, spots, retry) { loader.sync(spots.associate { it.key to it.url }) }
+    // 끄는 동안은 자리만 바뀌고 모델 목록은 같다. 목록이 같으면 다시 맞추지 않는다(Map 비교).
+    val targets = remember(spots) { spots.associate { it.key to it.url } }
+    LaunchedEffect(loader, targets, retry) { loader.sync(targets) }
 
     // 장면을 지금 보일 모델에 맞추고, 모델마다 자리를 정한다. 같은 이름이면 같은 모델이라 자리만 바뀐다.
     val shown = loader.shown
@@ -216,6 +224,7 @@ private fun Room3dScene(
         // 3D 화면 위 투명한 층이 손가락을 받는다. 제스처 안에서는 늘 최신 가구 목록·고르기 함수를 쓴다.
         val placements by rememberUpdatedState(furniture.map { it.placement })
         val select by rememberUpdatedState(onSelect)
+        val move by rememberUpdatedState(onMove)
         val pickAt: (Offset) -> Unit = { o ->
             if (widthPx > 0 && heightPx > 0) {
                 select?.invoke(Room3dLayout.pick(o.x, o.y, RoomScreen(widthPx, heightPx, zoom, panX, panY), placements))
@@ -242,7 +251,37 @@ private fun Room3dScene(
             onTap != null -> Modifier.clickable(onClick = onTap)
             else -> Modifier
         }
-        Box(Modifier.matchParentSize().then(touch))
+        // 가구 끌기. 아래에 붙여 확대·탭보다 먼저 손가락을 받는다. 끄는 동안 손가락을 써 버려서 화면 이동·탭은 취소된다.
+        val dragFurniture = if (onMove == null) Modifier else Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                if (widthPx == 0 || heightPx == 0) return@awaitEachGesture
+                val grab = Room3dLayout.grab(down.position.x, down.position.y, RoomScreen(widthPx, heightPx, zoom, panX, panY), placements)
+                    ?: return@awaitEachGesture
+                var dragging = false
+                var last = placements.getOrNull(grab.index)?.let { it.gridX to it.gridY }
+                while (true) {
+                    val event = awaitPointerEvent()
+                    // 두 손가락이면 확대에 맡긴다.
+                    if (event.changes.count { it.pressed } > 1) break
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    if (!dragging && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                        dragging = true
+                        select?.invoke(grab.index)
+                    }
+                    if (!dragging) continue
+                    change.consume()
+                    val p = placements.getOrNull(grab.index) ?: break
+                    val cell = Room3dLayout.dragTo(grab, change.position.x, change.position.y, RoomScreen(widthPx, heightPx, zoom, panX, panY), p)
+                    if (cell != null && cell != last) {
+                        last = cell
+                        move?.invoke(grab.index, cell.first, cell.second)
+                    }
+                }
+            }
+        }
+        Box(Modifier.matchParentSize().then(touch).then(dragFurniture))
 
         val roomShown = spots.firstOrNull()?.key?.let { it in shown } == true
         when (loader.status) {

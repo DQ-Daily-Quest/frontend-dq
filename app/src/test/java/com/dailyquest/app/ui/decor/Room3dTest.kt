@@ -155,6 +155,46 @@ class Room3dTest {
         assertEquals(0, tap(room, 5.5, 1.7, -3.0 + 0.01))
     }
 
+    // ---- 끌기 (4-2)
+
+    /** 3D 점 [from]에서 잡아 3D 점 [to]로 끈 화면 위치로 옮겼을 때 시작 칸. */
+    private fun drag(furniture: List<FrontPlacement>, from: Triple<Double, Double, Double>, to: Triple<Double, Double, Double>, screen: RoomScreen = picture): Pair<Int, Int>? {
+        val (ax, ay) = Room3dLayout.project(from.first, from.second, from.third, screen)!!
+        val g = Room3dLayout.grab(ax, ay, screen, furniture) ?: return null
+        val (bx, by) = Room3dLayout.project(to.first, to.second, to.third, screen)!!
+        return Room3dLayout.dragTo(g, bx, by, screen, furniture[g.index])
+    }
+
+    @Test fun `잡은 높이 그대로 끌면 그만큼 칸이 옮겨진다`() {
+        val room = listOf(place("desk_oak", 0, 0), place("chair_sage", 4, 3))
+        // 의자 앉는 면(높이 0.5)을 잡고 오른쪽(gridX −2 = 3D x −2)·앞(gridY +3 = 3D z −3)으로
+        assertEquals(2 to 6, drag(room, Triple(4.5, 0.5, -3.5), Triple(2.5, 0.5, -6.5)))
+        // 칸 가운데에서 0.4칸 덜 가도 가장 가까운 칸
+        assertEquals(2 to 6, drag(room, Triple(4.5, 0.5, -3.5), Triple(2.9, 0.5, -6.1)))
+        // 확대·이동한 화면에서도 같다
+        val zoomed = RoomScreen(1080, 760, zoom = 2.0, panX = 0.2, panY = 0.3)
+        assertEquals(3 to 4, drag(room, Triple(4.5, 0.5, -3.5), Triple(3.5, 0.5, -4.5), zoomed))
+    }
+
+    @Test fun `잡은 곳이 가구 가운데가 아니어도 잡은 점이 손가락을 따라간다`() {
+        // 책상(2×1) 왼쪽 끝 윗면을 잡고 4칸 왼쪽(3D x +4)으로
+        val room = listOf(place("desk_oak", 2, 0))
+        assertEquals(6 to 0, drag(room, Triple(3.9, 0.89, -0.5), Triple(7.9, 0.89, -0.5)))
+        // 키 큰 책장 꼭대기를 잡고 한 줄 앞으로
+        val shelf = listOf(place("bookshelf_oak", 5, 2))
+        assertEquals(5 to 3, drag(shelf, Triple(5.5, 1.7, -3.0), Triple(5.5, 1.7, -4.0)))
+    }
+
+    @Test fun `방 밖으로 끌면 벽 앞에서 멈춘다`() {
+        val room = listOf(place("bed_lilac", 4, 3))
+        assertEquals(8 to 6, drag(room, Triple(5.0, 0.6, -4.0), Triple(14.0, 0.6, -12.0)))
+        assertEquals(0 to 0, drag(room, Triple(5.0, 0.6, -4.0), Triple(-3.0, 0.6, 3.0)))
+    }
+
+    @Test fun `빈 곳을 잡으면 끌 가구가 없다`() {
+        assertEquals(null, drag(listOf(place("desk_oak", 0, 0)), Triple(6.5, 0.0, -5.5), Triple(3.5, 0.0, -5.5)))
+    }
+
     @Test fun `가구 높이는 모두 있고 러그는 얇다`() {
         assertTrue(catalog.furniture.all { it.height > 0.4f || it.code == "rug_sage" })
         assertTrue(catalog.furniture("rug_sage")!!.height < 0.1f)
