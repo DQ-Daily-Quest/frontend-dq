@@ -72,6 +72,7 @@ import com.dailyquest.app.ui.theme.DQColors
 
 /**
  * 방 꾸미기 편집 화면 (STEP 10-6, 3D 방 4단계에서 3D로). 방 화면의 "방 꾸미기" 버튼으로 연다.
+ * 내 방(개인 방)도 같은 화면이다([DecorEditUiState.myRoom], 마이페이지에서 연다). 제목과 안내 문구만 다르다.
  *
  * - 위: 3D 방(10×8, [Room3dView]). 가구를 누르면 고르고, 잡고 끌면 칸에 맞춰 옮겨진다. 두 손가락으로 확대, 확대한 뒤 빈 곳을 끌면 화면 이동.
  * - 가운데: 선택한 가구의 돌리기·빼기, 겹침·방 밖 개수.
@@ -148,7 +149,7 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
     DqScreen {
         Column(Modifier.fillMaxSize().navigationBarsPadding().testTag("decorEdit")) {
             NavHeader(
-                "방 꾸미기",
+                if (ui.myRoom) "내 방 꾸미기" else "방 꾸미기",
                 onBack = leave,
                 right = {
                     Btn(
@@ -247,7 +248,8 @@ private fun EditBody(
         val furniture = ui.choices?.furniture.orEmpty()
         if (furniture.isEmpty()) {
             Txt(
-                "방 멤버가 가진 가구가 없어요. 상점의 \"가구\"에서 가구를 사 보세요.",
+                if (ui.myRoom) "가진 가구가 없어요. 상점의 \"가구\"에서 가구를 사 보세요."
+                else "방 멤버가 가진 가구가 없어요. 상점의 \"가구\"에서 가구를 사 보세요.",
                 size = 12.5f, color = DQColors.Muted,
                 modifier = Modifier.padding(horizontal = 16.dp).testTag("decorTrayEmpty"),
             )

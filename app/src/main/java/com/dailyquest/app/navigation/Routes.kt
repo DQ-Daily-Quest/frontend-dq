@@ -69,6 +69,13 @@ object Routes {
     const val ROOM_DECOR = "room/{roomId}/decor"
 
     fun roomDecor(roomId: Long): String = "room/$roomId/decor"
+
+    /** 내 방(개인 방) 꾸미기. 마이페이지에서 연다. */
+    const val MY_ROOM_DECOR = "my/room/decor"
+
+    /** 다른 사람 방 보기(개인 방 P-3). [name]은 제목에 쓰는 닉네임. */
+    const val USER_ROOM = "user/{userId}/room?name={name}"
+    fun userRoom(userId: Long, name: String): String = "user/$userId/room?name=${android.net.Uri.encode(name)}"
     const val SHOP = "shop"
     const val COIN_HISTORY = "coin_history"
     const val INVENTORY = "inventory"

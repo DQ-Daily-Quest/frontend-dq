@@ -122,8 +122,8 @@ fun RoomMemberStrip(
 }
 
 /**
- * 멤버 얼굴. 스토리 링이 있으면 테두리를 두르고 누를 수 있다(안 본 인증: 분홍, 다 봄: 연한 회색).
- * 테두리가 없어도 같은 자리를 차지해 얼굴 줄이 들쭉날쭉하지 않다.
+ * 멤버 얼굴. 스토리 링이 있으면 테두리를 두른다(안 본 인증: 분홍, 다 봄: 연한 회색).
+ * 테두리가 없어도 같은 자리를 차지해 얼굴 줄이 들쭉날쭉하지 않다. 누르면 [onClick](방 화면: 인증 또는 그 사람 방, 개인 방 P-3).
  */
 @Composable
 private fun MemberFace(m: Member, size: Dp, onClick: (Member) -> Unit, modifier: Modifier = Modifier) {
@@ -135,7 +135,7 @@ private fun MemberFace(m: Member, size: Dp, onClick: (Member) -> Unit, modifier:
     Column(modifier.width(size + 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier.size(size + 8.dp).clip(CircleShape).border(2.5.dp, ringColor, CircleShape)
-                .then(if (m.ring != null) Modifier.clickable(role = Role.Button) { onClick(m) } else Modifier)
+                .clickable(role = Role.Button) { onClick(m) }
                 .testTag("memberFace-${m.id}")
                 .semantics { stateDescription = when (m.ring) { StoryRing.NEW -> "새 인증"; StoryRing.SEEN -> "인증 봄"; null -> "인증 없음" } },
             contentAlignment = Alignment.Center,
