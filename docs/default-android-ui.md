@@ -14,14 +14,14 @@
 - 앱 아이콘(기본 안드로이드 로봇)이 붙은 회색 알림으로 떴다. 상점 등 다른 화면은 앱 알림을 쓴다.
 - 다른 곳에는 기본 알림(`Toast.makeText`)과 스낵바가 없다(main, debug 모두).
 
-### 2. Material 기본 대화상자(`AlertDialog`): 2곳 → 그대로 둠
+### 2. Material 기본 대화상자(`AlertDialog`): 2곳 → 고침(F-2)
 
 | 화면 | 내용 |
 |---|---|
 | 회원 탈퇴 (`AccountManageScreens`) | "정말 탈퇴할까요? / 탈퇴하면 되돌릴 수 없어요." 탈퇴·취소 |
 | 미션 상세 ⋮ → 삭제 (`MissionDetailScreen`) | "이 미션을 삭제할까요?" 삭제·취소 |
 
-- 둥근 흰 창에 글자 버튼만 있는 Material 기본 모양이다. 앱 창(`DqPopup`)과 모양이 다르다.
+- 둥근 흰 창에 글자 버튼만 있는 Material 기본 모양이었다. 앱 확인 창(`DqConfirmDialog`)과 모양이 달랐다.
 
 ### 3. 쓰이지 않는 기본 대화상자: 2곳
 
@@ -52,3 +52,23 @@
 - 단위 테스트: `RoomDecorSaveTest`(성공은 초록, 겹침·실패는 빨강), `RoomDecorEditViewModelTest`(개수 제한은 빨강). 781개 모두 통과.
 - UI 테스트 `RoomDecorSaveFlowTest`: 저장하면 방 화면에 "방을 저장했어요." 초록 알림, 네트워크 실패면 빨간 알림이 뜨는지 확인을 더했다. 기본 알림은 UI 테스트로 확인할 수 없었는데, 앱 알림은 확인할 수 있다.
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과.
+
+## F-2. 탈퇴·미션 삭제 확인 창을 앱 확인 창으로 (2026-12-01)
+
+인증 삭제·방 나가기와 같은 앱 확인 창(`DqConfirmDialog`)으로 바꿨다. 위 가운데 빨간 동그라미 아이콘, 가운데 정렬 제목, 아래 취소(테두리)·확인(빨강 채움) 버튼.
+
+| 화면 | 제목 / 설명 | 아이콘 | 버튼 |
+|---|---|---|---|
+| 회원 탈퇴 (`AccountManageScreens`) | 정말 탈퇴할까요? / 탈퇴하면 되돌릴 수 없어요. | 나가기(`ic_logout`, 방 나가기와 같음) | 취소 · 탈퇴하기 |
+| 미션 삭제 (`MissionDetailScreen`) | 이 미션을 삭제할까요? / 삭제하면 되돌릴 수 없어요. 인증이 제출됐거나 승인된 미션은 삭제할 수 없어요. | 휴지통(`ic_delete`, 인증 삭제와 같음) | 취소 · 삭제하기 |
+
+- 확인 버튼 글자는 다른 앱 확인 창("삭제하기", "나가기")에 맞춰 "탈퇴" → "탈퇴하기", "삭제" → "삭제하기"로 했다.
+- 미션 삭제 중에는 확인 버튼을 막는다(예전과 같음).
+- `DqConfirmDialog`에 `cancelTag`(취소 버튼 테스트 표시, 기본 `dqConfirmCancel`)를 더했다. 탈퇴 창은 UI 테스트가 쓰던 `withdrawConfirm`·`withdrawCancel`을 그대로 쓴다. 미션 삭제 취소는 `missionDeleteCancel`.
+- 쓰지 않게 된 `AlertDialog`·`TextButton` import를 두 파일에서 지웠다.
+- 홈·방 화면의 쓰이지 않는 `notice` 대화상자(3번)와 다른 화면의 쓰지 않는 import는 그대로 뒀다.
+
+### 테스트
+
+- `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 781개 모두 통과.
+- **UI 테스트는 아직 돌리지 않았다.** 다음에 전체 UI 테스트를 돌려 F-1(`RoomDecorSaveFlowTest` 알림 확인)과 F-2(`ProfileFlowTest` 탈퇴, `MissionManageUiTest` 미션 삭제)를 확인해야 한다.
