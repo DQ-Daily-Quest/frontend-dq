@@ -27,9 +27,37 @@ class RoomThumbnailPolicyTest {
     }
 
     @Test
+    fun `backend default room thumbnail url is treated as normal thumbnail`() {
+        val selected = resolveRoomThumbnailUrl(
+            summaryThumbnailUrl = "https://cdn.example.com/rooms/default/empty-room.png",
+            detailThumbnailUrl = null,
+        )
+        assertEquals("https://cdn.example.com/rooms/default/empty-room.png", selected)
+    }
+
+    @Test
+    fun `invalid detail url falls back to valid summary thumbnail`() {
+        val selected = resolveRoomThumbnailUrl(
+            summaryThumbnailUrl = "https://cdn.example.com/list.jpg",
+            detailThumbnailUrl = "not-a-url",
+        )
+        assertEquals("https://cdn.example.com/list.jpg", selected)
+    }
+
+    @Test
     fun `blank urls are normalized to null`() {
         assertNull(resolveRoomThumbnailUrl(summaryThumbnailUrl = "  ", detailThumbnailUrl = null))
         assertNull(resolveRoomThumbnailUrl(summaryThumbnailUrl = null, detailThumbnailUrl = "\n\t"))
+    }
+
+    @Test
+    fun `non file relative garbage url is normalized to null`() {
+        assertNull(normalizedRoomThumbnailUrl("thumbnail-only"))
+    }
+
+    @Test
+    fun `both summary and detail null resolve to null`() {
+        assertNull(resolveRoomThumbnailUrl(summaryThumbnailUrl = null, detailThumbnailUrl = null))
     }
 
     @Test

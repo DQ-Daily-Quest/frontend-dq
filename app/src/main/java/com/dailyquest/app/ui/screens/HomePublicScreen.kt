@@ -100,7 +100,8 @@ private val PUBLIC_CARD_HEIGHT = 176.dp
 private val PUBLIC_CARD_IMAGE_HEIGHT = 98.dp
 private val PUBLIC_DECOR_HOUSE_SIZE = androidx.compose.ui.unit.DpSize(78.dp, 62.dp)
 
-// 공개방 대표 이미지는 thumbnailUrl 우선, 비어 있거나 실패하면 roomId 기반 집 에셋으로 대체한다.
+// 공개방 대표 이미지는 thumbnailUrl(실제/기본 빈 방 이미지 포함)을 그대로 쓰고,
+// URL 비정상·로딩 실패·예상치 못한 null일 때만 roomId 기반 집 에셋으로 대체한다.
 // 방장 얼굴은 내가 참여한 방만 보여준다(프로필 얼굴 7단계, rememberRoomOwnerFaces).
 private fun createPublicRooms(rooms: List<Room>): List<PublicRoom> =
     rooms.map { room ->
