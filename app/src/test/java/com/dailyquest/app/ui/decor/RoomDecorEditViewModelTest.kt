@@ -139,12 +139,12 @@ class RoomDecorEditViewModelTest {
         advanceUntilIdle()
         vm.add(desk)
         val key = vm.ui.value.selectedKey!!
-        vm.moveTo(key, Cell(8, 7)) // 2×1이 맨 앞줄 왼쪽 끝에 딱 맞음
-        vm.rotateSelected() // 90° → 1×2: 앞으로 넘치므로 한 줄 뒤로
+        vm.moveTo(key, Cell(7, 6)) // 3×2 책상이 맨 앞줄 왼쪽 끝에 딱 맞음
+        vm.rotateSelected() // 90° → 2×3: 가운데 (8.5, 7) → 시작 (8, 6)이지만 앞으로 넘치므로 한 줄 뒤로
         val p = vm.ui.value.selected!!.placement
         assertEquals(Rotation.R90, p.rotation)
-        assertEquals(9, p.gridX)
-        assertEquals(6, p.gridY)
+        assertEquals(8, p.gridX)
+        assertEquals(5, p.gridY)
         assertTrue(FrontLayout.fitsInRoom(catalog, p))
         repeat(3) { vm.rotateSelected() }
         assertEquals(Rotation.R0, vm.ui.value.selected!!.placement.rotation)
