@@ -33,3 +33,4 @@
 - `HomeMapFacesTest`, `MemberStoryRingTest` 8개 모두 통과.
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 788개 모두 통과.
 - 에뮬레이터 화면 확인: 인증이 있는 "서버 내 방 2"만 첫 얼굴에 분홍 테두리, 나머지 방은 테두리 없음.
+- 전체 UI 테스트: 231개 모두 통과.
