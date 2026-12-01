@@ -2,10 +2,10 @@ package com.dailyquest.app.ui.decor
 
 import androidx.compose.ui.semantics.Role
 import com.dailyquest.app.R
+import com.dailyquest.app.ui.components.LocalDqToast
 import com.dailyquest.app.ui.components.DqDialogButton
 import com.dailyquest.app.ui.components.DqIconBadge
 import com.dailyquest.app.ui.components.DqPopup
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -101,8 +101,10 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
     val nav = LocalNav.current
     var askLeave by remember { mutableStateOf(false) }
 
+    // 앱 알림(상점 등과 같은 모양). 앱 전체에 하나라서 저장 뒤 방 화면으로 돌아가도 계속 보인다.
+    val toast = LocalDqToast.current
     LaunchedEffect(ui.message) {
-        ui.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); vm.consumeMessage() }
+        ui.message?.let { toast.show(it, isError = ui.messageIsError); vm.consumeMessage() }
     }
     LaunchedEffect(ui.saved) {
         if (ui.saved) {

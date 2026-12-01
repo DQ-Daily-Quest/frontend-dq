@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,11 +26,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dailyquest.app.R
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.Routes
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Btn
 import com.dailyquest.app.ui.components.BtnStyle
+import com.dailyquest.app.ui.components.DqConfirmDialog
 import com.dailyquest.app.ui.components.DqScreen
 import com.dailyquest.app.ui.components.DqTextField
 import com.dailyquest.app.ui.components.Medium
@@ -166,12 +166,13 @@ fun WithdrawScreen() {
         }
     }
     if (ui.showConfirm) {
-        AlertDialog(
-            onDismissRequest = vm::dismissConfirm,
-            title = { Txt("정말 탈퇴할까요?", size = 17f, weight = Bold) },
-            text = { Txt("탈퇴하면 되돌릴 수 없어요.", size = 14f) },
-            confirmButton = { TextButton(onClick = vm::confirm, modifier = Modifier.testTag("withdrawConfirm")) { Txt("탈퇴", color = DQColors.Orange, weight = Bold) } },
-            dismissButton = { TextButton(onClick = vm::dismissConfirm, modifier = Modifier.testTag("withdrawCancel")) { Txt("취소") } },
+        // 앱 확인 창(QA 디자인): 방 나가기처럼 빨간 나가기 아이콘.
+        DqConfirmDialog(
+            title = "정말 탈퇴할까요?",
+            body = "탈퇴하면 되돌릴 수 없어요.",
+            confirmLabel = "탈퇴하기", danger = true, icon = R.drawable.ic_logout,
+            confirmTag = "withdrawConfirm", cancelTag = "withdrawCancel",
+            onConfirm = vm::confirm, onDismiss = vm::dismissConfirm,
         )
     }
 }

@@ -43,6 +43,7 @@ import com.dailyquest.app.ui.theme.DQColors
  * @param icon 위 아이콘. null이면 [danger]에 따라 ✕ 또는 ✓
  * @param dismissLabel null이면 확인 버튼 하나만
  * @param confirmTag 확인 버튼 테스트 표시
+ * @param cancelTag 취소 버튼 테스트 표시
  */
 @Composable
 fun DqConfirmDialog(
@@ -54,6 +55,7 @@ fun DqConfirmDialog(
     danger: Boolean = false,
     @DrawableRes icon: Int? = null,
     confirmTag: String = "dqConfirm",
+    cancelTag: String = "dqConfirmCancel",
     dismissLabel: String? = "취소",
     onDismissButton: () -> Unit = onDismiss,
     confirmEnabled: Boolean = true,
@@ -73,7 +75,7 @@ fun DqConfirmDialog(
             )
             Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, content = footer)
             Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (dismissLabel != null) DqDialogButton(dismissLabel, Modifier.weight(1f).testTag("dqConfirmCancel"), filled = false, onClick = onDismissButton)
+                if (dismissLabel != null) DqDialogButton(dismissLabel, Modifier.weight(1f).testTag(cancelTag), filled = false, onClick = onDismissButton)
                 DqDialogButton(confirmLabel, Modifier.weight(1f).testTag(confirmTag), color = accent, enabled = confirmEnabled, onClick = onConfirm)
             }
         }

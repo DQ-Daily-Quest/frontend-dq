@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +37,7 @@ import com.dailyquest.app.navigation.backOrHome
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Btn
 import com.dailyquest.app.ui.components.DqCard
+import com.dailyquest.app.ui.components.DqConfirmDialog
 import com.dailyquest.app.ui.components.DqIcon
 import com.dailyquest.app.ui.components.DqScreen
 import com.dailyquest.app.ui.components.FieldLabel
@@ -109,14 +108,13 @@ fun MissionDetailScreen(roomId: Long, viewModel: MissionDetailViewModel) {
     }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("이 미션을 삭제할까요?") },
-            text = { Text("삭제하면 되돌릴 수 없어요. 인증이 제출됐거나 승인된 미션은 삭제할 수 없어요.") },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; viewModel.delete() }, enabled = !ui.deleting, modifier = Modifier.testTag("missionDeleteConfirm")) { Text("삭제") }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("취소") } },
+        // 앱 확인 창(QA 디자인): 인증 삭제와 같은 빨간 휴지통.
+        DqConfirmDialog(
+            title = "이 미션을 삭제할까요?",
+            body = "삭제하면 되돌릴 수 없어요. 인증이 제출됐거나 승인된 미션은 삭제할 수 없어요.",
+            confirmLabel = "삭제하기", danger = true, icon = R.drawable.ic_delete,
+            confirmTag = "missionDeleteConfirm", cancelTag = "missionDeleteCancel", confirmEnabled = !ui.deleting,
+            onConfirm = { confirmDelete = false; viewModel.delete() }, onDismiss = { confirmDelete = false },
         )
     }
 }

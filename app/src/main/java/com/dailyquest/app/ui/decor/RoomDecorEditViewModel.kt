@@ -48,6 +48,8 @@ data class DecorEditUiState(
     val dirty: Boolean = false,
     /** 한 번 보여 줄 안내. 보여 준 뒤 [RoomDecorEditViewModel.consumeMessage]로 지운다. */
     val message: String? = null,
+    /** [message]가 실패·경고 안내인지(빨간 알림). 저장 성공만 false. */
+    val messageIsError: Boolean = false,
     /** 저장 요청 중(사진 찍기·올리기 포함). 저장 버튼을 막는다. */
     val saving: Boolean = false,
     /** 저장 성공. 화면이 방 화면으로 돌아간 뒤 [RoomDecorEditViewModel.consumeSaved]로 지운다. */
@@ -199,6 +201,7 @@ class RoomDecorEditViewModel(
                 it.copy(
                     selectedKey = first.key,
                     message = "겹치거나 방 밖으로 나간 가구 ${s.problemKeys.size}개를 먼저 옮겨 주세요.",
+                    messageIsError = true,
                 )
             }
             return
@@ -218,17 +221,17 @@ class RoomDecorEditViewModel(
                     uploaded = null
                     _ui.update {
                         it.copy(
-                            saving = false, saved = true, message = "방을 저장했어요.",
+                            saving = false, saved = true, message = "방을 저장했어요.", messageIsError = false,
                             background = r.value.background, items = items, kept = r.value.kept, selectedKey = null,
                         ).withChecks()
                     }
                 }
-                is ApiResult.Failure -> _ui.update { it.copy(saving = false, message = DecorErrorMessages.forApi(r.error)) }
+                is ApiResult.Failure -> _ui.update { it.copy(saving = false, message = DecorErrorMessages.forApi(r.error), messageIsError = true) }
             }
         }
     }
 
-    private fun message(text: String) = _ui.update { it.copy(message = text) }
+    private fun message(text: String) = _ui.update { it.copy(message = text, messageIsError = true) }
 
     private fun update(change: (DecorEditUiState) -> DecorEditUiState) = _ui.update { change(it).withChecks() }
 

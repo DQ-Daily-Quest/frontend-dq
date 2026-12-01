@@ -178,6 +178,7 @@ class RoomDecorEditViewModelTest {
         vm.add(chair)
         vm.add(chair)
         assertEquals("내 방은 '방 멤버' 대신 내가 가진 개수", "${chair.item.name}은(는) 가진 1개까지만 놓을 수 있어요.", vm.ui.value.message)
+        assertTrue("빨간 알림", vm.ui.value.messageIsError)
         vm.save()
         advanceUntilIdle()
         assertEquals(0L, saved.single().roomId)
