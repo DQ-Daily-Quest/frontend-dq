@@ -486,6 +486,11 @@ class TestDQApplication : DQApplication() {
         override suspend fun getDecorations(roomId: Long) = TestDecorCalls.get(roomId)
         override suspend fun saveDecorations(roomId: Long, body: SaveDecorationsRequest) = TestDecorCalls.save(roomId, body)
         override suspend fun listAvailableDecor(roomId: Long) = TestDecorCalls.available(roomId)
+        // 개인 방: 가짜 서버에서는 방 번호 대신 [TestDecorCalls.MY_ROOM]·[TestDecorCalls.userRoom] 열쇠로 저장한다.
+        override suspend fun getMyDecorations() = TestDecorCalls.get(TestDecorCalls.MY_ROOM)
+        override suspend fun saveMyDecorations(body: SaveDecorationsRequest) = TestDecorCalls.save(TestDecorCalls.MY_ROOM, body)
+        override suspend fun listMyAvailableDecor() = TestDecorCalls.available(TestDecorCalls.MY_ROOM)
+        override suspend fun getUserDecorations(userId: Long) = TestDecorCalls.get(TestDecorCalls.userRoom(userId))
     }
 }
 
@@ -498,6 +503,10 @@ private val BLANK_DECOR_IMAGE: androidx.compose.ui.graphics.ImageBitmap =
 
 object TestDecorCalls {
     val defaultRoom = DecorItemDto(9001, "기본 방", "FLOOR", "https://example.invalid/room_16x16.png", null, "room_16x16")
+
+    /** 개인 방 열쇠(그룹 방 번호와 겹치지 않게 음수). 내 방 = [MY_ROOM], 다른 사람 방 = [userRoom]. */
+    const val MY_ROOM = -1L
+    fun userRoom(userId: Long): Long = -100_000L - userId
 
     @Volatile var availableItems: List<AvailableItemDto> = listOf(AvailableItemDto(defaultRoom, ownerCount = 1))
     private val saved: MutableMap<Long, DecorationsDto> = java.util.Collections.synchronizedMap(mutableMapOf())

@@ -201,7 +201,14 @@ private fun Body(d: ProofDetail, myUserId: Long?, error: String?) {
     Txt(d.missionContent, size = 18f, weight = Bold, modifier = Modifier.padding(top = 6.dp))
     // 올린 사람: 프로필 얼굴 + 이름 + 시각(QA 디자인).
     val face = rememberUserFaces(listOf(p.user.userId))[p.user.userId]
-    Row(Modifier.padding(top = 10.dp).testTag("proofAuthor"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // 누르면 그 사람 방(개인 방 P-3).
+    val nav = com.dailyquest.app.navigation.LocalNav.current
+    Row(
+        Modifier.padding(top = 10.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { nav.navigate(com.dailyquest.app.navigation.Routes.userRoom(p.user.userId, p.user.nickname)) }
+            .testTag("proofAuthor"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         ProfileFace(face, 40.dp, contentDescription = "${p.user.nickname} 아바타")
         Column {
             Txt(if (d.isMine(myUserId)) "${p.user.nickname} (나)" else p.user.nickname, size = 14.5f, weight = Bold, maxLines = 1)

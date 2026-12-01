@@ -243,6 +243,61 @@ class DecorRepositoryTest {
         }
     }
 
+    // ---- 개인 방 (docs/personal-room.md, 백엔드에 제안한 모양) ----
+
+    @Test fun myRoomLoadsWithoutRoomIdAndSavesToMyAddress() = runBlocking {
+        // 개인 방 응답에는 roomId가 없다
+        responses["GET /api/v1/users/me/decorations"] = json(
+            """{"background":null,"placements":[${placement(1, item(142, "desk_oak"), 0.2, 0.25)}],"updatedAt":null,"updatedBy":null,"thumbnailUrl":null}""",
+        )
+        val mine = repo.loadMine(catalog).ok()
+        assertNull("한 번도 저장 안 한 내 방", mine.background)
+        assertEquals("room_10x8", mine.roomCode)
+        assertEquals(2 to 2, mine.furniture.single().placement.let { it.gridX to it.gridY })
+
+        responses["PUT /api/v1/users/me/decorations"] = json("""{"background":$room,"placements":[]}""")
+        val defaultRoom = DecorItem(138, "기본 방", "FLOOR", "room_16x16", null)
+        repo.saveMine(mine, catalog, defaultRoom, thumbnailUrl = "https://s3/rooms/me_thumb.jpg").ok()
+        assertEquals("PUT", requests.last().method)
+        assertEquals("/api/v1/users/me/decorations", requests.last().path)
+        val body = lastBody()
+        assertEquals(138L, body["backgroundItemId"]!!.jsonPrimitive.long)
+        assertEquals(0.2, body["placements"]!!.jsonArray.single().jsonObject["x"]!!.jsonPrimitive.double, 1e-12)
+        assertEquals("https://s3/rooms/me_thumb.jpg", body["thumbnailUrl"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun myRoomReadsTheRealServerShape() = runBlocking {
+        // 실서버 v0.19(8.4) 응답 그대로: roomId 없이 userId, 저장한 적 없으면 모두 null
+        responses["GET /api/v1/users/me/decorations"] = json(
+            """{"userId":45,"background":null,"placements":[],"thumbnailUrl":null,"updatedAt":null,"updatedBy":null}""",
+        )
+        val empty = repo.loadMine(catalog).ok()
+        assertNull(empty.background)
+        assertTrue(empty.furniture.isEmpty())
+        assertEquals("room_10x8", empty.roomCode)
+
+        // 개수 초과·안 가진 가구는 ITEM_NOT_OWNED(403), 메시지에 가구 이름
+        val msg = "테스트 러그을(를) 보유하고 있지 않습니다."
+        responses["PUT /api/v1/users/me/decorations"] = error(403, ApiErrorCode.ITEM_NOT_OWNED, msg)
+        assertEquals(msg, DecorErrorMessages.forApi(repo.saveMine(empty, catalog, null).err()))
+    }
+
+    @Test fun myAvailableAndOtherUsersRoom() = runBlocking {
+        responses["GET /api/v1/users/me/decorations/available"] = json(
+            """[{"item":$room,"ownerCount":1},{"item":${item(142, "desk_oak")},"ownerCount":2}]""",
+        )
+        val choices = repo.availableMine(catalog).ok()
+        assertEquals(138L, choices.defaultBackground?.itemId)
+        assertEquals("내가 가진 개수", 2, choices.furniture.single().ownerCount)
+
+        responses["GET /api/v1/users/45/decorations"] = json("""{"background":$room,"placements":[${placement(1, item(143, "chair_sage", "CHAIR"), 0.9, 0.875)}]}""")
+        val theirs = repo.loadUser(45, catalog).ok()
+        assertEquals(9 to 7, theirs.furniture.single().placement.let { it.gridX to it.gridY })
+
+        responses["GET /api/v1/users/99/decorations"] = error(404, ApiErrorCode.USER_NOT_FOUND, "no user")
+        assertEquals("사용자를 찾을 수 없어요. 탈퇴했을 수 있어요.", DecorErrorMessages.forApi(repo.loadUser(99, catalog).err()))
+    }
+
     // ---- 오류 ----
 
     @Test fun tooManyCopiesShowsServerMessageWithItemName() = runBlocking {
