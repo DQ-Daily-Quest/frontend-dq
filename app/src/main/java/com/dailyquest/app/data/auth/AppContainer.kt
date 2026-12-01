@@ -16,6 +16,7 @@ import com.dailyquest.app.data.mission.MissionRepository
 import com.dailyquest.app.data.notification.NotificationRepository
 import com.dailyquest.app.data.notification.UnreadCountTracker
 import com.dailyquest.app.data.profile.ProfileRepository
+import com.dailyquest.app.data.proof.RoomStoryRepository
 import com.dailyquest.app.data.proof.ProofRepository
 import com.dailyquest.app.data.proof.ProofSync
 import com.dailyquest.app.data.proof.UploadRepository
@@ -57,7 +58,7 @@ class AppContainer(
     val session = SessionManager(
         tokens,
         // 계정이 바뀌면 이전 계정의 방 멤버 목록(홈 지도 얼굴)을 비운다.
-        cleaners = listOf({ CustomizationData.reset() }, { roomMemberFaceRepository.clear() }, { userAvatarRepository.clear() }),
+        cleaners = listOf({ CustomizationData.reset() }, { roomMemberFaceRepository.clear() }, { roomStoryRepository.clear() }, { userAvatarRepository.clear() }),
     )
     val api: DqApi = (apiFactory ?: { t, onExpired -> NetworkModule.createApi(t, onExpired) })(tokens) {
         session.expire(LogoutReason.EXPIRED)
@@ -78,6 +79,8 @@ class AppContainer(
     val avatarFaceRepository = AvatarFaceRepository(api)
     /** 홈 지도에 보이는 방들의 멤버 목록(프로필 얼굴 6단계). */
     val roomMemberFaceRepository = RoomMemberFaceRepository(roomRepository)
+    /** 홈 지도 핀의 분홍 테두리: 방마다 안 본 인증을 올린 사람. */
+    val roomStoryRepository = RoomStoryRepository(proofRepository)
     /** 사람(userId) → 착용 아바타. 미션 보낸 사람처럼 아바타 정보가 없는 곳의 얼굴(프로필 얼굴 7단계). */
     val userAvatarRepository = UserAvatarRepository(api)
 

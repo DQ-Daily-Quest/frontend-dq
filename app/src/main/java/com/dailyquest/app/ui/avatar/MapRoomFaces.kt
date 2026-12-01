@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dailyquest.app.data.auth.SessionState
@@ -92,11 +94,15 @@ internal fun rememberMyProfile(): com.dailyquest.app.data.auth.UserProfile? {
     return (session as? SessionState.Authenticated)?.profile
 }
 
-/** 지도 핀 첫 얼굴의 분홍 테두리 (기존 핀 그림 `img_avatar_story_*`과 같은 색·두께). */
+/** 새 인증을 올린 사람의 분홍 테두리 (기존 핀 그림 `img_avatar_story_*`과 같은 색·두께). */
 private val PinRing = Color(0xFFED94AB)
 
+/** 분홍 테두리가 있는 얼굴의 상태 설명(방 화면 멤버 얼굴의 "새 인증"과 같은 말). */
+internal const val MAP_FACE_NEW = "새 인증"
+
 /**
- * 지도 핀의 얼굴 줄: 첫 사람은 분홍 테두리 44dp, 다음 사람들은 32dp로 조금씩 겹치고, 남은 인원은 "+N".
+ * 지도 핀의 얼굴 줄: 첫 사람은 44dp, 다음 사람들은 32dp로 조금씩 겹치고, 남은 인원은 "+N".
+ * 내가 아직 안 본 인증을 올린 사람([MapMember.hasNewProof])만 분홍 테두리. 그런 사람은 [pickMapFaces]가 맨 앞에 둔다.
  * [faces]가 null이면(멤버 목록을 아직 못 받음) 인원 수만큼 사람 아이콘을 그린다.
  * 얼굴 정보(3D 주소)는 [personFaces]로 받는다. 화면의 모든 핀 것을 한 번에 받아 넘기면 서버 요청이 한 번이다.
  */
@@ -115,12 +121,15 @@ fun MapRoomFaces(
             val member = faces?.shown?.getOrNull(i)
             val face = member?.let { personFaces[it.userId] }
             val description = member?.let { "${it.nickname} 아바타" }
+            val isNew = member?.hasNewProof == true
+            val state = Modifier.semantics { if (isNew) stateDescription = MAP_FACE_NEW }
             if (i == 0) {
-                Box(Modifier.size(44.dp).border(3.dp, PinRing, CircleShape).padding(3.dp)) {
-                    ProfileFace(face, 38.dp, contentDescription = description)
+                Box(Modifier.size(44.dp).then(if (isNew) Modifier.border(3.dp, PinRing, CircleShape) else Modifier).padding(3.dp)) {
+                    ProfileFace(face, 38.dp, state, contentDescription = description)
                 }
             } else {
-                ProfileFace(face, 32.dp, Modifier.offset(x = (-2 - 5 * (i - 1)).dp), contentDescription = description)
+                val ring = if (isNew) Modifier.border(2.dp, PinRing, CircleShape) else Modifier
+                ProfileFace(face, 32.dp, Modifier.offset(x = (-2 - 5 * (i - 1)).dp).then(ring).then(state), contentDescription = description)
             }
         }
         if (more > 0) {
