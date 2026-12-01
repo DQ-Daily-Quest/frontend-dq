@@ -2,6 +2,8 @@ package com.dailyquest.app
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -40,6 +42,8 @@ class RoomDecorSaveFlowTest {
 
     @After fun resetFakeServer() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestProofCalls.reset() }
 
+    private fun toast(text: String, state: String, substring: Boolean = false) =
+        hasTestTag("dqToast") and hasText(text, substring = substring) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state)
     private fun click(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
     private fun waitFor(matcher: androidx.compose.ui.test.SemanticsMatcher) =
         compose.waitUntil(5_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
@@ -73,8 +77,9 @@ class RoomDecorSaveFlowTest {
         addDesk()
         compose.onNodeWithTag("decorSave").performClick()
 
-        // 방 화면으로 돌아와 저장된 가구를 보여 준다
+        // 방 화면으로 돌아와 저장된 가구를 보여 준다. 저장 알림은 앱 알림(초록)으로 뜬다(안드로이드 기본 알림 아님).
         waitGone("decorEdit")
+        waitFor(toast("방을 저장했어요.", "성공"))
         compose.onNodeWithTag("roomDecorCard").performScrollTo()
         waitFor(hasTestTag("roomView") and hasAnyAncestor(hasTestTag("roomDecorCard")) and hasContentDescription("방, 가구 1개"))
         // 방 그림 안에는 안내 글자가 없다(QA 디자인 3단계).
@@ -105,6 +110,7 @@ class RoomDecorSaveFlowTest {
         TestDecorCalls.failure = IOException("offline")
         compose.onNodeWithTag("decorSave").performClick()
         waitFor(hasTestTag("decorSave") and hasText("저장"))
+        waitFor(toast("네트워크", "실패", substring = true))
         compose.onNodeWithTag("decorEdit").assertExists()
         compose.onNode(hasTestTag("decorEditStatus") and hasText("가구 1개")).assertExists()
         compose.onNodeWithTag("decorSave").assertIsEnabled()

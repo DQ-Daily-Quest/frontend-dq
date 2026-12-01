@@ -93,6 +93,7 @@ class RoomDecorSaveTest {
         assertFalse(s.saving)
         assertEquals(defaultRoom, s.background)
         assertEquals("방을 저장했어요.", s.message)
+        assertFalse("성공은 초록 알림", s.messageIsError)
         assertNull(s.selectedKey)
     }
 
@@ -109,6 +110,7 @@ class RoomDecorSaveTest {
         assertTrue("서버로 보내지 않는다", saves.isEmpty())
         assertEquals("첫 번째 문제 가구를 선택해 보여 준다", d.key, vm.ui.value.selectedKey)
         assertTrue(vm.ui.value.message!!.contains("2개를 먼저 옮겨"))
+        assertTrue("빨간 알림", vm.ui.value.messageIsError)
     }
 
     @Test fun failureKeepsEditsAndShowsServerMessage() = runTest(dispatcher) {
@@ -121,6 +123,7 @@ class RoomDecorSaveTest {
         advanceUntilIdle()
         val s = vm.ui.value
         assertEquals(msg, s.message)
+        assertTrue("실패는 빨간 알림", s.messageIsError)
         assertFalse(s.saved)
         assertFalse(s.saving)
         assertTrue("편집한 내용은 그대로", s.dirty)
