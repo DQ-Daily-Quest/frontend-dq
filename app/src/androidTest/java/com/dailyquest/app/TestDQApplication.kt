@@ -79,6 +79,8 @@ class TestDQApplication : DQApplication() {
         decorImages = DecorImageSource { Result.success(BLANK_DECOR_IMAGE) },
         // 상점 이미지 미리 받기도 인터넷을 쓰므로 끈다(상점 이미지 속도 3단계). 미리 받기 동작은 ShopImagePrefetchTest가 가짜로 확인한다.
         prefetchShopImages = false,
+        // 신고·차단은 보낸 요청을 기록하는 가짜(사용자 신고·차단 1단계). 앱은 백엔드 API 전이라 "준비 중"이다.
+        userSafety = TestSafetyCalls,
     )
 
     private object FakeApi : DqApi {

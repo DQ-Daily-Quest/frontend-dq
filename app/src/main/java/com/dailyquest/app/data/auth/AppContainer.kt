@@ -1,5 +1,7 @@
 package com.dailyquest.app.data.auth
 
+import com.dailyquest.app.data.safety.NotReadyUserSafety
+import com.dailyquest.app.data.safety.UserSafety
 import com.dailyquest.app.data.auth.social.SocialAuthClient
 import com.dailyquest.app.data.auth.social.SocialProvider
 import com.dailyquest.app.data.customization.CustomizationData
@@ -52,6 +54,11 @@ class AppContainer(
      * 로그인 뒤 홈에서 쉴 때 상점 상품 이미지를 기기에 미리 받을지 (상점 이미지 속도 3단계). UI 테스트는 인터넷 없이 돌도록 false로 둔다.
      */
     val prefetchShopImages: Boolean = true,
+    /**
+     * 다른 사용자 신고·차단 (사용자 신고·차단 1단계). 백엔드 API가 생기기 전에는 보내지 않고 "준비 중"을 알린다.
+     * API가 생기면 DqApi로 만든 구현으로 바꾼다. UI 테스트는 보낸 요청을 기록하는 가짜를 넣는다.
+     */
+    val userSafety: UserSafety = NotReadyUserSafety,
 ) {
     val tokens = SessionTokens(tokenStore)
     val session = SessionManager(
