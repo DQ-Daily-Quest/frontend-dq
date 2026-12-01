@@ -76,10 +76,21 @@ class FaceStudio(val store: FaceStore) {
 object FaceStudios {
     @Volatile private var instance: FaceStudio? = null
 
-    /** 저장 공간이 부족하면 시스템이 지울 수 있는 캐시 폴더. 지워지면 다시 찍는다. */
-    fun directory(context: Context): File = File(context.applicationContext.cacheDir, "avatar_faces")
+    /**
+     * 저장 공간이 부족하면 시스템이 지울 수 있는 캐시 폴더. 지워지면 다시 찍는다.
+     * 폴더 이름의 v2: 예전 폴더(`avatar_faces`)에는 얼굴 대신 3D 방이 찍힌 사진이 있을 수 있어([AvatarSnapshot.capture]) 새로 찍는다.
+     */
+    fun directory(context: Context): File = File(context.applicationContext.cacheDir, DIRECTORY)
 
     fun get(context: Context): FaceStudio = instance ?: synchronized(this) {
-        instance ?: FaceStudio(FaceStore(directory(context))).also { instance = it }
+        instance ?: run {
+            // 예전 폴더는 지운다(파일 수십 개, 몇 MB). 화면을 막지 않게 따로.
+            val old = OLD_DIRECTORIES.map { File(context.applicationContext.cacheDir, it) }.filter { it.exists() }
+            if (old.isNotEmpty()) Thread { old.forEach { it.deleteRecursively() } }.start()
+            FaceStudio(FaceStore(directory(context))).also { instance = it }
+        }
     }
+
+    internal const val DIRECTORY = "avatar_faces_v2"
+    internal val OLD_DIRECTORIES = listOf("avatar_faces")
 }

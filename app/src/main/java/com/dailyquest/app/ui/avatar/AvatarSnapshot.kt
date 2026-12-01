@@ -17,14 +17,39 @@ import kotlinx.coroutines.delay
 object AvatarSnapshot {
 
     /**
-     * [root] 아래에서 창 기준 [boundsInWindow]와 가장 많이 겹치는 TextureView의 지금 모습. 못 찾거나 아직 그려지지 않았으면 null.
+     * [root] 아래에서 창 기준 [boundsInWindow]와 **자리·크기가 가장 잘 맞는** TextureView의 지금 모습. 못 찾거나 아직 그려지지 않았으면 null.
      * 메인 스레드에서 부른다.
+     *
+     * 예전에는 "가장 많이 겹치는" 것을 골랐다. 그런데 3D 방(방 화면·마이페이지)이 숨긴 얼굴 화면을 통째로 덮으면
+     * 겹치는 넓이가 똑같아 방 화면이 골라질 수 있었고, 얼굴 대신 방이 찍혀 저장됐다. 그래서 겹친 넓이를 두 사각형을 합친 넓이로 나눈
+     * 값([matchScore])으로 고른다. 자리와 크기가 같으면 1이고, 큰 화면이 덮기만 하면 작다.
      */
     fun capture(root: View, boundsInWindow: Rect): Bitmap? {
-        val target = textureViews(root).maxByOrNull { overlap(it, boundsInWindow) }?.takeIf { overlap(it, boundsInWindow) > 0 }
+        val target = Box.of(boundsInWindow)
+        val best = textureViews(root).map { it to matchScore(boxOf(it), target) }.maxByOrNull { it.second }
+            ?.takeIf { it.second >= MIN_MATCH }?.first
             ?: return null
-        if (!target.isAvailable) return null
-        return target.bitmap
+        if (!best.isAvailable) return null
+        return best.bitmap
+    }
+
+    /** 창 기준 사각형(왼, 위, 오른, 아래). 단위 테스트에서 쓰려고 android.graphics.Rect 대신 둔다. */
+    internal data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        val area: Long get() = maxOf(0, right - left).toLong() * maxOf(0, bottom - top)
+        companion object { fun of(r: Rect) = Box(r.left, r.top, r.right, r.bottom) }
+    }
+
+    /** 이만큼은 맞아야 찍는다. 찾는 화면이 아직 붙지 않았을 때 엉뚱한 화면을 찍지 않게. */
+    internal const val MIN_MATCH = 0.5
+
+    /** 두 사각형이 얼마나 같은지(0~1): 겹친 넓이 ÷ 합친 넓이. */
+    internal fun matchScore(a: Box, b: Box): Double {
+        val w = minOf(a.right, b.right) - maxOf(a.left, b.left)
+        val h = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+        if (w <= 0 || h <= 0) return 0.0
+        val inter = w.toLong() * h
+        val union = a.area + b.area - inter
+        return if (union <= 0) 0.0 else inter.toDouble() / union
     }
 
     /**
@@ -88,11 +113,9 @@ object AvatarSnapshot {
         else -> emptyList()
     }
 
-    private fun overlap(v: View, bounds: Rect): Long {
+    private fun boxOf(v: View): Box {
         val loc = IntArray(2)
         v.getLocationInWindow(loc)
-        val r = Rect(loc[0], loc[1], loc[0] + v.width, loc[1] + v.height)
-        if (!r.intersect(bounds)) return 0
-        return r.width().toLong() * r.height()
+        return Box(loc[0], loc[1], loc[0] + v.width, loc[1] + v.height)
     }
 }
