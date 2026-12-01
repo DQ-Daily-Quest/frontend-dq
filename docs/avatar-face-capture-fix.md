@@ -33,3 +33,4 @@
   - 안 겹치면 0, 1px 어긋나도 0.98 이상
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 784개 모두 통과.
 - 얼굴 관련 UI 테스트 14개 모두 통과: `AvatarFaceTestScreenTest`, `FaceStudioTestScreenTest`, `HomeMapFacesTest`, `ProfileFaceMoreScreensTest`, `ProfileFaceScreensTest`, `ProfileFaceTest`.
+- 전체 UI 테스트: 230개 중 229개 통과. 실패 1개는 가끔 실패하던 `FaceStudioTestScreenTest`("Compose busy", 이 브랜치 전에도 같은 실패가 있었다)이고, 그 테스트만 두 번 더 돌리면 2번 모두 통과한다(2개씩).
