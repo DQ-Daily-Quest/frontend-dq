@@ -25,15 +25,15 @@ class Room3dTest {
     // ---- 위치·방향
 
     @Test fun `칸 가운데가 3D 바닥 위치가 된다`() {
-        val spots = Room3dLayout.spots("room_10x8", listOf(placed(1, "desk_oak", 0, 0), placed(2, "bed_lilac", 8, 6), placed(3, "desk_oak", 3, 5, Rotation.R90)))
+        val spots = Room3dLayout.spots("room_10x8", listOf(placed(1, "desk_oak", 0, 0), placed(2, "bed_lilac", 7, 5), placed(3, "desk_oak", 3, 5, Rotation.R90)))
         assertEquals("맨 앞은 방", "items/furniture/room_10x8/room_10x8.glb", spots[0].url.substringAfter(".com/"))
         assertEquals(0f to 0f, spots[0].x to spots[0].z)
-        // 책상 2×1 시작 (0,0) → 가운데 (1, 0.5) → 3D (1, -0.5)
-        assertEquals(1f to -0.5f, spots[1].x to spots[1].z)
-        // 침대 2×2 시작 (8,6) → 가운데 (9, 7) → 3D (9, -7): 앞·왼쪽 구석
-        assertEquals(9f to -7f, spots[2].x to spots[2].z)
-        // 90° 책상은 1×2 → 가운데 (3.5, 6)
-        assertEquals(3.5f to -6f, spots[3].x to spots[3].z)
+        // 책상 3×2 시작 (0,0) → 가운데 (1.5, 1) → 3D (1.5, -1)
+        assertEquals(1.5f to -1f, spots[1].x to spots[1].z)
+        // 침대 3×3 시작 (7,5) → 가운데 (8.5, 6.5) → 3D (8.5, -6.5): 앞·왼쪽 구석
+        assertEquals(8.5f to -6.5f, spots[2].x to spots[2].z)
+        // 90° 책상은 2×3 → 가운데 (4, 6.5)
+        assertEquals(4f to -6.5f, spots[3].x to spots[3].z)
         assertEquals(90, spots[3].rotationDeg)
         assertTrue("가구 GLB 주소는 code 규칙", spots[1].url.endsWith("items/furniture/desk_oak/desk_oak.glb"))
     }
@@ -177,9 +177,9 @@ class Room3dTest {
     }
 
     @Test fun `잡은 곳이 가구 가운데가 아니어도 잡은 점이 손가락을 따라간다`() {
-        // 책상(2×1) 왼쪽 끝 윗면을 잡고 4칸 왼쪽(3D x +4)으로
+        // 책상(3×2, 높이 1.34) 왼쪽 끝 윗면을 잡고 4칸 왼쪽(3D x +4)으로
         val room = listOf(place("desk_oak", 2, 0))
-        assertEquals(6 to 0, drag(room, Triple(3.9, 0.89, -0.5), Triple(7.9, 0.89, -0.5)))
+        assertEquals(6 to 0, drag(room, Triple(4.9, 1.34, -1.0), Triple(8.9, 1.34, -1.0)))
         // 키 큰 책장 꼭대기를 잡고 한 줄 앞으로
         val shelf = listOf(place("bookshelf_oak", 5, 2))
         assertEquals(5 to 3, drag(shelf, Triple(5.5, 1.7, -3.0), Triple(5.5, 1.7, -4.0)))
@@ -187,7 +187,7 @@ class Room3dTest {
 
     @Test fun `방 밖으로 끌면 벽 앞에서 멈춘다`() {
         val room = listOf(place("bed_lilac", 4, 3))
-        assertEquals(8 to 6, drag(room, Triple(5.0, 0.6, -4.0), Triple(14.0, 0.6, -12.0)))
+        assertEquals("3×3 침대는 (7, 5)까지", 7 to 5, drag(room, Triple(5.0, 0.6, -4.0), Triple(14.0, 0.6, -12.0)))
         assertEquals(0 to 0, drag(room, Triple(5.0, 0.6, -4.0), Triple(-3.0, 0.6, 3.0)))
     }
 

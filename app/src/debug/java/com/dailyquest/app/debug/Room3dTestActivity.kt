@@ -84,18 +84,19 @@ class Room3dTestActivity : ComponentActivity() {
 /** 예시 배치: (가구 code, 시작 칸 x, y, 방향). gridX = 0이 화면 오른쪽, gridY = 0이 뒷벽. */
 private val LAYOUTS: List<Pair<String, List<Triple<String, Pair<Int, Int>, Rotation>>>> = listOf(
     "모서리" to listOf(
-        Triple("desk_oak", 0 to 0, Rotation.R0),           // 뒤·오른쪽 구석 (2×1)
-        Triple("bookshelf_oak", 9 to 0, Rotation.R0),      // 뒤·왼쪽 구석
-        Triple("bed_lilac", 8 to 6, Rotation.R0),          // 앞·왼쪽 구석 (2×2)
+        Triple("desk_oak", 0 to 0, Rotation.R0),           // 뒤·오른쪽 구석 (3×2)
+        Triple("bookshelf_oak", 8 to 0, Rotation.R0),      // 뒤·왼쪽 구석 (2×1)
+        Triple("bed_lilac", 7 to 5, Rotation.R0),          // 앞·왼쪽 구석 (3×3)
         Triple("plant_green", 0 to 7, Rotation.R0),        // 앞·오른쪽 구석
-        Triple("rug_sage", 4 to 3, Rotation.R0),           // 가운데 러그 (2×2)
-        Triple("chair_sage", 4 to 3, Rotation.R0),         // 러그 위 의자
+        Triple("rug_sage", 3 to 3, Rotation.R0),           // 가운데 러그 (3×3)
+        Triple("chair_sage", 4 to 4, Rotation.R0),         // 러그 위 의자
     ),
     "방향" to listOf(
-        Triple("sofa_oat", 1 to 2, Rotation.R0),
-        Triple("sofa_oat", 4 to 2, Rotation.R90),
-        Triple("sofa_oat", 6 to 2, Rotation.R180),
-        Triple("sofa_oat", 8 to 2, Rotation.R270),
+        // 소파 3×2: 90°·270°면 2×3
+        Triple("sofa_oat", 0 to 1, Rotation.R0),
+        Triple("sofa_oat", 3 to 1, Rotation.R90),
+        Triple("sofa_oat", 5 to 1, Rotation.R180),
+        Triple("sofa_oat", 8 to 1, Rotation.R270),
         Triple("chair_sage", 1 to 5, Rotation.R0),
         Triple("chair_sage", 3 to 5, Rotation.R90),
         Triple("chair_sage", 5 to 5, Rotation.R180),

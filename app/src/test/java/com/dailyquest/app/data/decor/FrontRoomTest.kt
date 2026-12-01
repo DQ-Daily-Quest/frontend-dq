@@ -31,32 +31,32 @@ class FrontRoomTest {
         // 1×1은 그 자리에서
         assertEquals(at("chair_sage", 3, 4, Rotation.R90), FrontLayout.rotate(catalog, at("chair_sage", 3, 4)))
         // 2×1 (3,4) 가운데 (4, 4.5) → 1×2 가운데 (4, 5) 쪽: 시작 (4 − 0.5 → 4, 4.5 − 1 → 4)
-        assertEquals(at("desk_oak", 4, 4, Rotation.R90), FrontLayout.rotate(catalog, at("desk_oak", 3, 4)))
+        assertEquals(at("bookshelf_oak", 4, 4, Rotation.R90), FrontLayout.rotate(catalog, at("bookshelf_oak", 3, 4)))
         // 계속 돌려도 0°·180°는 같은 칸, 90°·270°는 같은 칸(가구가 걸어가지 않음)
-        var p = at("desk_oak", 3, 4)
+        var p = at("bookshelf_oak", 3, 4)
         val seen = (1..8).map { p = FrontLayout.rotate(catalog, p); p }
         assertEquals(listOf(90, 180, 270, 0, 90, 180, 270, 0), seen.map { it.rotation.degrees })
         assertEquals(setOf(4 to 4, 3 to 4), seen.map { it.gridX to it.gridY }.toSet())
-        assertEquals(at("desk_oak", 3, 4), seen.last())
+        assertEquals(at("bookshelf_oak", 3, 4), seen.last())
     }
 
     @Test fun `오른쪽으로 돌리면 반대 방향, 왼쪽·오른쪽을 섞어도 두 자리만 오간다`() {
         // 0° → 오른쪽(시계) = 270°, 왼쪽(반시계) = 90°. 같은 1×2라 같은 칸.
-        assertEquals(at("desk_oak", 4, 4, Rotation.R270), FrontLayout.rotate(catalog, at("desk_oak", 3, 4), clockwise = true))
-        assertEquals(at("desk_oak", 4, 4, Rotation.R90), FrontLayout.rotate(catalog, at("desk_oak", 3, 4), clockwise = false))
+        assertEquals(at("bookshelf_oak", 4, 4, Rotation.R270), FrontLayout.rotate(catalog, at("bookshelf_oak", 3, 4), clockwise = true))
+        assertEquals(at("bookshelf_oak", 4, 4, Rotation.R90), FrontLayout.rotate(catalog, at("bookshelf_oak", 3, 4), clockwise = false))
         // 왼쪽 → 오른쪽이면 제자리
-        val back = FrontLayout.rotate(catalog, FrontLayout.rotate(catalog, at("desk_oak", 3, 4)), clockwise = true)
-        assertEquals(at("desk_oak", 3, 4), back)
-        var p = at("desk_oak", 3, 4)
+        val back = FrontLayout.rotate(catalog, FrontLayout.rotate(catalog, at("bookshelf_oak", 3, 4)), clockwise = true)
+        assertEquals(at("bookshelf_oak", 3, 4), back)
+        var p = at("bookshelf_oak", 3, 4)
         val seen = listOf(true, true, false, true, false, false, false, true).map { cw -> p = FrontLayout.rotate(catalog, p, cw); p }
         assertEquals(setOf(4 to 4, 3 to 4), seen.map { it.gridX to it.gridY }.toSet())
     }
 
     @Test fun `벽에 붙은 가구를 돌리면 방 안으로 들어온다`() {
         // 맨 앞줄(gridY 7) 2×1 → 1×2는 7~8줄이 되므로 6~7줄로
-        assertEquals(at("desk_oak", 4, 6, Rotation.R90), FrontLayout.rotate(catalog, at("desk_oak", 3, 7)))
+        assertEquals(at("bookshelf_oak", 4, 6, Rotation.R90), FrontLayout.rotate(catalog, at("bookshelf_oak", 3, 7)))
         // 맨 왼쪽(gridX 9) 1×2(90°) → 2×1(180°)은 9~10칸이 되므로 8~9칸으로
-        assertEquals(at("desk_oak", 8, 3, Rotation.R180), FrontLayout.rotate(catalog, at("desk_oak", 9, 3, Rotation.R90)))
+        assertEquals(at("bookshelf_oak", 8, 3, Rotation.R180), FrontLayout.rotate(catalog, at("bookshelf_oak", 9, 3, Rotation.R90)))
     }
 
     // ---- 정보 파일
@@ -66,13 +66,18 @@ class FrontRoomTest {
         assertEquals(10, catalog.columns)
         assertEquals(8, catalog.rows)
         assertEquals(50, catalog.furniture.size)
-        // 차지 칸은 옛 16칸 방과 같다(2단계에서 비교, 옛 정보 파일은 5단계에서 지움): 1×1 29개, 2×1 19개, 2×2 2개
+        // 가구 크기 조정(v2) 뒤 차지 칸: 커진 GLB의 바닥 크기를 모두 덮는다(GLB 검사는 FurnitureGlbSizeTest)
         val sizes = catalog.furniture.groupingBy { it.gridWidth to it.gridDepth }.eachCount()
-        assertEquals(mapOf((1 to 1) to 29, (2 to 1) to 19, (2 to 2) to 2), sizes)
+        assertEquals(
+            mapOf((1 to 1) to 13, (1 to 2) to 1, (2 to 1) to 5, (2 to 2) to 10, (3 to 1) to 2, (3 to 2) to 17, (3 to 3) to 2),
+            sizes,
+        )
+        assertEquals("소파·책상·옷장 3×2", setOf(3 to 2), listOf("sofa_oat", "desk_oak", "wardrobe_cream").map { catalog.furniture(it)!!.size(Rotation.R0) }.toSet())
+        assertEquals("침대 3×3", 3 to 3, catalog.furniture("bed_lilac")!!.size(Rotation.R0))
         val rug = catalog.furniture("rug_sage")!!
         assertEquals(PlacementLayer.FLOOR_DECOR, rug.layer)
         assertFalse(rug.blocksPlacement)
-        assertEquals("90°면 가로·세로가 바뀐다", 1 to 2, catalog.furniture("desk_oak")!!.size(Rotation.R90))
+        assertEquals("90°면 가로·세로가 바뀐다", 1 to 2, catalog.furniture("bookshelf_oak")!!.size(Rotation.R90))
     }
 
     @Test fun `정보 파일 형식이 틀리면 거부한다`() {
@@ -103,7 +108,7 @@ class FrontRoomTest {
     }
 
     @Test fun `10x8 배치는 그대로 읽고 옮겼다고 표시하지 않는다`() {
-        val d = decor(placed(1, "desk_oak", 0.3, 0.25), placed(2, "chair_sage", 0.9, 0.875, rotation = 270)).toFrontRoomDecor(catalog)
+        val d = decor(placed(1, "bookshelf_oak", 0.3, 0.25), placed(2, "chair_sage", 0.9, 0.875, rotation = 270)).toFrontRoomDecor(catalog)
         assertEquals(listOf(3 to 2, 9 to 7), d.furniture.map { it.placement.gridX to it.placement.gridY })
         assertEquals(Rotation.R270, d.furniture[1].placement.rotation)
         assertTrue(d.furniture.none { it.moved })
@@ -112,9 +117,9 @@ class FrontRoomTest {
     }
 
     @Test fun `옛 16칸 배치는 가장 가까운 칸으로 옮긴다`() {
-        // 16칸: 책상(2×1) 시작 (14, 3), 의자 (4, 12)
-        val d = decor(placed(1, "desk_oak", 14 / 16.0, 3 / 16.0), placed(2, "chair_sage", 4 / 16.0, 12 / 16.0)).toFrontRoomDecor(catalog)
-        assertEquals("책상: x 8.75→9지만 2칸이라 8, y 1.5→2", 8 to 2, d.furniture[0].placement.let { it.gridX to it.gridY })
+        // 16칸: 책장(2×1) 시작 (14, 3), 의자 (4, 12)
+        val d = decor(placed(1, "bookshelf_oak", 14 / 16.0, 3 / 16.0), placed(2, "chair_sage", 4 / 16.0, 12 / 16.0)).toFrontRoomDecor(catalog)
+        assertEquals("책장: x 8.75→9지만 2칸이라 8, y 1.5→2", 8 to 2, d.furniture[0].placement.let { it.gridX to it.gridY })
         assertEquals("의자: x 2.5→3(반올림), y 6", 3 to 6, d.furniture[1].placement.let { it.gridX to it.gridY })
         assertTrue(d.furniture.all { it.moved })
     }
@@ -141,8 +146,8 @@ class FrontRoomTest {
         val d = decor(
             *full.toTypedArray(),
             placed(1, "new_sofa", 0.1, 0.1),
-            placed(2, "desk_oak", 0.2, 0.25, rotation = 45),
-            placed(3, "desk_oak", Double.NaN, 0.25),
+            placed(2, "bookshelf_oak", 0.2, 0.25, rotation = 45),
+            placed(3, "bookshelf_oak", Double.NaN, 0.25),
             placed(4, "lamp_x", 0.5, 0.5, z = 3),
             placed(5, "floor_lamp", 0.5, 0.5),
         ).toFrontRoomDecor(catalog)
@@ -156,7 +161,7 @@ class FrontRoomTest {
 
     @Test fun `저장한 값을 다시 읽으면 같은 자리이고 옮김 표시가 없다`() {
         val old = decor(
-            placed(1, "desk_oak", 14 / 16.0, 3 / 16.0, rotation = 90),
+            placed(1, "bookshelf_oak", 14 / 16.0, 3 / 16.0, rotation = 90),
             placed(2, "chair_sage", 6 / 16.0, 6 / 16.0),
             placed(3, "chair_sage", 7 / 16.0, 6 / 16.0),
             placed(4, "rug_sage", 0.0, 0.0),
@@ -202,10 +207,10 @@ class FrontRoomTest {
     // ---- 빈자리
 
     @Test fun `새 가구는 방 가운데에서 가까운 빈자리`() {
-        val desk = catalog.furniture("desk_oak")!!
-        val first = FrontLayout.findFreeSpot(catalog, emptyList(), desk)!!
+        val shelf = catalog.furniture("bookshelf_oak")!!
+        val first = FrontLayout.findFreeSpot(catalog, emptyList(), shelf)!!
         assertEquals(4 to 3, first.gridX to first.gridY)
-        val second = FrontLayout.findFreeSpot(catalog, listOf(first), desk)!!
+        val second = FrontLayout.findFreeSpot(catalog, listOf(first), shelf)!!
         assertTrue(first.cells.intersect(second.cells).isEmpty())
         assertTrue(FrontLayout.fitsInRoom(catalog, second))
     }
@@ -215,7 +220,7 @@ class FrontRoomTest {
         val full = buildList { for (y in 0 until 8) for (x in 0 until 10) add(FrontPlacement(chair, x, y, Rotation.R0)) }
         assertNull(FrontLayout.findFreeSpot(catalog, full, chair))
         val bed = FrontLayout.findFreeSpot(catalog, full.drop(1), catalog.furniture("bed_lilac")!!)
-        assertNull("1칸 비어도 2×2는 못 놓음", bed)
+        assertNull("1칸 비어도 3×3 침대는 못 놓음", bed)
         val rug = FrontLayout.findFreeSpot(catalog, full, catalog.furniture("rug_sage")!!)
         assertTrue("러그는 겹쳐도 됨", rug != null && FrontLayout.fitsInRoom(catalog, rug))
         // 빈 1칸이 있으면 의자는 들어간다
@@ -224,12 +229,12 @@ class FrontRoomTest {
 
     @Test fun `방 밖과 겹침을 찾는다`() {
         val chair = catalog.furniture("chair_sage")!!
-        val desk = catalog.furniture("desk_oak")!!
+        val shelf = catalog.furniture("bookshelf_oak")!!
         val list = listOf(
-            FrontPlacement(desk, 9, 0, Rotation.R0),
+            FrontPlacement(shelf, 9, 0, Rotation.R0),
             FrontPlacement(chair, 0, 0, Rotation.R0),
             FrontPlacement(chair, 0, 0, Rotation.R0),
-            FrontPlacement(desk, 0, 6, Rotation.R90),
+            FrontPlacement(shelf, 0, 6, Rotation.R90),
         )
         assertEquals(setOf(0, 1, 2), FrontLayout.problems(catalog, list))
     }

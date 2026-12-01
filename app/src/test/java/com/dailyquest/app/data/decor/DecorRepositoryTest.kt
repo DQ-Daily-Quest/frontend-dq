@@ -225,10 +225,10 @@ class DecorRepositoryTest {
     }
 
     @Test fun saveReturnsWhatServerStored() = runBlocking {
-        responses["PUT /api/v1/rooms/10/decorations"] = decorations(room, placement(1, item(142, "desk_oak"), 0.8, 0.875))
-        val saved = repo.saveFront(FrontRoomDecor(10, null, listOf(placed(142, "desk_oak", 8, 7))), catalog, null).ok()
+        responses["PUT /api/v1/rooms/10/decorations"] = decorations(room, placement(1, item(142, "desk_oak"), 0.7, 0.75))
+        val saved = repo.saveFront(FrontRoomDecor(10, null, listOf(placed(142, "desk_oak", 7, 6))), catalog, null).ok()
         assertEquals(138L, saved.background?.itemId)
-        assertEquals(8 to 7, saved.furniture.single().placement.let { it.gridX to it.gridY })
+        assertEquals(7 to 6, saved.furniture.single().placement.let { it.gridX to it.gridY })
     }
 
     @Test fun everyCellAndDirectionSurvivesSaveAndLoad() {
