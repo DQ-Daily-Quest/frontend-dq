@@ -9,8 +9,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import java.util.concurrent.ConcurrentHashMap
 
-/** 지도 핀에 그릴 멤버 한 명. */
-data class MapMember(val userId: Long, val nickname: String, val avatar: AvatarDto?)
+/** 지도 핀에 그릴 멤버 한 명. [hasNewProof]면 내가 아직 안 본 인증을 올렸다(분홍 테두리). */
+data class MapMember(val userId: Long, val nickname: String, val avatar: AvatarDto?, val hasNewProof: Boolean = false)
 
 /** 지도 핀 하나: 보여줄 멤버(앞에서부터 최대 [MAP_FACES_MAX]명)와 그 밖의 인원 수("+N"). */
 data class MapFaces(val shown: List<MapMember>, val more: Int)
@@ -23,18 +23,20 @@ const val MAP_FACES_MAX = 3
  * - 다른 멤버를 먼저(서버 순서 그대로, 보통 방장이 앞), **나는 맨 뒤**. 지도는 "내 방들"이라 내 얼굴은 어느 방에나 있기 때문이다.
  * - 내 착용은 서버 멤버 목록 대신 [myAvatar](세션의 지금 착용)를 쓴다.
  * - 인원은 [memberCount](방 목록)와 받은 멤버 수 중 큰 값으로 센다. 목록을 받은 뒤 누가 들어왔을 수 있다.
+ * - [newPosters](안 본 인증을 올린 사람)는 맨 앞으로 옮기고 표시한다. 핀의 첫 얼굴(큰 얼굴)이 새 인증을 올린 사람이 된다.
  */
 fun pickMapFaces(
     members: List<RoomMemberDto>,
     memberCount: Long,
     myUserId: Long?,
     myAvatar: AvatarDto?,
+    newPosters: Set<Long> = emptySet(),
     max: Int = MAP_FACES_MAX,
 ): MapFaces {
     val (mine, others) = members.partition { it.userId == myUserId }
     val ordered = (others + mine).map { m ->
-        MapMember(m.userId, m.nickname, if (m.userId == myUserId && myAvatar != null) myAvatar else m.avatar)
-    }
+        MapMember(m.userId, m.nickname, if (m.userId == myUserId && myAvatar != null) myAvatar else m.avatar, hasNewProof = m.userId in newPosters)
+    }.sortedByDescending { it.hasNewProof } // 같은 쪽끼리는 순서 그대로
     val shown = ordered.take(max)
     val total = maxOf(memberCount, members.size.toLong())
     return MapFaces(shown, (total - shown.size).coerceAtLeast(0).toInt())
