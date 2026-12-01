@@ -71,4 +71,6 @@
 ### 테스트
 
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 781개 모두 통과.
-- **UI 테스트는 아직 돌리지 않았다.** 다음에 전체 UI 테스트를 돌려 F-1(`RoomDecorSaveFlowTest` 알림 확인)과 F-2(`ProfileFlowTest` 탈퇴, `MissionManageUiTest` 미션 삭제)를 확인해야 한다.
+- 전체 UI 테스트: 230개 중 228개 통과.
+  - 이번에 바꾼 곳: `RoomDecorSaveFlowTest` 5개(저장 초록 알림, 실패 빨간 알림), `ProfileFlowTest` 17개(탈퇴 확인·취소), `MissionManageUiTest` 7개(미션 삭제) 모두 통과.
+  - 실패 2개는 `Avatar3dTestScreenTest`(디버그 아바타 화면, 아바타 파일 받기 실패 "받은 파일 0개")였다. 에뮬레이터를 막 켠 직후 내려받기가 실패한 것으로 보인다. 그 테스트만 다시 돌리면 8개 모두 통과한다. 이번 변경과 관계없다.
