@@ -76,6 +76,7 @@
   - `RoomDecorEditViewModelTest`: 맨 앞줄 끝 책상(7, 6)을 돌리면 2×3이 되어 (8, 5)로 들어온다.
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 773개(새 4개 포함) 모두 통과.
 - UI 테스트(에뮬레이터): `RoomDecorCardTest`, `RoomDecorEditTest`, `RoomDecorSaveFlowTest`, `RoomFlowTest` 33개 모두 통과.
+- 전체 UI 테스트(브랜치 마지막): 223개 중 222개 통과. 실패 1개는 가끔 실패하는 `FaceStudioTestScreenTest`(Compose busy)이고, 그 테스트만 다시 돌리면 2개 모두 통과한다. 가구 크기와는 관계없다.
 - 에뮬레이터 디버그 3D 방 화면:
   - "모서리": 책상(3×2), 책장(2×1), 침대(3×3), 화분, 러그(3×3)와 의자가 각자 칸 안에 들어간다.
   - "방향": 소파 네 방향(0°, 90°, 180°, 270°)과 의자 넷이 겹침 0개로 놓인다.
