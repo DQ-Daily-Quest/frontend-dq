@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.navigation.LocalNav
@@ -50,6 +51,8 @@ import com.dailyquest.app.ui.profile.ProfileViewModel
 import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.data.avatar.AvatarGender
 import com.dailyquest.app.R
+import com.dailyquest.app.ui.common.PolicyLinks
+import com.dailyquest.app.ui.common.openExternalLink
 import com.dailyquest.app.ui.avatar.ProfileFace
 
 /** 앱 시작 화면: 저장된 세션을 확인하는 동안 표시하고, 서버 확인에 실패하면 재시도를 안내한다. */
@@ -94,6 +97,7 @@ fun SplashScreen() {
 fun AccountScreen() {
     val auth = LocalAuth.current
     val nav = LocalNav.current
+    val context = LocalContext.current
     val vm: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(LocalAppContainer.current))
     val session by auth.session.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -133,9 +137,12 @@ fun AccountScreen() {
                         MenuItem(stringResource(R.string.my_coin_history), "myCoinHistory") { nav.navigate(Routes.COIN_HISTORY) { launchSingleTop = true } }
                         MenuItem(stringResource(R.string.my_blocked_users), "myBlocks") { nav.navigate(Routes.BLOCKED_USERS) { launchSingleTop = true } }
                         MenuItem(stringResource(R.string.language_settings_title), "myLanguage") { nav.navigate(Routes.LANGUAGE_SETTINGS) { launchSingleTop = true } }
+                        MenuItem(stringResource(R.string.policy_terms), "myTerms") { openExternalLink(context, PolicyLinks.TERMS) }
+                        MenuItem(stringResource(R.string.policy_privacy), "myPrivacy") { openExternalLink(context, PolicyLinks.PRIVACY) }
                     }
                     MenuGroup {
                         MenuItem(stringResource(R.string.common_logout), "myLogout") { auth.logout() }
+                        MenuItem(stringResource(R.string.account_deletion_guide), "myAccountDeletionGuide") { openExternalLink(context, PolicyLinks.ACCOUNT_DELETION) }
                         MenuItem(stringResource(R.string.my_withdraw), "myWithdraw", color = DQColors.Orange) { nav.navigate(Routes.WITHDRAW) { launchSingleTop = true } }
                     }
                 }

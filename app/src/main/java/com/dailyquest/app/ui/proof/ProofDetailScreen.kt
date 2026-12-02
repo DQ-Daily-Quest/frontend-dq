@@ -66,6 +66,7 @@ import com.dailyquest.app.ui.safety.rememberSafety
 import com.dailyquest.app.ui.theme.DQColors
 import com.dailyquest.app.ui.proof.DELETE_OUTCOME_UNKNOWN_MESSAGE
 import com.dailyquest.app.ui.proof.PROOF_NOTICE_APPROVED_PREFIX
+import com.dailyquest.app.ui.proof.PROOF_NOT_FOUND_MESSAGE
 import com.dailyquest.app.ui.proof.PROOF_NOTICE_REJECTED
 import com.dailyquest.app.ui.proof.PROOF_NOTICE_VOTED_PREFIX
 import com.dailyquest.app.ui.proof.REACTION_OUTCOME_UNKNOWN_MESSAGE
@@ -87,6 +88,13 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
         if (!ui.voteCompleted) return@LaunchedEffect
         ui.voteNotice?.let { toast.show(it) }
         viewModel.consumeVoteCompleted()
+        nav.backOrHome()
+    }
+    val proofNotFoundNotice = stringResource(R.string.proof_not_found_notice)
+    androidx.compose.runtime.LaunchedEffect(ui.proofNotFound) {
+        if (!ui.proofNotFound) return@LaunchedEffect
+        toast.show(proofNotFoundNotice, isError = true)
+        viewModel.consumeProofNotFound()
         nav.backOrHome()
     }
     // 신고·차단(api.md 13장). 신고한 인증과 차단한 사람의 인증은 내 피드·승인 대기에서 빠지므로 이전 목록으로 돌아간다(목록은 다시 받는다).
@@ -226,6 +234,7 @@ private fun localizeProofDetailMessage(message: String): String {
         message == REACTION_OUTCOME_UNKNOWN_MESSAGE -> stringResource(R.string.proof_reaction_outcome_unknown)
         message == DELETE_OUTCOME_UNKNOWN_MESSAGE -> stringResource(R.string.proof_delete_outcome_unknown)
         message == VOTE_OUTCOME_UNKNOWN_MESSAGE -> stringResource(R.string.proof_vote_outcome_unknown)
+        message == PROOF_NOT_FOUND_MESSAGE -> stringResource(R.string.proof_not_found_notice)
         message == PROOF_NOTICE_REJECTED -> stringResource(R.string.proof_vote_notice_rejected)
         message.startsWith(PROOF_NOTICE_VOTED_PREFIX) -> {
             val payload = message.removePrefix(PROOF_NOTICE_VOTED_PREFIX).split(':')

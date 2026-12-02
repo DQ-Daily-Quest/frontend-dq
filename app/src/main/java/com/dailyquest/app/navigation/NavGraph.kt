@@ -66,7 +66,7 @@ private val PUBLIC_ROUTES = setOf(Routes.SPLASH, Routes.LOGIN, Routes.SIGNUP_INF
 
 /** 서버와 연동된 화면. 이 외 화면은 아직 Mock 데이터를 사용한다. */
 private val SERVER_BACKED_ROUTES = PUBLIC_ROUTES + setOf(
-    Routes.SIGNUP_AVATAR, Routes.MY, Routes.JOIN_ROOM, Routes.CREATE_ROOM_ROUTE,
+    Routes.SIGNUP_SOCIAL_CONSENT, Routes.SIGNUP_AVATAR, Routes.MY, Routes.JOIN_ROOM, Routes.CREATE_ROOM_ROUTE,
     Routes.MISSIONS, Routes.MISSION_DETAIL, Routes.SEND_ROOM_MISSION,
     Routes.PROOF_SUBMIT, Routes.PROOF_DETAIL, Routes.PENDING_PROOFS, Routes.FEED, Routes.NOTIFICATIONS,
     Routes.SHOP, Routes.COIN_HISTORY, Routes.INVENTORY, Routes.BLOCKED_USERS,
@@ -425,6 +425,10 @@ fun DQNavGraph() {
 
             composable(Routes.SIGNUP_INFO) {
                 SignupInfoScreen()
+            }
+
+            composable(Routes.SIGNUP_SOCIAL_CONSENT) {
+                SocialSignupConsentScreen()
             }
 
             composable(Routes.SIGNUP_AVATAR) {

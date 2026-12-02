@@ -5,7 +5,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.data.settings.AppLocaleManager
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,6 +33,13 @@ class ProfileFlowTest {
         val c = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as DQApplication).container
         c.tokens.set(com.dailyquest.app.data.auth.TokenPair("test-access", "test-refresh"))
         kotlinx.coroutines.runBlocking { c.authRepository.refreshProfile() }
+    }
+
+    @Before
+    fun forceKoreanLocale() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
     }
 
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
@@ -156,6 +166,13 @@ class ProfileFlowTest {
         waitTag("withdrawConfirm"); compose.onNodeWithTag("withdrawConfirm").performClick()
         waitText("회원 탈퇴가 완료됐어요")
         assertEquals(listOf("<none>"), TestProfileCalls.withdrawCalls)
+    }
+
+    @Test fun myPageShowsPolicyAndDeletionGuideLinks() {
+        openMy()
+        compose.onNodeWithTag("myTerms").performScrollTo().assertExists()
+        compose.onNodeWithTag("myPrivacy").performScrollTo().assertExists()
+        compose.onNodeWithTag("myAccountDeletionGuide").performScrollTo().assertExists()
     }
 
     @Test fun missingHasPasswordKeepsMenuAndFallsBackToServerError() {

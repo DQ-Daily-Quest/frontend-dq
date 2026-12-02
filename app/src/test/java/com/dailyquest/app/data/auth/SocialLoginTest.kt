@@ -167,22 +167,23 @@ class SocialLoginTest {
         assertFalse(vm.ui.value.loading)
     }
 
-    /** STEP 9-9: 캐릭터(성별)는 필수라서, 만들기 전까지는 로그인할 때마다 캐릭터 만들기 화면으로 간다. */
-    @Test fun viewModelNewUserWithoutCharacterAlwaysRoutesToAvatar() = runBlocking {
+    /** 신규 소셜 가입자는 최초 가입 동의를 먼저 거친 뒤 캐릭터 만들기로 이동한다. */
+    @Test fun viewModelNewUserWithoutCharacterAlwaysRoutesToConsent() = runBlocking {
         val vm = AuthViewModel(container)
         oauthResponse = { MockResponse().setBody(tokenBody(true)).setHeader("Content-Type", "application/json") }
         container.authRepository.socialLogin(SocialProvider.GOOGLE, "t")
-        assertEquals(Routes.SIGNUP_AVATAR, vm.consumePostLoginRoute())
-        assertEquals(Routes.SIGNUP_AVATAR, vm.consumePostLoginRoute())
+        assertEquals(Routes.SIGNUP_SOCIAL_CONSENT, vm.consumePostLoginRoute())
+        assertEquals(Routes.SIGNUP_SOCIAL_CONSENT, vm.consumePostLoginRoute())
     }
 
-    /** 신규 가입 표시가 있으면 한 번은 캐릭터 화면으로, 캐릭터가 이미 있으면 그다음엔 홈으로 간다(기존 동작 유지). */
-    @Test fun viewModelNewUserRoutesToAvatarThenHome() = runBlocking {
+    /** 신규 소셜 가입 동의를 완료하면, 캐릭터가 이미 있는 계정은 홈으로 간다. */
+    @Test fun viewModelNewUserRoutesToConsentThenHomeAfterConsume() = runBlocking {
         meGender = "FEMALE"
         val vm = AuthViewModel(container)
         oauthResponse = { MockResponse().setBody(tokenBody(true)).setHeader("Content-Type", "application/json") }
         container.authRepository.socialLogin(SocialProvider.GOOGLE, "t")
-        assertEquals(Routes.SIGNUP_AVATAR, vm.consumePostLoginRoute())
+        assertEquals(Routes.SIGNUP_SOCIAL_CONSENT, vm.consumePostLoginRoute())
+        vm.consumeSocialSignupGate()
         assertEquals(Routes.HOME, vm.consumePostLoginRoute())
     }
 
