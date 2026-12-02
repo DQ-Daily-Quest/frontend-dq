@@ -79,8 +79,6 @@ class TestDQApplication : DQApplication() {
         decorImages = DecorImageSource { Result.success(BLANK_DECOR_IMAGE) },
         // 상점 이미지 미리 받기도 인터넷을 쓰므로 끈다(상점 이미지 속도 3단계). 미리 받기 동작은 ShopImagePrefetchTest가 가짜로 확인한다.
         prefetchShopImages = false,
-        // 신고·차단은 보낸 요청을 기록하는 가짜(사용자 신고·차단 1단계). 앱은 백엔드 API 전이라 "준비 중"이다.
-        userSafety = TestSafetyCalls,
     )
 
     private object FakeApi : DqApi {
@@ -493,7 +491,38 @@ class TestDQApplication : DQApplication() {
         override suspend fun saveMyDecorations(body: SaveDecorationsRequest) = TestDecorCalls.save(TestDecorCalls.MY_ROOM, body)
         override suspend fun listMyAvailableDecor() = TestDecorCalls.available(TestDecorCalls.MY_ROOM)
         override suspend fun getUserDecorations(userId: Long) = TestDecorCalls.get(TestDecorCalls.userRoom(userId))
+
+        // ---- 신고·차단 (api.md 13장) ----
+        override suspend fun report(body: com.dailyquest.app.data.remote.dto.ReportRequest): com.dailyquest.app.data.remote.dto.ReportDto {
+            TestSafetyCalls.reportFailure?.let { throw it }
+            if (body.targetType == "USER" && body.targetId == 1L) throw http(409, "CANNOT_REPORT_SELF")
+            TestSafetyCalls.reports += body
+            return com.dailyquest.app.data.remote.dto.ReportDto(TestSafetyCalls.reports.size.toLong(), body.targetType, body.targetId, body.reason, "2026-12-02T00:00:00Z")
+        }
+        override suspend fun listBlocks(): List<com.dailyquest.app.data.remote.dto.BlockedUserDto> = TestSafetyCalls.blocked.toList()
+        override suspend fun block(userId: Long) {
+            TestSafetyCalls.blockFailure?.let { throw it }
+            TestSafetyCalls.calls += "block:$userId"
+            if (TestSafetyCalls.blocked.none { it.userId == userId }) {
+                TestSafetyCalls.blocked.add(0, com.dailyquest.app.data.remote.dto.BlockedUserDto(userId, "user$userId", null, "2026-12-02T00:00:00Z"))
+            }
+        }
+        override suspend fun unblock(userId: Long) {
+            TestSafetyCalls.calls += "unblock:$userId"
+            TestSafetyCalls.blocked.removeAll { it.userId == userId }
+        }
     }
+}
+
+/** 신고·차단 가짜 서버 상태 (api.md 13장). 받은 신고와 차단·해제 요청을 남긴다. */
+object TestSafetyCalls {
+    val reports: MutableList<com.dailyquest.app.data.remote.dto.ReportRequest> = java.util.Collections.synchronizedList(mutableListOf())
+    val calls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val blocked: MutableList<com.dailyquest.app.data.remote.dto.BlockedUserDto> = java.util.Collections.synchronizedList(mutableListOf())
+    @Volatile var reportFailure: Throwable? = null
+    @Volatile var blockFailure: Throwable? = null
+
+    fun reset() { reports.clear(); calls.clear(); blocked.clear(); reportFailure = null; blockFailure = null }
 }
 
 /**

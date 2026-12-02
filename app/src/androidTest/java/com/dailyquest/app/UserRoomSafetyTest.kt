@@ -4,19 +4,20 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.dailyquest.app.data.remote.ApiResult
+import androidx.compose.ui.test.performTextInput
 import com.dailyquest.app.data.remote.dto.RoomMemberDto
-import com.dailyquest.app.data.safety.ReportReason
-import com.dailyquest.app.data.safety.UserSafety
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,20 +25,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
-
-/** 테스트 앱의 신고·차단. [ready]가 false면 앱처럼 "준비 중"(백엔드 API 전). 보낸 요청을 [calls]에 남긴다. */
-object TestSafetyCalls : UserSafety {
-    @Volatile override var ready: Boolean = true
-    val calls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
-
-    override suspend fun report(userId: Long, reason: ReportReason): ApiResult<Unit> { calls += "report:$userId:${reason.code}"; return ApiResult.Success(Unit) }
-    override suspend fun block(userId: Long): ApiResult<Unit> { calls += "block:$userId"; return ApiResult.Success(Unit) }
-
-    fun reset() { ready = true; calls.clear() }
-}
+import java.io.IOException
 
 /**
- * 사용자 신고·차단 1단계: 다른 사람 방 아래의 "신고하기"·"차단하기".
+ * 사용자 신고·차단 (api.md 13장): 다른 사람 방 아래의 "신고하기"·"차단하기". 가짜 서버([TestSafetyCalls])로 보낸다.
  * 방 9101의 서버멤버(8)는 인증이 없어 얼굴을 누르면 바로 그 사람 방이 열린다.
  */
 class UserRoomSafetyTest {
@@ -64,16 +55,21 @@ class UserRoomSafetyTest {
         waitTag("userRoom")
     }
 
-    @Test fun reportNeedsAReasonAndSendsIt() {
+    @Test fun reportNeedsAReasonAndSendsItWithTheDetail() {
         openRoomOf(8)
         compose.onNodeWithTag("userReport").performScrollTo().performClick()
-        waitTag("userReportDialog")
-        compose.onNodeWithTag("userReportConfirm").assertIsNotEnabled()
-        compose.onNodeWithTag("reportReason_SPAM").performClick()
-        compose.onNodeWithTag("userReportConfirm").assertIsEnabled().performClick()
-        waitGone("userReportDialog")
-        waitToast("신고했어요", "성공")
-        compose.runOnIdle { assertEquals(listOf("report:8:SPAM"), TestSafetyCalls.calls.toList()) }
+        waitTag("reportDialog")
+        compose.onNodeWithText("서버멤버님을 신고할까요?").assertExists()
+        compose.onNodeWithTag("reportConfirm").assertIsNotEnabled()
+        compose.onNodeWithTag("reportReason_HARASSMENT").performClick()
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("reportDetail"))).performTextInput("계속 괴롭혀요")
+        compose.onNodeWithTag("reportConfirm").assertIsEnabled().performClick()
+        waitGone("reportDialog")
+        waitToast("신고가 접수됐어요", "성공")
+        compose.runOnIdle {
+            val r = TestSafetyCalls.reports.single()
+            assertEquals(listOf("USER", "8", "HARASSMENT", "계속 괴롭혀요"), listOf(r.targetType, r.targetId.toString(), r.reason, r.detail))
+        }
         // 신고만 하면 그 사람 방에 그대로 있다
         compose.onNodeWithTag("userRoom").assertExists()
     }
@@ -82,6 +78,8 @@ class UserRoomSafetyTest {
         openRoomOf(8)
         compose.onNodeWithTag("userBlock").performScrollTo().performClick()
         waitTag("userBlockConfirm")
+        // 차단하면 무엇이 바뀌는지 알려 준다
+        compose.onNodeWithText("서버멤버님의 인증이 내 피드와 승인 대기에 보이지 않고", substring = true).assertExists()
         // 취소하면 아무것도 보내지 않는다
         compose.onNodeWithTag("userBlockCancel").performClick()
         waitGone("userBlockConfirm")
@@ -91,18 +89,20 @@ class UserRoomSafetyTest {
         compose.onNodeWithTag("userBlockConfirm").performClick()
         waitGone("userRoom")
         waitToast("서버멤버님을 차단했어요", "성공")
-        compose.runOnIdle { assertEquals(listOf("block:8"), TestSafetyCalls.calls.toList()) }
+        compose.runOnIdle {
+            assertEquals(listOf("block:8"), TestSafetyCalls.calls.toList())
+            assertEquals(listOf(8L), TestSafetyCalls.blocked.map { it.userId })
+        }
     }
 
-    @Test fun beforeTheServerApiItOnlySaysComingSoon() {
-        TestSafetyCalls.ready = false
+    @Test fun blockFailureKeepsTheDialogAndShowsWhy() {
+        TestSafetyCalls.blockFailure = IOException("offline")
         openRoomOf(8)
-        compose.onNodeWithTag("userReport").performScrollTo().performClick()
-        compose.onNodeWithTag("reportReason_OTHER").performClick()
-        compose.onNodeWithTag("userReportConfirm").performClick()
-        waitGone("userReportDialog")
-        waitToast("준비하고 있어요", "실패")
-        compose.runOnIdle { assertTrue("보내지 않는다", TestSafetyCalls.calls.isEmpty()) }
+        compose.onNodeWithTag("userBlock").performScrollTo().performClick()
+        compose.onNodeWithTag("userBlockConfirm").performClick()
+        waitToast("네트워크", "실패")
+        compose.onNodeWithTag("userBlockConfirm").assertExists()
+        compose.onNodeWithTag("userRoom").assertExists()
     }
 
     @Test fun myOwnRoomHasNoReportOrBlock() {

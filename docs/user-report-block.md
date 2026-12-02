@@ -1,41 +1,65 @@
 # 사용자 신고·차단 (feat/user-report-block)
 
-다른 사람 방("OO님의 방") 아래에 "신고하기"·"차단하기" 버튼을 둔다.
-백엔드 API가 아직 없어서 1단계는 화면과 확인 창까지 만들고, 서버 연결 자리는 비워 둔다. API가 생기면 2단계에서 연결한다.
+스토어 등록에 필요한 "앱 안 신고·차단"(백엔드 API v0.21, `../backend-dq/docs/api.md` 13장).
+백엔드 요청 중 이 브랜치는 **신고·차단만** 한다(가입 약관·탈퇴 문구·release 빌드는 다른 작업).
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| S-1 | 다른 사람 방 아래 "신고하기"·"차단하기" 버튼과 창(API 전) | 완료 |
+| S-2 | 사람 신고·차단을 서버에 연결, 사유 8개, 차단 버튼 빨간색 | 완료 |
+| S-3 | 인증 신고(인증 상세·피드, 신고 뒤 목록 새로 받기), 방 신고(방 화면 ⋮ 메뉴) | |
+| S-4 | 마이 화면 "차단 관리"(목록·차단 풀기) | |
+| S-5 | 미션 보내기 `CANNOT_SEND_MISSION` 문구, 실서버 확인, 전체 UI 테스트 | |
+
+### API (v0.21, 13장)
+
+- 신고 `POST /reports` `{ targetType, targetId, reason, detail? }` → 201. `targetType`: `PROOF`·`USER`·`ROOM`·`MISSION`. 같은 대상을 다시 신고해도 한 건(201).
+- 사유 `reason`: `SPAM`(스팸·광고) · `SEXUAL`(음란물) · `VIOLENCE`(폭력) · `HARASSMENT`(괴롭힘) · `HATE`(혐오) · `ILLEGAL`(불법) · `PRIVACY`(개인정보·초상권 침해) · `OTHER`(기타). `detail`은 선택, 500자.
+- 오류: 내 것 신고 `409 CANNOT_REPORT_SELF`, 볼 수 없는 대상 `403 FORBIDDEN`, 없는 대상 `404 *_NOT_FOUND`.
+- 신고한 **인증**은 신고한 사람의 피드·승인 대기에서 바로 빠진다(목록을 다시 받아야 함). 처리 결과는 앱에 알리지 않는다.
+- 차단 `PUT`·`DELETE /users/me/blocks/{userId}` → 204, 목록 `GET /users/me/blocks`. 나를 차단 `409 CANNOT_BLOCK_SELF`.
+- 차단하면 상대 인증이 내 피드·승인 대기·`pendingProofCount`에서 빠지고, 상대의 인증 제출·미션 생성 알림이 오지 않는다. 멤버 목록·프로필·미션 목록·방 꾸미기에는 그대로 보인다. 상대에게 알리지 않는다.
+- 나를 차단한 멤버를 지정해 미션을 보내면 `403 CANNOT_SEND_MISSION` "이 멤버에게는 미션을 보낼 수 없습니다."
 
 ## S-1. 버튼과 창 (2026-12-01)
 
-### 화면
+API가 나오기 전에 만든 화면. S-2에서 바뀐 것: 사유·문구·태그(아래 S-2 참고), "준비 중" 동작은 없앰.
 
-- [UserRoomScreen.kt](../app/src/main/java/com/dailyquest/app/ui/decor/UserRoomScreen.kt): 방 아래 "방을 누르면 크게 볼 수 있어요." 밑에 테두리 버튼 둘("신고하기" `userReport`, "차단하기" `userBlock`).
-  - 내 방이면(로그인한 내 userId와 같으면) 두지 않는다.
-- **신고 창**(`userReportDialog`): 빨간 ✕ 아이콘, "OO님을 신고할까요?", "신고 사유를 골라 주세요.", 사유 4개 중 하나를 고른다.
-  - 사유: 부적절한 방 꾸미기·사진(`INAPPROPRIATE`), 욕설·괴롭힘(`ABUSE`), 스팸·광고(`SPAM`), 기타(`OTHER`)
-  - 사유를 고르기 전에는 "신고하기"를 누를 수 없다. 창을 다시 열면 사유는 비어 있다.
-  - 신고가 되면 초록 알림 "신고했어요. 확인한 뒤 조치할게요." 그 사람 방에 그대로 있다.
-- **차단 창**: 앱 확인 창(`DqConfirmDialog`), 빨간 ✕ 아이콘, "OO님을 차단할까요?", 취소 · 차단하기.
-  - 차단이 되면 초록 알림 "OO님을 차단했어요."를 띄우고 이전 화면으로 돌아간다.
-  - 차단하면 무엇이 안 보이게 되는지는 백엔드가 정하면 설명 글을 넣는다(지금은 제목만).
+- [UserRoomScreen.kt](../app/src/main/java/com/dailyquest/app/ui/decor/UserRoomScreen.kt): 방 아래 "방을 누르면 크게 볼 수 있어요." 밑에 버튼 둘("신고하기" `userReport`, "차단하기" `userBlock`). 내 방이면(로그인한 내 userId와 같으면) 두지 않는다.
+- 신고 창: 사유를 골라야 "신고하기"를 누를 수 있다. 창을 다시 열면 사유는 비어 있다. 신고만 하면 그 사람 방에 그대로 있다.
+- 차단 창: 앱 확인 창(`DqConfirmDialog`), 빨간 ✕ 아이콘, "OO님을 차단할까요?", 취소 · 차단하기(`userBlockConfirm`·`userBlockCancel`). 차단이 되면 초록 알림 "OO님을 차단했어요."를 띄우고 이전 화면으로 돌아간다.
 - 실패(네트워크·서버 오류)하면 창을 그대로 두고 빨간 알림. 보내는 중에는 확인 버튼을 막는다.
-
-### 서버 연결 자리
-
-- [UserSafety.kt](../app/src/main/java/com/dailyquest/app/data/safety/UserSafety.kt): `UserSafety`(신고 `report(userId, reason)`, 차단 `block(userId)`)와 `ReportReason`.
-- 지금 앱은 `NotReadyUserSafety`(`ready = false`)를 쓴다. 버튼과 창은 그대로 열리지만 서버로 보내지 않고, 확인을 누르면 창을 닫고 빨간 알림 "신고(차단) 기능을 준비하고 있어요. 곧 사용할 수 있어요."를 띄운다.
-- `AppContainer.userSafety`로 넣는다. UI 테스트는 보낸 요청을 기록하는 가짜(`TestSafetyCalls`)를 넣는다.
 - 화면 상태는 [UserSafetyViewModel.kt](../app/src/main/java/com/dailyquest/app/ui/decor/UserSafetyViewModel.kt).
 
-### 2단계(API 연결)에서 할 일
+## S-2. 서버 연결과 사유 8개 (2026-12-02)
 
-1. 백엔드 API 모양에 맞춰 `DqApi`에 신고·차단 호출을 더한다.
-2. `UserSafety`를 구현한 저장소를 만들고 `AppContainer.userSafety` 기본값을 바꾼다(`ready = true`).
-3. `ReportReason.code`를 서버 값에 맞춘다. 사유 목록이 다르면 바꾼다.
-4. 차단 설명 글, 차단한 사람 목록·차단 풀기(필요하면 마이페이지), 차단한 사람이 방·피드에서 어떻게 보일지.
+main(#30 홈 지도 분홍 테두리)을 먼저 합쳤다(`ce082c7`, 충돌 없음).
+
+### 서버 연결
+
+- [DqApi.kt](../app/src/main/java/com/dailyquest/app/data/remote/DqApi.kt): `report`(POST `reports`), `listBlocks`, `block`(PUT), `unblock`(DELETE). DTO는 [ModerationDtos.kt](../app/src/main/java/com/dailyquest/app/data/remote/dto/ModerationDtos.kt). 다시 보내도 결과가 같아 자동 재전송을 막지 않는다.
+- [UserSafety.kt](../app/src/main/java/com/dailyquest/app/data/safety/UserSafety.kt)
+  - `UserSafety`: `report(target, targetId, reason, detail)`, `block`, `unblock`, `blocks()`. 신고 대상 `ReportTarget`(PROOF·USER·ROOM·MISSION)은 S-3에서 인증·방 신고도 같이 쓴다.
+  - `UserSafetyRepository`(서버). 설명은 앞뒤 공백을 지우고 500자에서 자르며, 비어 있으면 보내지 않는다.
+  - S-1의 `NotReadyUserSafety`("준비 중")는 없앴다. `AppContainer.userSafety`는 이제 서버 저장소다.
+  - `SafetyErrorMessages`: `CANNOT_REPORT_SELF` "내가 올린 것은 신고할 수 없어요.", `CANNOT_BLOCK_SELF` "나는 차단할 수 없어요.", `USER_NOT_FOUND` "사용자를 찾을 수 없어요. 탈퇴했을 수 있어요.", `PROOF/MISSION/ROOM_NOT_FOUND`, `FORBIDDEN` "볼 수 없는 내용이라 신고할 수 없어요.", 횟수 제한, 그 밖은 공통 문구.
+- `ApiErrorCode`: `CANNOT_REPORT_SELF`, `CANNOT_BLOCK_SELF`, `CANNOT_SEND_MISSION`(S-5에서 씀).
+
+### 화면
+
+- **신고 창**을 [ReportDialog.kt](../app/src/main/java/com/dailyquest/app/ui/safety/ReportDialog.kt)로 옮겨 공용으로 만들었다(S-3에서 인증·방 신고도 씀). 태그 `reportDialog`·`reportReason_{이름}`·`reportDetail`·`reportConfirm`·`reportCancel`.
+  - 사유 8개를 두 줄씩(2×4) 보여 준다: 스팸·광고, 음란물, 폭력, 괴롭힘, 혐오, 불법, 개인정보·초상권, 기타. "개인정보·초상권 침해"는 칸에 다 들어가지 않아 화면에서는 "개인정보·초상권"으로 줄였다(서버 값 `PRIVACY`는 같다).
+  - "자세한 내용 (선택)" 입력칸(500자).
+  - 신고가 되면 초록 알림 "신고가 접수됐어요."(처리 결과는 앱에 오지 않으므로 접수만 알린다).
+- **차단하기 버튼을 빨간색**(채움)으로: `Btn`에 `BtnStyle.Danger`(빨강 바탕·흰 글자)를 더했다.
+- **차단 창 설명**: "OO님의 인증이 내 피드와 승인 대기에 보이지 않고, 인증 알림도 오지 않아요. 상대에게는 알리지 않아요."(api.md 13.2)
 
 ### 테스트
 
-- 새 단위 테스트 `UserSafetyViewModelTest` (6개): 준비 전에는 보내지 않음, 사유 없으면 안 보냄, 신고 성공, 창을 다시 열면 사유 비움, 차단 성공 후 나가기, 실패하면 창 유지·빨간 알림.
-- 새 UI 테스트 `UserRoomSafetyTest` (4개): 사유를 골라야 신고됨(보낸 값 `report:8:SPAM`), 차단은 묻고 나서 방을 나감(취소하면 안 보냄), 서버 연결 전에는 "준비 중"만, 내 방에는 버튼 없음.
-- `MemberStoryRingTest` 5개(멤버 얼굴 → 방) 그대로 통과.
-- `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 790개 모두 통과.
-- 에뮬레이터 화면 확인: 방 아래 두 버튼, 사유를 고른 신고 창, 차단 확인 창.
+- 새 단위 테스트 `UserSafetyRepositoryTest` (5개, MockWebServer): 신고 요청 모양(주소·대상·사유·설명, 공백 정리), 빈 설명은 빼고 500자 자르기, 서버 사유 값 8개, 차단·해제·목록 주소와 응답, 오류 문구.
+- `UserSafetyViewModelTest` (5개로 정리): 사유 없으면 안 보냄, 사용자 신고(사유·설명) 후 "신고가 접수됐어요.", 설명 500자·다시 열면 비움, 차단 후 나가기, 실패하면 창 유지·빨간 알림.
+- UI 테스트 `UserRoomSafetyTest` (4개, 가짜 서버 `TestSafetyCalls`로 실제 저장소를 거친다): 사유·설명으로 신고(서버가 받은 값 `USER, 8, HARASSMENT, 계속 괴롭혀요`), 차단은 설명을 보여 주고 묻고 나서 방을 나감(취소하면 안 보냄), 차단 실패면 창 유지·빨간 알림, 내 방에는 버튼 없음. 모두 통과.
+- `MemberStoryRingTest` 5개, `DqToastTest` 1개 그대로 통과.
+- `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 798개 모두 통과.
+- 에뮬레이터 화면 확인: 빨간 차단하기 버튼, 사유 8개(2×4)와 설명 칸이 있는 신고 창, 설명이 있는 차단 창.
+- 실서버 확인은 S-5에서 한다(신고는 운영자 메일로 가므로 승인받고).

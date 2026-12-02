@@ -1,6 +1,6 @@
 package com.dailyquest.app.data.auth
 
-import com.dailyquest.app.data.safety.NotReadyUserSafety
+import com.dailyquest.app.data.safety.UserSafetyRepository
 import com.dailyquest.app.data.safety.UserSafety
 import com.dailyquest.app.data.auth.social.SocialAuthClient
 import com.dailyquest.app.data.auth.social.SocialProvider
@@ -55,11 +55,6 @@ class AppContainer(
      * 로그인 뒤 홈에서 쉴 때 상점 상품 이미지를 기기에 미리 받을지 (상점 이미지 속도 3단계). UI 테스트는 인터넷 없이 돌도록 false로 둔다.
      */
     val prefetchShopImages: Boolean = true,
-    /**
-     * 다른 사용자 신고·차단 (사용자 신고·차단 1단계). 백엔드 API가 생기기 전에는 보내지 않고 "준비 중"을 알린다.
-     * API가 생기면 DqApi로 만든 구현으로 바꾼다. UI 테스트는 보낸 요청을 기록하는 가짜를 넣는다.
-     */
-    val userSafety: UserSafety = NotReadyUserSafety,
 ) {
     val tokens = SessionTokens(tokenStore)
     val session = SessionManager(
@@ -90,6 +85,8 @@ class AppContainer(
     val roomStoryRepository = RoomStoryRepository(proofRepository)
     /** 사람(userId) → 착용 아바타. 미션 보낸 사람처럼 아바타 정보가 없는 곳의 얼굴(프로필 얼굴 7단계). */
     val userAvatarRepository = UserAvatarRepository(api)
+    /** 다른 사용자·인증·방 신고와 사용자 차단(api.md 13장). */
+    val userSafety: UserSafety = UserSafetyRepository(api)
 
     /** 화면 수명과 무관하게 이어져야 하는 갱신(코인 잔액 등)을 위한 앱 범위. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
