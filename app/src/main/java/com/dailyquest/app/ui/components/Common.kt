@@ -123,7 +123,7 @@ fun Modifier.dashedBorder(color: Color, width: Dp, radius: Dp, dash: Float = 10f
 }
 
 /* ---------- 버튼 ---------- */
-/** [Danger]: 빨간 채움(차단 등 되돌리기 어려운 동작). [Report]: 파란 채움(신고). */
+/** [Danger]: 빨간 채움(차단 등 되돌리기 어려운 동작). [Report]: 주황 채움(신고). */
 enum class BtnStyle { Primary, Soft, Outline, Flow, Danger, Report }
 
 @Composable
