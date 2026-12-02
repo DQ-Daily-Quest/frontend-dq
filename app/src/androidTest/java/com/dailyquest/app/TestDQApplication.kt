@@ -508,6 +508,7 @@ class TestDQApplication : DQApplication() {
             }
         }
         override suspend fun unblock(userId: Long) {
+            TestSafetyCalls.unblockFailure?.let { throw it }
             TestSafetyCalls.calls += "unblock:$userId"
             TestSafetyCalls.blocked.removeAll { it.userId == userId }
         }
@@ -521,8 +522,9 @@ object TestSafetyCalls {
     val blocked: MutableList<com.dailyquest.app.data.remote.dto.BlockedUserDto> = java.util.Collections.synchronizedList(mutableListOf())
     @Volatile var reportFailure: Throwable? = null
     @Volatile var blockFailure: Throwable? = null
+    @Volatile var unblockFailure: Throwable? = null
 
-    fun reset() { reports.clear(); calls.clear(); blocked.clear(); reportFailure = null; blockFailure = null }
+    fun reset() { reports.clear(); calls.clear(); blocked.clear(); reportFailure = null; blockFailure = null; unblockFailure = null }
 }
 
 /**

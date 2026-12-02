@@ -132,6 +132,7 @@ fun AccountScreen() {
                         }
                         MenuItem("보유 아이템", "myInventory") { nav.navigate(Routes.INVENTORY) { launchSingleTop = true } }
                         MenuItem("코인 이용 내역", "myCoinHistory") { nav.navigate(Routes.COIN_HISTORY) { launchSingleTop = true } }
+                        MenuItem("차단 관리", "myBlocks") { nav.navigate(Routes.BLOCKED_USERS) { launchSingleTop = true } }
                     }
                     MenuGroup {
                         MenuItem("로그아웃", "myLogout") { auth.logout() }

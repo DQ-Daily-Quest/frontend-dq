@@ -8,7 +8,7 @@
 | S-1 | 다른 사람 방 아래 "신고하기"·"차단하기" 버튼과 창(API 전) | 완료 |
 | S-2 | 사람 신고·차단을 서버에 연결, 사유 8개, 차단 버튼 빨간색 | 완료 |
 | S-3 | 인증 신고·올린 사람 차단(인증 상세·피드, 목록 새로 받기), 방 신고(방 화면 ⋮ 메뉴) | 완료 |
-| S-4 | 마이 화면 "차단 관리"(목록·차단 풀기) | |
+| S-4 | 마이 화면 "차단 관리"(목록·차단 풀기) | 완료 |
 | S-5 | 미션 보내기 `CANNOT_SEND_MISSION` 문구, 실서버 확인, 전체 UI 테스트 | |
 
 ### API (v0.21, 13장)
@@ -97,3 +97,22 @@ main(#30 홈 지도 분홍 테두리)을 먼저 합쳤다(`ce082c7`, 충돌 없�
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 800개 모두 통과.
 - 인증 상세·피드·방 메뉴를 쓰는 기존 UI 테스트 37개(`ProofFlowTest`, `PushNavigationUiTest`, `RoomManageFlowTest`, `SocialFeedUiTest`, `SocialNotificationUiTest`) 모두 통과.
 - 에뮬레이터 화면 확인: 피드 카드 ⋮ 메뉴(신고하기 · 빨간 "OO님 차단하기"), 인증 상세 아래 신고하기 · 빨간 차단하기, 방 ⋮ 메뉴의 "방 신고하기"(방 나가기 위).
+
+## S-4. 마이 → 차단 관리 (2026-12-02)
+
+백엔드 권장("마이 화면에 차단 관리"). 차단 목록 `GET /users/me/blocks`, 차단 풀기 `DELETE /users/me/blocks/{userId}`(S-2에서 연결해 둠).
+
+- 마이 첫 메뉴 묶음 맨 아래(코인 이용 내역 밑)에 "차단 관리"(`myBlocks`). 경로 `my/blocks`(`Routes.BLOCKED_USERS`, 서버 연동 화면 목록에도 넣음).
+- [BlockedUsersScreen.kt](../app/src/main/java/com/dailyquest/app/ui/safety/BlockedUsersScreen.kt) (`blockedUsers`)
+  - 위에 안내: "차단한 사람의 인증은 내 피드와 승인 대기에 보이지 않고, 인증 알림도 오지 않아요. 차단을 풀면 다시 보여요."
+  - 한 줄에 얼굴·이름·"12월 2일 (수) 차단"·"차단 풀기"(`blocked-{id}`, `unblock-{id}`). 서버 순서(최근에 차단한 순) 그대로.
+  - 비어 있으면 "차단한 사람이 없어요."(`blockedUsersEmpty`), 못 받으면 안내와 "다시 시도"(`blockedUsersError`).
+  - 화면에 들어올 때마다 새로 받는다(다른 화면에서 차단했을 수 있다).
+- [BlockedUsersViewModel.kt](../app/src/main/java/com/dailyquest/app/ui/safety/BlockedUsersViewModel.kt): 풀기는 확인 창 없이 바로(되돌리기 쉬움). 풀면 목록에서 빼고 초록 알림 "OO님 차단을 풀었어요.", 그 사람 인증이 다시 보이므로 피드·승인 대기 목록을 다시 받게 한다. 푸는 중에는 그 줄 버튼을 막고("푸는 중…") 두 번 눌러도 한 번만 보낸다. 실패하면 줄을 그대로 두고 빨간 알림.
+
+### 테스트
+
+- 새 단위 테스트 `BlockedUsersViewModelTest` (4개): 목록 받기(서버 순서), 못 받으면 안내·다시 받기, 풀면 목록에서 빼고 알림·목록 다시 받기(두 번 눌러도 한 번), 실패하면 그대로·빨간 알림.
+- 새 UI 테스트 `BlockedUsersTest` (4개, 가짜 서버): 빈 목록 안내, 목록과 날짜·차단 풀기(`unblock:7`, 남은 사람 그대로), 다른 데서 차단한 사람이 다시 들어오면 보임, 풀기 실패면 줄 유지·빨간 알림. `MyRoomTest` 3개도 통과(마이 화면).
+- `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 804개 모두 통과.
+- 에뮬레이터 화면 확인: 마이 메뉴의 "차단 관리", 차단 관리 화면(안내, 두 사람, 날짜, 차단 풀기).
