@@ -7,7 +7,7 @@
 |---|---|---|
 | S-1 | 다른 사람 방 아래 "신고하기"·"차단하기" 버튼과 창(API 전) | 완료 |
 | S-2 | 사람 신고·차단을 서버에 연결, 사유 8개, 차단 버튼 빨간색 | 완료 |
-| S-3 | 인증 신고(인증 상세·피드, 신고 뒤 목록 새로 받기), 방 신고(방 화면 ⋮ 메뉴) | |
+| S-3 | 인증 신고·올린 사람 차단(인증 상세·피드, 목록 새로 받기), 방 신고(방 화면 ⋮ 메뉴) | 완료 |
 | S-4 | 마이 화면 "차단 관리"(목록·차단 풀기) | |
 | S-5 | 미션 보내기 `CANNOT_SEND_MISSION` 문구, 실서버 확인, 전체 UI 테스트 | |
 
@@ -63,3 +63,37 @@ main(#30 홈 지도 분홍 테두리)을 먼저 합쳤다(`ce082c7`, 충돌 없�
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 798개 모두 통과.
 - 에뮬레이터 화면 확인: 빨간 차단하기 버튼, 사유 8개(2×4)와 설명 칸이 있는 신고 창, 설명이 있는 차단 창.
 - 실서버 확인은 S-5에서 한다(신고는 운영자 메일로 가므로 승인받고).
+
+## S-3. 인증·방 신고, 인증에서 차단 (2026-12-02)
+
+백엔드가 정한 "넣을 곳"(api.md 13장 첫 줄: 인증 상세·피드, 멤버 프로필, 룸 화면 더보기 메뉴에 "신고"와 "차단") 중 남은 두 곳을 넣었다.
+
+### 공용 신고·차단
+
+화면마다 따로 만들지 않고 하나로 모았다. S-2의 `UserSafetyViewModel`(사람 방 전용)은 없앴다.
+
+- [SafetyViewModel.kt](../app/src/main/java/com/dailyquest/app/ui/safety/SafetyViewModel.kt): 열린 창 `SafetyRequest`(신고: 대상·ID·제목 / 차단: 사람·이름), 사유·설명, 보내는 중, 알림, 결과 `SafetyDone`(신고함 / 차단함).
+  - **인증을 신고하거나 사람을 차단하면** 그 인증(들)이 내 피드·승인 대기에서 빠지므로(api.md 13.1·13.2) `proofSync.notifyChanged`로 피드·승인 대기·미션 목록을 다시 받게 한다. 사람·방 신고는 화면에 변화가 없어 다시 받지 않는다.
+- [SafetyDialogs.kt](../app/src/main/java/com/dailyquest/app/ui/safety/SafetyDialogs.kt): `rememberSafety(key) { done -> }` 한 줄로 창(신고 창·차단 확인 창)과 알림을 그린다. 차단 확인 창 태그는 `blockConfirm`·`blockCancel`(S-2의 `userBlock*`에서 바꿈).
+
+### 넣은 곳
+
+| 화면 | 신고 | 차단 | 받아 주면 |
+|---|---|---|---|
+| 사람 방(S-2) | 사람(USER) "OO님을 신고할까요?" | 그 사람 | 차단이면 이전 화면 |
+| 인증 상세 | 이 인증(PROOF) "이 인증을 신고할까요?" (`proofReport`) | 올린 사람 (`proofBlockAuthor`, 빨강) | 이전 화면(목록은 다시 받음) |
+| 피드 카드 ⋮ (`feedMenu-{id}`) | 이 인증 (`feedReport-{id}`) | "OO님 차단하기"(빨강, `feedBlock-{id}`) | 피드에 그대로, 목록 다시 받음 |
+| 방 화면 ⋮ 메뉴 | 이 방(ROOM) "이 방을 신고할까요?" (`menuReport`, 방 나가기 위) | — | 알림만 |
+
+- 내가 올린 인증(상세·피드 카드)에는 신고·차단을 두지 않는다. 방장이면 "방 신고하기"가 없다(서버도 409 `CANNOT_REPORT_SELF`).
+- 방 ⋮ 메뉴는 원래 멤버에게만 있다. 공개 방을 둘러보는 비멤버는 방 신고를 할 곳이 없다(서버는 공개 방이면 허용). 필요하면 나중에 공개 방 미리보기에 넣는다.
+- 미션 신고(MISSION)는 백엔드의 "넣을 곳"에 없어 넣지 않았다.
+
+### 테스트
+
+- 새 단위 테스트 `SafetyViewModelTest` (7개): 사유 없으면 안 보냄, 사람 신고(사유·설명, 목록 그대로), 인증 신고는 목록 다시 받음, 방 신고, 설명 500자·다시 열면 비움, 차단은 목록 다시 받음, 실패하면 창 유지·빨간 알림. (`UserSafetyViewModelTest`는 지움)
+- 새 UI 테스트 `ProofRoomSafetyTest` (6개, 가짜 서버): 인증 상세에서 인증 신고(`PROOF 7301 SEXUAL`) 후 피드로 돌아감, 인증 상세에서 올린 사람 차단(`block:7`) 후 돌아감, 내 인증에는 버튼 없음, 피드 카드 ⋮로 신고·차단(내 카드엔 ⋮ 없음, 피드를 다시 받음), 방장 방에는 "방 신고하기" 없음, 멤버 방에서 방 신고(`ROOM 9103 HATE`).
+- `UserRoomSafetyTest` 4개(태그만 바꿈) 통과.
+- `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 800개 모두 통과.
+- 인증 상세·피드·방 메뉴를 쓰는 기존 UI 테스트 37개(`ProofFlowTest`, `PushNavigationUiTest`, `RoomManageFlowTest`, `SocialFeedUiTest`, `SocialNotificationUiTest`) 모두 통과.
+- 에뮬레이터 화면 확인: 피드 카드 ⋮ 메뉴(신고하기 · 빨간 "OO님 차단하기"), 인증 상세 아래 신고하기 · 빨간 차단하기, 방 ⋮ 메뉴의 "방 신고하기"(방 나가기 위).

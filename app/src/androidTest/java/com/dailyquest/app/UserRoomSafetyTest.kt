@@ -77,16 +77,16 @@ class UserRoomSafetyTest {
     @Test fun blockAsksFirstThenLeavesTheRoom() {
         openRoomOf(8)
         compose.onNodeWithTag("userBlock").performScrollTo().performClick()
-        waitTag("userBlockConfirm")
+        waitTag("blockConfirm")
         // 차단하면 무엇이 바뀌는지 알려 준다
         compose.onNodeWithText("서버멤버님의 인증이 내 피드와 승인 대기에 보이지 않고", substring = true).assertExists()
         // 취소하면 아무것도 보내지 않는다
-        compose.onNodeWithTag("userBlockCancel").performClick()
-        waitGone("userBlockConfirm")
+        compose.onNodeWithTag("blockCancel").performClick()
+        waitGone("blockConfirm")
         assertTrue(TestSafetyCalls.calls.isEmpty())
 
         compose.onNodeWithTag("userBlock").performScrollTo().performClick()
-        compose.onNodeWithTag("userBlockConfirm").performClick()
+        compose.onNodeWithTag("blockConfirm").performClick()
         waitGone("userRoom")
         waitToast("서버멤버님을 차단했어요", "성공")
         compose.runOnIdle {
@@ -99,9 +99,9 @@ class UserRoomSafetyTest {
         TestSafetyCalls.blockFailure = IOException("offline")
         openRoomOf(8)
         compose.onNodeWithTag("userBlock").performScrollTo().performClick()
-        compose.onNodeWithTag("userBlockConfirm").performClick()
+        compose.onNodeWithTag("blockConfirm").performClick()
         waitToast("네트워크", "실패")
-        compose.onNodeWithTag("userBlockConfirm").assertExists()
+        compose.onNodeWithTag("blockConfirm").assertExists()
         compose.onNodeWithTag("userRoom").assertExists()
     }
 

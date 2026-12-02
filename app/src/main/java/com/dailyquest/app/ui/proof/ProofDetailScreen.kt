@@ -61,6 +61,8 @@ import androidx.compose.ui.res.painterResource
 import com.dailyquest.app.R
 import com.dailyquest.app.ui.components.DqNoticeChip
 import com.dailyquest.app.ui.components.Txt
+import com.dailyquest.app.data.safety.ReportTarget
+import com.dailyquest.app.ui.safety.rememberSafety
 import com.dailyquest.app.ui.theme.DQColors
 
 fun ProofStatus.label(): String = proofStatusLabel(this)
@@ -83,6 +85,8 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
         viewModel.consumeVoteCompleted()
         nav.backOrHome()
     }
+    // 신고·차단(api.md 13장). 신고한 인증과 차단한 사람의 인증은 내 피드·승인 대기에서 빠지므로 이전 목록으로 돌아간다(목록은 다시 받는다).
+    val safety = d?.let { rememberSafety("proof-${it.proof.proofId}") { nav.backOrHome() } }
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("proofDetail")) {
@@ -116,6 +120,18 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
                     }
                 } else if (d != null && ui.voting) {
                     Txt("처리 중…", size = 12.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 14.dp))
+                }
+                // 다른 사람 인증: 이 인증 신고, 올린 사람 차단. 내 인증에는 두지 않는다(서버도 409).
+                if (d != null && safety != null && !d.isMine(ui.userId)) {
+                    val author = d.proof.user
+                    Row(Modifier.padding(top = 22.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Btn("신고하기", Modifier.weight(1f).height(44.dp).testTag("proofReport"), BtnStyle.Outline, size = 13f) {
+                            safety.openReport(ReportTarget.PROOF, d.proof.proofId, "이 인증을 신고할까요?")
+                        }
+                        Btn("차단하기", Modifier.weight(1f).height(44.dp).testTag("proofBlockAuthor"), BtnStyle.Danger, size = 13f) {
+                            safety.openBlock(author.userId, author.nickname)
+                        }
+                    }
                 }
             }
         }

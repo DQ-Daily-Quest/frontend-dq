@@ -1,4 +1,4 @@
-package com.dailyquest.app.ui.decor
+package com.dailyquest.app.ui.safety
 
 import com.dailyquest.app.data.remote.ApiException
 import com.dailyquest.app.data.remote.ApiResult
@@ -22,9 +22,9 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 
-/** 다른 사람 방의 신고·차단 (사용자 신고·차단, api.md 13장). */
+/** 신고·차단 공용 상태 (사용자 신고·차단 S-2·S-3, api.md 13장). 사람 방·인증 상세·피드·방 메뉴가 함께 쓴다. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class UserSafetyViewModelTest {
+class SafetyViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
@@ -41,63 +41,94 @@ class UserSafetyViewModelTest {
         override suspend fun blocks(): ApiResult<List<BlockedUser>> = ApiResult.Success(emptyList())
     }
 
+    private var changed = 0
+    private fun vm(safety: UserSafety) = SafetyViewModel(safety) { changed++ }
+
     @Test fun `사유를 고르지 않으면 신고하지 않는다`() = runTest(dispatcher) {
         val safety = FakeSafety()
-        val vm = UserSafetyViewModel(7, "test101", safety)
-        vm.openReport()
-        vm.confirmReport()
+        val vm = vm(safety)
+        vm.openReport(ReportTarget.USER, 7, "test101님을 신고할까요?")
+        vm.confirm()
         advanceUntilIdle()
         assertTrue(safety.calls.isEmpty())
-        assertEquals(SafetyDialog.REPORT, vm.ui.value.dialog)
+        assertEquals(SafetyRequest.Report(ReportTarget.USER, 7, "test101님을 신고할까요?"), vm.ui.value.request)
     }
 
-    @Test fun `사용자 신고는 고른 사유와 설명으로 보내고 접수됐다고 알린다`() = runTest(dispatcher) {
+    @Test fun `사람 신고는 사유·설명으로 보내고 접수됐다고 알린다, 목록은 그대로`() = runTest(dispatcher) {
         val safety = FakeSafety()
-        val vm = UserSafetyViewModel(7, "test101", safety)
-        vm.openReport()
+        val vm = vm(safety)
+        vm.openReport(ReportTarget.USER, 7, "t")
         vm.chooseReason(ReportReason.HARASSMENT)
         vm.editDetail("계속 괴롭혀요")
-        vm.confirmReport()
+        vm.confirm()
         advanceUntilIdle()
         assertEquals(listOf("report:USER:7:HARASSMENT:계속 괴롭혀요"), safety.calls)
-        assertNull(vm.ui.value.dialog)
+        assertNull(vm.ui.value.request)
         assertEquals("신고가 접수됐어요.", vm.ui.value.message)
         assertFalse(vm.ui.value.messageIsError)
-        assertFalse("신고만 하면 방에 그대로 있다", vm.ui.value.blocked)
+        assertEquals(SafetyDone.Reported(ReportTarget.USER, 7), vm.ui.value.done)
+        assertEquals("사람·방 신고는 화면에 변화가 없어 목록을 다시 받지 않는다", 0, changed)
+    }
+
+    @Test fun `인증 신고는 목록을 다시 받게 한다`() = runTest(dispatcher) {
+        val safety = FakeSafety()
+        val vm = vm(safety)
+        vm.openReport(ReportTarget.PROOF, 55, "이 인증을 신고할까요?")
+        vm.chooseReason(ReportReason.SEXUAL)
+        vm.confirm()
+        advanceUntilIdle()
+        assertEquals(listOf("report:PROOF:55:SEXUAL:"), safety.calls)
+        assertEquals(SafetyDone.Reported(ReportTarget.PROOF, 55), vm.ui.value.done)
+        assertEquals("신고한 인증은 내 피드·승인 대기에서 빠진다", 1, changed)
+        vm.consumeDone()
+        assertNull(vm.ui.value.done)
+    }
+
+    @Test fun `방 신고`() = runTest(dispatcher) {
+        val safety = FakeSafety()
+        val vm = vm(safety)
+        vm.openReport(ReportTarget.ROOM, 9101, "이 방을 신고할까요?")
+        vm.chooseReason(ReportReason.SPAM)
+        vm.confirm()
+        advanceUntilIdle()
+        assertEquals(listOf("report:ROOM:9101:SPAM:"), safety.calls)
+        assertEquals(0, changed)
     }
 
     @Test fun `설명은 500자까지, 다시 열면 사유와 설명이 비어 있다`() {
-        val vm = UserSafetyViewModel(7, "test101", FakeSafety())
-        vm.openReport()
+        val vm = vm(FakeSafety())
+        vm.openReport(ReportTarget.USER, 7, "t")
         vm.editDetail("가".repeat(700))
         assertEquals(500, vm.ui.value.detail.length)
         vm.chooseReason(ReportReason.OTHER)
         vm.dismiss()
-        vm.openReport()
+        vm.openReport(ReportTarget.PROOF, 1, "t")
         assertNull(vm.ui.value.reason)
         assertEquals("", vm.ui.value.detail)
     }
 
-    @Test fun `차단하면 보내고 방에서 나간다`() = runTest(dispatcher) {
+    @Test fun `차단하면 보내고 목록을 다시 받게 한다`() = runTest(dispatcher) {
         val safety = FakeSafety()
-        val vm = UserSafetyViewModel(7, "test101", safety)
-        vm.openBlock()
-        vm.confirmBlock()
+        val vm = vm(safety)
+        vm.openBlock(7, "test101")
+        vm.confirm()
         advanceUntilIdle()
         assertEquals(listOf("block:7"), safety.calls)
-        assertTrue(vm.ui.value.blocked)
+        assertEquals(SafetyDone.Blocked(7), vm.ui.value.done)
         assertEquals("test101님을 차단했어요.", vm.ui.value.message)
+        assertEquals("차단한 사람의 인증은 내 피드·승인 대기에서 빠진다", 1, changed)
     }
 
     @Test fun `실패하면 창을 그대로 두고 빨간 알림`() = runTest(dispatcher) {
         val safety = FakeSafety(ApiResult.Failure(ApiException.Network(IOException("offline"))))
-        val vm = UserSafetyViewModel(7, "test101", safety)
-        vm.openBlock()
-        vm.confirmBlock()
+        val vm = vm(safety)
+        vm.openBlock(7, "test101")
+        vm.confirm()
         advanceUntilIdle()
-        assertEquals("다시 누를 수 있게 창은 그대로", SafetyDialog.BLOCK, vm.ui.value.dialog)
+        assertEquals("다시 누를 수 있게 창은 그대로", SafetyRequest.Block(7, "test101"), vm.ui.value.request)
         assertTrue(vm.ui.value.messageIsError)
-        assertFalse(vm.ui.value.blocked)
+        assertNull(vm.ui.value.done)
         assertFalse(vm.ui.value.sending)
+        assertEquals(0, changed)
     }
 }
