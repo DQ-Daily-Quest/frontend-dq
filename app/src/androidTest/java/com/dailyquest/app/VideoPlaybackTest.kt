@@ -7,6 +7,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.ui.proof.VideoDownloader
 import com.dailyquest.app.ui.proof.VideoDownloads
 import com.dailyquest.app.ui.proof.VideoProofView
@@ -33,6 +35,7 @@ class VideoPlaybackTest {
     private var calls = 0
 
     @Before fun setUp() {
+        AppLocaleManager.setLocale(ctx, "ko")
         dir = File(ctx.cacheDir, "vt_${System.nanoTime()}").also { it.mkdirs() }
         val client = OkHttpClient.Builder().addInterceptor { c ->
             calls++
@@ -87,7 +90,7 @@ class VideoPlaybackTest {
         show("https://example.invalid/proofs/b.mp4")
         waitTag("vThumb"); compose.onNodeWithTag("vThumb").performClick()
         waitTag("vError")
-        compose.onNodeWithTag("vError").assertTextContains("네트워크 문제로 영상을 불러오지 못했어요")
+        compose.onNodeWithTag("vError").assertTextContains(ctx.getString(R.string.proof_video_fetch_network_error))
         mode = "ok"
         compose.onNodeWithTag("vRetry").performClick()
         waitTag("vControl")
@@ -98,6 +101,6 @@ class VideoPlaybackTest {
         show("https://example.invalid/proofs/c.mp4")
         waitTag("vThumb"); compose.onNodeWithTag("vThumb").performClick()
         waitTag("vError")
-        compose.onNodeWithTag("vError").assertTextContains("영상 파일을 찾을 수 없어요")
+        compose.onNodeWithTag("vError").assertTextContains(ctx.getString(R.string.proof_video_fetch_http_error))
     }
 }

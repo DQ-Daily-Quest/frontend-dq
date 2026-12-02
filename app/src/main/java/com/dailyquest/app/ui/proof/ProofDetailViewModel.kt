@@ -30,12 +30,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val REACTION_OUTCOME_UNKNOWN_MESSAGE =
-    "리액션이 처리됐는지 확인하지 못했어요. 최신 상태를 불러왔어요."
+    "__reaction_outcome_unknown__"
 const val DELETE_OUTCOME_UNKNOWN_MESSAGE =
-    "삭제가 처리됐는지 확인하지 못했어요. 자동으로 다시 보내지 않고 최신 상태를 불러왔어요."
+    "__delete_outcome_unknown__"
 
 const val VOTE_OUTCOME_UNKNOWN_MESSAGE =
-    "투표가 처리됐는지 확인하지 못했어요. 자동으로 다시 보내지 않고 최신 상태를 불러왔어요. 내 투표 상태를 확인해 주세요."
+    "__vote_outcome_unknown__"
+const val PROOF_NOTICE_APPROVED_PREFIX = "__proof_notice_approved__:"
+const val PROOF_NOTICE_REJECTED = "__proof_notice_rejected__"
+const val PROOF_NOTICE_VOTED_PREFIX = "__proof_notice_voted__:"
 
 data class ProofDetailUiState(
     val proofId: Long,
@@ -225,12 +228,12 @@ class ProofDetailViewModel(
 
     private fun noticeFor(r: VoteResult, submitter: String?): String = when (r.status) {
         ProofStatus.APPROVED -> {
-            val who = submitter?.let { "${it}님에게 " }.orEmpty()
-            val coins = r.rewardCoins?.let { " 보상 +${it}코인${if (r.streakBonus > 0) "(연속 보너스 +${r.streakBonus})" else ""}이 지급됐어요." }
-            "승인이 확정됐어요.${if (coins != null) " ${who}${coins.trim()}" else ""}"
+            val who = submitter.orEmpty().replace(":", " ")
+            val reward = r.rewardCoins?.toString() ?: ""
+            "$PROOF_NOTICE_APPROVED_PREFIX$who:$reward:${r.streakBonus}"
         }
-        ProofStatus.REJECTED -> "거절이 확정됐어요. 제출자는 다시 인증할 수 있어요."
-        else -> "투표했어요. (승인 ${r.approval.approved} · 거절 ${r.approval.rejected} / 필요 ${r.approval.required})"
+        ProofStatus.REJECTED -> PROOF_NOTICE_REJECTED
+        else -> "$PROOF_NOTICE_VOTED_PREFIX${r.approval.approved}:${r.approval.rejected}:${r.approval.required}"
     }
 
     class Factory(private val proofId: Long, private val container: AppContainer) : ViewModelProvider.Factory {

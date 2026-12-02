@@ -21,6 +21,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class NotificationActionError {
+    NOT_FOUND,
+    MARK_READ_FAILED,
+    MARK_ALL_READ_FAILED,
+}
+
 data class NotificationUiState(
     val userId: Long? = null,
     val unreadOnly: Boolean = false,
@@ -31,7 +37,7 @@ data class NotificationUiState(
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
     val error: String? = null,
-    val actionError: String? = null,
+    val actionError: NotificationActionError? = null,
     val markingAll: Boolean = false,
     /** 읽음 처리 요청이 진행 중인 알림 ID. 같은 알림을 중복 요청하지 않는다. */
     val markingIds: Set<Long> = emptySet(),
@@ -120,8 +126,8 @@ class NotificationViewModel(
                 when {
                     r is ApiResult.Success -> done.copy(items = done.items.map { if (it.id == id) it.copy(isRead = true) else it })
                     r is ApiResult.Failure && (r.error as? ApiException.Http)?.code == ApiErrorCode.NOTIFICATION_NOT_FOUND ->
-                        done.copy(items = done.items.filterNot { it.id == id }, actionError = "이미 삭제되었거나 확인할 수 없는 알림이에요.")
-                    else -> done.copy(actionError = "읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요.")
+                        done.copy(items = done.items.filterNot { it.id == id }, actionError = NotificationActionError.NOT_FOUND)
+                    else -> done.copy(actionError = NotificationActionError.MARK_READ_FAILED)
                 }
             }
             onUnreadChanged()
@@ -142,7 +148,7 @@ class NotificationViewModel(
                     // 다른 기기에서 생긴 변화까지 반영하도록 서버 기준으로 다시 읽는다.
                     load(0, keep = true)
                 }
-                is ApiResult.Failure -> _ui.update { it.copy(markingAll = false, actionError = "모두 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요.") }
+                is ApiResult.Failure -> _ui.update { it.copy(markingAll = false, actionError = NotificationActionError.MARK_ALL_READ_FAILED) }
             }
             onUnreadChanged()
         }

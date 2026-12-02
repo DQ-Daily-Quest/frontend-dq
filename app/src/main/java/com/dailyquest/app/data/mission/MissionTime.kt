@@ -8,7 +8,11 @@ object MissionTime {
     private const val KST_OFFSET_MS = 9L * 3_600_000
     private const val DAY_MS = 86_400_000L
     private val ISO = Regex("""(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?""")
-    private val DAYS = listOf("월", "화", "수", "목", "금", "토", "일")
+
+    data class KstDate(val year: Int, val month: Int, val day: Int, val dayOfWeek: Int)
+    data class KstDateTime(val year: Int, val month: Int, val day: Int, val hour: Int, val minute: Int)
+    enum class RemainingUnit { EXPIRED, UNDER_MINUTE, MINUTES, HOURS, DAYS }
+    data class Remaining(val unit: RemainingUnit, val value: Long = 0)
 
     /** 파싱할 수 없으면 null. 오프셋이 없으면 UTC로 본다(서버 Instant는 항상 Z). */
     fun parse(iso: String?): Long? {
@@ -34,31 +38,32 @@ object MissionTime {
         return "%04d-%02d-%02dT%02d:%02d:%02dZ".format(y, mo, d, s / 3600, s % 3600 / 60, s % 60)
     }
 
-    /** "4월 17일 (목)" */
-    fun kstDateLabel(epochMs: Long): String {
+    /** KST 기준 날짜 필드. dayOfWeek는 0(월)~6(일). */
+    fun kstDate(epochMs: Long): KstDate {
         val days = Math.floorDiv(epochMs + KST_OFFSET_MS, DAY_MS)
-        val (_, mo, d) = civilFromDays(days)
-        return "${mo}월 ${d}일 (${DAYS[Math.floorMod(days + 3, 7L).toInt()]})"
+        val (y, mo, d) = civilFromDays(days)
+        val dayOfWeek = Math.floorMod(days + 3, 7L).toInt()
+        return KstDate(y, mo, d, dayOfWeek)
     }
 
-    /** "4월 17일 23:59" */
-    fun kstDateTimeLabel(epochMs: Long): String {
+    /** KST 기준 날짜+시각 필드. */
+    fun kstDateTime(epochMs: Long): KstDateTime {
         val local = epochMs + KST_OFFSET_MS
-        val (_, mo, d) = civilFromDays(Math.floorDiv(local, DAY_MS))
+        val (y, mo, d) = civilFromDays(Math.floorDiv(local, DAY_MS))
         val min = Math.floorMod(local, DAY_MS) / 60_000
-        return "%d월 %d일 %02d:%02d".format(mo, d, min / 60, min % 60)
+        return KstDateTime(y, mo, d, (min / 60).toInt(), (min % 60).toInt())
     }
 
-    /** 마감까지 남은 시간. 이미 지났으면 "마감". */
-    fun remainingLabel(dueMs: Long, nowMs: Long): String {
+    /** 마감까지 남은 시간 단위/값 계산. 문자열 렌더링은 presentation 레이어에서 처리한다. */
+    fun remaining(dueMs: Long, nowMs: Long): Remaining {
         val left = dueMs - nowMs
-        if (left <= 0) return "마감"
+        if (left <= 0) return Remaining(RemainingUnit.EXPIRED)
         val min = left / 60_000
         return when {
-            min < 1 -> "1분 이내 마감"
-            min < 60 -> "${min}분 남음"
-            min < 24 * 60 -> "${min / 60}시간 남음"
-            else -> "${min / (24 * 60)}일 남음"
+            min < 1 -> Remaining(RemainingUnit.UNDER_MINUTE)
+            min < 60 -> Remaining(RemainingUnit.MINUTES, min)
+            min < 24 * 60 -> Remaining(RemainingUnit.HOURS, min / 60)
+            else -> Remaining(RemainingUnit.DAYS, min / (24 * 60))
         }
     }
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,7 +62,7 @@ fun MemberRow(members: List<Member>, size: Dp, inviteSize: Dp, showInviteLabel: 
                 if (m.story != null) {
                     DqImage(m.story, Modifier.size(size).clip(CircleShape).clickable(onClick = onStory))
                 } else if (m.showsFace) {
-                    ProfileFace(m.face, size, contentDescription = "${m.name} 아바타")
+                    ProfileFace(m.face, size, contentDescription = stringResource(R.string.room_manage_member_avatar_desc_fmt, m.name))
                 } else {
                     DqAvatar(m.avatar!!, size)
                 }
@@ -81,7 +82,7 @@ fun MemberRow(members: List<Member>, size: Dp, inviteSize: Dp, showInviteLabel: 
                     .clickable { },
                 contentAlignment = Alignment.Center,
             ) { DqIcon(R.drawable.ic_plus, 20.dp) }
-            if (showInviteLabel) Txt("초대", size = 11.5f, color = DQColors.Muted)
+            if (showInviteLabel) Txt(stringResource(R.string.room_invite_label_short), size = 11.5f, color = DQColors.Muted)
         }
     }
 }
@@ -100,6 +101,7 @@ fun RoomMemberStrip(
     size: Dp = 52.dp,
     onMember: (Member) -> Unit = {},
 ) {
+    val inviteActionLabel = stringResource(R.string.room_invite_action_label)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         me?.let { MemberFace(it, size, onMember, Modifier.testTag("memberMe")) }
         if (me != null && others.isNotEmpty()) {
@@ -111,12 +113,12 @@ fun RoomMemberStrip(
                 Modifier.padding(4.dp).size(size).clip(CircleShape).background(DQColors.White).border(1.dp, DQColors.Line, CircleShape)
                     .clickable(role = Role.Button, onClick = onInvite)
                     .testTag("roomInvite")
-                    .semantics { contentDescription = "초대하기"; stateDescription = inviteState },
+                    .semantics { contentDescription = inviteActionLabel; stateDescription = inviteState },
                 contentAlignment = Alignment.Center,
             ) {
                 Image(painterResource(R.drawable.ic_plus), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(DQColors.Primary))
             }
-            Txt("초대하기", size = 11.5f, color = DQColors.Muted, maxLines = 1)
+            Txt(inviteActionLabel, size = 11.5f, color = DQColors.Muted, maxLines = 1)
         }
     }
 }
@@ -132,14 +134,19 @@ private fun MemberFace(m: Member, size: Dp, onClick: (Member) -> Unit, modifier:
         StoryRing.SEEN -> DQColors.Line
         null -> Color.Transparent
     }
+    val ringState = when (m.ring) {
+        StoryRing.NEW -> stringResource(R.string.room_member_ring_new)
+        StoryRing.SEEN -> stringResource(R.string.room_member_ring_seen)
+        null -> stringResource(R.string.room_member_ring_none)
+    }
     Column(modifier.width(size + 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier.size(size + 8.dp).clip(CircleShape).border(2.5.dp, ringColor, CircleShape)
                 .clickable(role = Role.Button) { onClick(m) }
                 .testTag("memberFace-${m.id}")
-                .semantics { stateDescription = when (m.ring) { StoryRing.NEW -> "새 인증"; StoryRing.SEEN -> "인증 봄"; null -> "인증 없음" } },
+                .semantics { stateDescription = ringState },
             contentAlignment = Alignment.Center,
-        ) { ProfileFace(m.face, size, contentDescription = "${m.name} 아바타") }
+        ) { ProfileFace(m.face, size, contentDescription = stringResource(R.string.room_manage_member_avatar_desc_fmt, m.name)) }
         Txt(m.name, size = 11.5f, maxLines = 1, color = DQColors.Muted)
         if (m.badge != null) Txt(m.badge, size = 10f, weight = Bold, color = DQColors.Green)
     }
@@ -164,7 +171,7 @@ fun RoomInterior(
         Scaled(358f, height) {
             DqImage(R.drawable.img_room_interior, Modifier.size(358.dp, height.dp))
             avatars.forEach { DqAvatar(it.res, avatarSize, Modifier.at(it.x, it.y)) }
-            Btn("방 꾸미기", Modifier.at(decoX, decoY).size(decoWidth, 30.dp), style = BtnStyle.Soft, size = 12f, onClick = onDeco)
+            Btn(stringResource(R.string.my_room_customize), Modifier.at(decoX, decoY).size(decoWidth, 30.dp), style = BtnStyle.Soft, size = 12f, onClick = onDeco)
         }
     }
 }

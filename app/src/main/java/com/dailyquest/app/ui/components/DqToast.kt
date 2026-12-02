@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -87,6 +88,7 @@ fun DqToastHost(state: DqToastState, modifier: Modifier = Modifier) {
 @Composable
 fun DqToast(text: String, isError: Boolean, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(24.dp)
+    val stateDesc = if (isError) stringResource(R.string.toast_state_error) else stringResource(R.string.toast_state_success)
     Row(
         modifier
             .padding(horizontal = 24.dp)
@@ -98,7 +100,7 @@ fun DqToast(text: String, isError: Boolean, modifier: Modifier = Modifier) {
             .testTag("dqToast")
             // 아이콘과 글자를 한 알림으로 묶는다(화면 읽기 프로그램이 한 번에 읽고, 테스트도 알림 글자를 찾을 수 있음).
             .semantics(mergeDescendants = true) {
-                stateDescription = if (isError) "실패" else "성공"
+                stateDescription = stateDesc
                 liveRegion = LiveRegionMode.Polite
             },
         verticalAlignment = Alignment.CenterVertically,

@@ -16,6 +16,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.data.remote.dto.AvailableItemDto
 import com.dailyquest.app.data.remote.dto.DecorItemDto
 import org.junit.After
@@ -33,6 +36,9 @@ class RoomDecorSaveFlowTest {
     private val desk = DecorItemDto(142, "오크 서랍 책상", "DESK", "https://example.invalid/desk_oak.png", null, "desk_oak")
 
     @Before fun seed() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
         TestDecorCalls.reset()
         TestDecorCalls.availableItems = listOf(
             AvailableItemDto(TestDecorCalls.defaultRoom, ownerCount = 2),
@@ -49,6 +55,7 @@ class RoomDecorSaveFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     private fun waitGone(tag: String) =
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty() }
+    private fun itemsText(n: Int) = compose.activity.getString(R.string.room_decor_status_items_fmt, n)
 
     private fun openEditor() {
         click("홈 · 우리만 (마을 지도)")
@@ -62,7 +69,7 @@ class RoomDecorSaveFlowTest {
 
     private fun addDesk() {
         compose.onNodeWithTag("decorTray_142").performClick()
-        waitFor(hasTestTag("decorEditStatus") and hasText("가구 1개"))
+        waitFor(hasTestTag("decorEditStatus") and hasText(itemsText(1)))
     }
 
     @Test fun saveIsOffUntilSomethingChanges() {
@@ -100,7 +107,7 @@ class RoomDecorSaveFlowTest {
 
         // 다시 편집 화면을 열면 저장된 가구가 들어 있다
         compose.onNodeWithTag("roomDecorEdit").performScrollTo().performClick()
-        waitFor(hasTestTag("decorEditStatus") and hasText("가구 1개"))
+        waitFor(hasTestTag("decorEditStatus") and hasText(itemsText(1)))
         compose.onNodeWithTag("decorSave").assertIsNotEnabled()
     }
 
@@ -112,7 +119,7 @@ class RoomDecorSaveFlowTest {
         waitFor(hasTestTag("decorSave") and hasText("저장"))
         waitFor(toast("네트워크", "실패", substring = true))
         compose.onNodeWithTag("decorEdit").assertExists()
-        compose.onNode(hasTestTag("decorEditStatus") and hasText("가구 1개")).assertExists()
+        compose.onNode(hasTestTag("decorEditStatus") and hasText(itemsText(1))).assertExists()
         compose.onNodeWithTag("decorSave").assertIsEnabled()
 
         TestDecorCalls.failure = null
@@ -128,7 +135,7 @@ class RoomDecorSaveFlowTest {
         waitFor(hasTestTag("decorLeaveCancel"))
         compose.onNodeWithTag("decorLeaveCancel").performClick()
         compose.onNodeWithTag("decorEdit").assertExists()
-        compose.onNode(hasTestTag("decorEditStatus") and hasText("가구 1개")).assertExists()
+        compose.onNode(hasTestTag("decorEditStatus") and hasText(itemsText(1))).assertExists()
 
         Espresso.pressBack()
         waitFor(hasTestTag("decorLeaveConfirm"))

@@ -40,6 +40,7 @@ import com.dailyquest.app.ui.components.LocalDqToast
 import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.room.LocalAppContainer
+import com.dailyquest.app.ui.screens.missionKstDateLabel
 import com.dailyquest.app.ui.theme.DQColors
 
 /**
@@ -94,7 +95,7 @@ private fun BlockedRow(u: BlockedUser, busy: Boolean, onUnblock: () -> Unit) {
         ProfileFace(u.avatar, 44.dp, contentDescription = "${u.nickname} 아바타")
         Column(Modifier.weight(1f)) {
             Txt(u.nickname, size = 15f, weight = Bold, maxLines = 1)
-            MissionTime.parse(u.blockedAt)?.let { Txt("${MissionTime.kstDateLabel(it)} 차단", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp)) }
+            MissionTime.parse(u.blockedAt)?.let { Txt("${missionKstDateLabel(it)} 차단", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp)) }
         }
         Btn(
             if (busy) "푸는 중…" else "차단 풀기", Modifier.height(38.dp).testTag("unblock-${u.userId}"),

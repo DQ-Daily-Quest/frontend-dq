@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.data.remote.dto.AvailableItemDto
 import com.dailyquest.app.data.remote.dto.DecorItemDto
 import com.dailyquest.app.data.remote.dto.DecorationsDto
@@ -34,6 +37,9 @@ class RoomDecorEditTest {
     private val chair = DecorItemDto(143, "세이지 다이닝 체어", "CHAIR", "https://example.invalid/chair_sage.png", null, "chair_sage")
 
     @Before fun seed() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
         TestDecorCalls.reset()
         TestDecorCalls.availableItems = listOf(
             AvailableItemDto(TestDecorCalls.defaultRoom, ownerCount = 2),
@@ -53,6 +59,8 @@ class RoomDecorEditTest {
     private fun remaining(id: Long, text: String) = compose.waitUntil(5_000) {
         compose.onAllNodes(hasTestTag("decorTrayRemaining_$id") and hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     }
+    private fun itemsText(n: Int) = compose.activity.getString(R.string.room_decor_status_items_fmt, n)
+    private fun remainingText(n: Int) = compose.activity.getString(R.string.room_decor_remaining_fmt, n)
 
     private fun openEditor() {
         click("홈 · 우리만 (마을 지도)")
@@ -66,44 +74,44 @@ class RoomDecorEditTest {
 
     @Test fun emptyRoomShowsTrayWithRemainingCounts() {
         openEditor()
-        status("가구 0개")
+        status(itemsText(0))
         compose.onNodeWithTag("decorTray_142").assertExists()
         compose.onNodeWithTag("decorTray_143").assertExists()
         compose.onNodeWithTag("decorTray_9001").assertDoesNotExist() // 기본 방(바닥)은 가구 목록에 없다
-        remaining(142, "남은 2개")
-        remaining(143, "남은 1개")
+        remaining(142, remainingText(2))
+        remaining(143, remainingText(1))
     }
 
     @Test fun addRotateRemoveUpdatesRoomAndCounts() {
         openEditor()
         compose.onNodeWithTag("decorTray_142").performClick()
-        status("가구 1개")
+        status(itemsText(1))
         compose.onNode(hasTestTag("decorEditSelected") and hasText("오크 서랍 책상")).assertExists()
         compose.onNode(hasTestTag("roomView") and hasAnyAncestor(hasTestTag("decorEditRoom")) and hasContentDescription("방, 가구 1개")).assertExists()
-        remaining(142, "남은 1개")
+        remaining(142, remainingText(1))
 
         compose.onNodeWithTag("decorRotateRight").performClick()
-        status("가구 1개") // 돌려도 겹치거나 방 밖으로 나가지 않는다
+        status(itemsText(1)) // 돌려도 겹치거나 방 밖으로 나가지 않는다
         compose.onNodeWithTag("decorRotateLeft").performClick()
-        status("가구 1개")
+        status(itemsText(1))
 
         compose.onNodeWithTag("decorTray_142").performClick()
-        status("가구 2개")
-        remaining(142, "남은 0개")
+        status(itemsText(2))
+        remaining(142, remainingText(0))
 
         compose.onNodeWithTag("decorRemove").performClick()
-        status("가구 1개")
-        remaining(142, "남은 1개")
+        status(itemsText(1))
+        remaining(142, remainingText(1))
         compose.onNodeWithTag("decorEditSelected").assertDoesNotExist()
     }
 
     @Test fun cannotPlaceMoreThanMembersOwn() {
         openEditor()
         compose.onNodeWithTag("decorTray_143").performClick()
-        status("가구 1개")
-        remaining(143, "남은 0개")
+        status(itemsText(1))
+        remaining(143, remainingText(0))
         compose.onNodeWithTag("decorTray_143").performClick()
-        status("가구 1개") // 그대로 (이유는 토스트로 알려 준다)
+        status(itemsText(1)) // 그대로 (이유는 토스트로 알려 준다)
     }
 
     @Test fun savedFurnitureIsLoadedIntoEditor() {
@@ -116,15 +124,15 @@ class RoomDecorEditTest {
             ),
         )
         openEditor()
-        status("가구 1개")
-        remaining(142, "남은 1개")
+        status(itemsText(1))
+        remaining(142, remainingText(1))
     }
 
     @Test fun loadFailureShowsRetry() {
         openEditorWithFailure()
         TestDecorCalls.failure = null
         compose.onNodeWithTag("decorEditRetry").performClick()
-        status("가구 0개")
+        status(itemsText(0))
     }
 
     private fun openEditorWithFailure() {

@@ -4,13 +4,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyquest.app.R
 import com.dailyquest.app.navigation.*
 import com.dailyquest.app.ui.components.*
 import com.dailyquest.app.ui.room.CreateRoomViewModel
-import com.dailyquest.app.ui.room.OUTCOME_UNKNOWN_MESSAGE
 import com.dailyquest.app.ui.theme.DQColors
 
 /** 방 만들기 — 서버(POST /rooms)에 생성한다. 초기 공개 여부는 진입한 탭이 정하고 화면에서 바꿀 수 있다. */
@@ -31,27 +32,27 @@ fun CreateRoomScreen(viewModel: CreateRoomViewModel) {
 
     DqScreen {
         Column(Modifier.testTag("realCreateRoom")) {
-            NavHeader("방 만들기")
+            NavHeader(stringResource(R.string.create_room_title))
             FormBody {
-                FieldLabel("방 이름", first = true)
-                DqTextField(ui.name, viewModel::onNameChange, "2~20자", maxLength = 20)
+                FieldLabel(stringResource(R.string.create_room_field_name), first = true)
+                DqTextField(ui.name, viewModel::onNameChange, stringResource(R.string.create_room_hint_name), maxLength = 20)
                 FieldError(ui.nameError)
-                FieldLabel("방 설명 (선택)")
-                DqTextArea(ui.description, viewModel::onDescriptionChange, "어떤 방인지 소개해 주세요", height = 110.dp)
+                FieldLabel(stringResource(R.string.create_room_field_description_optional))
+                DqTextArea(ui.description, viewModel::onDescriptionChange, stringResource(R.string.create_room_hint_description), height = 110.dp)
                 FieldError(ui.descriptionError)
-                FieldLabel("공개 설정")
+                FieldLabel(stringResource(R.string.create_room_field_visibility))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Chip("우리만 · 비공개", !ui.isPublic) { viewModel.onPublicChange(false) }
-                    Chip("공개", ui.isPublic) { viewModel.onPublicChange(true) }
+                    Chip(stringResource(R.string.create_room_visibility_private), !ui.isPublic) { viewModel.onPublicChange(false) }
+                    Chip(stringResource(R.string.create_room_visibility_public), ui.isPublic) { viewModel.onPublicChange(true) }
                 }
-                InfoNote(if (ui.isPublic) "누구나 공개방 목록에서 참여할 수 있어요." else "초대코드로만 참여할 수 있어요.")
-                FieldLabel("최대 인원")
-                DqTextField(ui.maxMembers, viewModel::onMaxMembersChange, "2~30명", keyboardType = KeyboardType.Number, maxLength = 3)
+                InfoNote(if (ui.isPublic) stringResource(R.string.create_room_visibility_note_public) else stringResource(R.string.create_room_visibility_note_private))
+                FieldLabel(stringResource(R.string.create_room_field_capacity))
+                DqTextField(ui.maxMembers, viewModel::onMaxMembersChange, stringResource(R.string.create_room_hint_max_members), keyboardType = KeyboardType.Number, maxLength = 3)
                 FieldError(ui.maxMembersError)
                 FieldError(ui.serverError)
                 if (ui.outcomeUnknown) {
                     Txt(
-                        OUTCOME_UNKNOWN_MESSAGE, size = 12.5f, color = DQColors.Orange,
+                        stringResource(R.string.create_room_outcome_unknown), size = 12.5f, color = DQColors.Orange,
                         modifier = Modifier.padding(top = 16.dp).testTag("createOutcomeUnknown"),
                     )
                 }
@@ -59,7 +60,7 @@ fun CreateRoomScreen(viewModel: CreateRoomViewModel) {
         }
         BottomCta {
             Btn(
-                if (ui.submitting) "만드는 중…" else "방 만들기",
+                if (ui.submitting) stringResource(R.string.create_room_submitting) else stringResource(R.string.create_room_title),
                 Modifier.fillMaxWidth().height(50.dp),
                 enabled = !ui.submitting,
             ) { viewModel.submit() }

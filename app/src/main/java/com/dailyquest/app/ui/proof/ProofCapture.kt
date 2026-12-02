@@ -47,7 +47,11 @@ class ProofCaptureActions(
  * 촬영 결과는 캐시의 FileProvider URI로 받고, 결과 URI는 [onSelected]로 넘겨 검증·복사는 ViewModel이 한다.
  */
 @Composable
-fun rememberProofCapture(onSelected: (String) -> Unit, onError: (String) -> Unit): ProofCaptureActions {
+fun rememberProofCapture(
+    onSelected: (String) -> Unit,
+    onError: (String) -> Unit,
+    cameraUnavailableMessage: String,
+): ProofCaptureActions {
     val context = LocalContext.current
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -58,7 +62,11 @@ fun rememberProofCapture(onSelected: (String) -> Unit, onError: (String) -> Unit
     }
 
     fun launchSafely(block: () -> Unit) {
-        try { block() } catch (_: ActivityNotFoundException) { onError("이 기기에서 사용할 수 있는 카메라 앱이 없어요. 앨범에서 선택해 주세요.") }
+        try {
+            block()
+        } catch (_: ActivityNotFoundException) {
+            onError(cameraUnavailableMessage)
+        }
     }
 
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->

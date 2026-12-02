@@ -23,6 +23,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+const val SHOP_MSG_ALREADY_OWNED = "__shop_msg_already_owned__"
+const val SHOP_MSG_ALREADY_PURCHASED = "__shop_msg_already_purchased__"
+const val SHOP_MSG_PURCHASE_UNCONFIRMED_RETRY = "__shop_msg_purchase_unconfirmed_retry__"
+const val SHOP_MSG_PURCHASE_COMPLETED_PREFIX = "__shop_msg_purchase_completed__:"
+
 data class ShopUiState(
     val userId: Long? = null,
     val type: ItemType = ItemType.AVATAR,
@@ -203,7 +208,7 @@ class ShopViewModel(
         val userId = _ui.value.userId ?: return
         if (purchaseInFlight) return
         val s = _ui.value
-        if (s.isOwned(item)) { _ui.update { it.copy(message = "이미 보유한 아이템이에요.", messageIsError = true) }; return }
+        if (s.isOwned(item)) { _ui.update { it.copy(message = SHOP_MSG_ALREADY_OWNED, messageIsError = true) }; return }
         val balance = coins()
         if (balance != null && balance < item.price) { _ui.update { it.copy(message = ShopErrorMessages.forApi(insufficient()), messageIsError = true) }; return }
         purchaseInFlight = true
@@ -214,8 +219,8 @@ class ShopViewModel(
                 if (item.itemId in s.unconfirmedIds) {
                     // 이전 요청이 서버에서 처리됐을 수 있으므로 소유 여부를 먼저 확인한다.
                     when (val verdict = verifyOwnership(item.itemId)) {
-                        true -> { finishOwned(gen, item, "이미 구매가 완료된 아이템이에요."); return@launch }
-                        null -> { post(gen, "구매 결과를 확인하지 못했어요. 잠시 후 다시 시도해 주세요."); return@launch }
+                        true -> { finishOwned(gen, item, SHOP_MSG_ALREADY_PURCHASED); return@launch }
+                        null -> { post(gen, SHOP_MSG_PURCHASE_UNCONFIRMED_RETRY); return@launch }
                         false -> _ui.update { it.copy(unconfirmedIds = it.unconfirmedIds - item.itemId) }
                     }
                 }
@@ -223,7 +228,7 @@ class ShopViewModel(
                     is ApiResult.Success -> {
                         if (gen != accountGen) return@launch
                         applyCoins(userId, r.value.remainingCoins)
-                        finishOwned(gen, item, "'${item.name}' 구매가 완료됐어요.", refreshBalance = true)
+                        finishOwned(gen, item, "$SHOP_MSG_PURCHASE_COMPLETED_PREFIX${item.name}", refreshBalance = true)
                     }
                     is ApiResult.Failure -> handleFailure(gen, item, r.error)
                 }
@@ -255,7 +260,7 @@ class ShopViewModel(
                 // 네트워크 오류·타임아웃·5xx: 서버에서 처리됐는지 알 수 없다. 재전송하지 않고 실제 소유 여부를 조회한다.
                 _ui.update { it.copy(unconfirmedIds = it.unconfirmedIds + item.itemId) }
                 when (verifyOwnership(item.itemId)) {
-                    true -> finishOwned(gen, item, "'${item.name}' 구매가 완료됐어요.", refreshBalance = true)
+                    true -> finishOwned(gen, item, "$SHOP_MSG_PURCHASE_COMPLETED_PREFIX${item.name}", refreshBalance = true)
                     false -> {
                         _ui.update { it.copy(unconfirmedIds = it.unconfirmedIds - item.itemId) }
                         post(gen, ShopErrorMessages.PURCHASE_NOT_APPLIED)

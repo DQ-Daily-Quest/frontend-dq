@@ -22,8 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val OUTCOME_UNKNOWN_MESSAGE =
-    "방이 만들어졌는지 확인하지 못했어요. 중복 생성을 막기 위해 자동으로 다시 시도하지 않아요. " +
-        "우리만 탭의 내 방 목록에서 먼저 확인한 뒤, 없을 때만 다시 만들어 주세요."
+    "__create_room_outcome_unknown__"
 
 /**
  * 방 생성(POST /rooms). 서버에 멱등성 키가 없어 이 ViewModel은 요청을 자동 재시도하지 않고,

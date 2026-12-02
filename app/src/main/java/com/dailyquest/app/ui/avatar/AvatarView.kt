@@ -24,7 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.dailyquest.app.R
 import com.dailyquest.app.data.avatar.AvatarModelFetcher
 import com.dailyquest.app.data.avatar.AvatarPart
 import com.dailyquest.app.data.avatar.AvatarModels
@@ -326,8 +328,8 @@ private fun androidx.compose.foundation.layout.BoxScope.AvatarStatusOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("아바타를 불러오지 못했어요", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onRetry, modifier = Modifier.testTag("avatarViewRetry")) { Text("다시 시도") }
+            Text(stringResource(R.string.avatar_view_load_failed), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onRetry, modifier = Modifier.testTag("avatarViewRetry")) { Text(stringResource(R.string.common_retry)) }
         }
         is AvatarLoadStatus.Ready -> Unit
     }

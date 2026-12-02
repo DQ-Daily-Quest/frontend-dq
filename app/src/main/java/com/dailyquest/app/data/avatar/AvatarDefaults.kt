@@ -14,10 +14,10 @@ object AvatarDefaults {
     fun modelUrl(gender: AvatarGender, code: String) = "$ASSET_BASE/${folder(gender)}/$code.glb"
 
     /** 피부 3톤. 체형마다 같은 색의 코드가 다르다(서버가 처음 입히는 피부는 체형별 첫 번째: 남 아이보리, 여 피치). */
-    enum class SkinTone(val label: String, val argb: Long, val maleCode: String, val femaleCode: String) {
-        IVORY("아이보리", 0xFFF6E3D3, "DQ_Boy_01_Body", "DQ_Body_BoySkin"),
-        PEACH("피치", 0xFFF3C4AE, "DQ_Boy_01_Body_GirlSkin", "DQ_Body"),
-        BROWN("브라운", 0xFF9A6545, "DQ_Boy_01_Body_DeepBrown", "DQ_Body_DeepBrown");
+    enum class SkinTone(val key: String, val argb: Long, val maleCode: String, val femaleCode: String) {
+        IVORY("ivory", 0xFFF6E3D3, "DQ_Boy_01_Body", "DQ_Body_BoySkin"),
+        PEACH("peach", 0xFFF3C4AE, "DQ_Boy_01_Body_GirlSkin", "DQ_Body"),
+        BROWN("brown", 0xFF9A6545, "DQ_Boy_01_Body_DeepBrown", "DQ_Body_DeepBrown");
 
         fun code(gender: AvatarGender) = if (gender == AvatarGender.MALE) maleCode else femaleCode
     }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dailyquest.app.R
@@ -63,7 +64,7 @@ fun HomeHeader(scope: Scope, variantB: Boolean = false) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (variantB) DqIcon(R.drawable.ic_logo_mark_sm, 30.dp, width = 34.dp, height = 30.dp)
                 else DqIcon(R.drawable.ic_logo_mark, 34.dp, width = 38.dp, height = 34.dp)
-                Txt("Daily Quest", size = 24f, weight = Black, modifier = Modifier.offset(y = (-3).dp))
+                Txt(stringResource(R.string.app_name), size = 24f, weight = Black, modifier = Modifier.offset(y = (-3).dp))
             }
             Box(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
@@ -91,6 +92,8 @@ fun HomeHeader(scope: Scope, variantB: Boolean = false) {
 
 @Composable
 fun ScopeToggle(scope: Scope, wide: Boolean, onScope: (Scope) -> Unit, modifier: Modifier = Modifier) {
+    val publicLabel = stringResource(R.string.scope_public)
+    val privateLabel = stringResource(R.string.scope_private)
     val outer = RoundedCornerShape(if (wide) 21.dp else 20.dp)
     Box(Modifier.fillMaxWidth().then(modifier), contentAlignment = Alignment.Center) {
         Row(
@@ -99,7 +102,7 @@ fun ScopeToggle(scope: Scope, wide: Boolean, onScope: (Scope) -> Unit, modifier:
                 .background(DQColors.White, outer)
                 .padding(4.dp),
         ) {
-            listOf(Scope.Public to "공개", Scope.Private to "비공개").forEach { (s, label) ->
+            listOf(Scope.Public to publicLabel, Scope.Private to privateLabel).forEach { (s, label) ->
                 val on = s == scope
                 val icon = when {
                     s == Scope.Public && on -> R.drawable.ic_globe_white
@@ -111,6 +114,7 @@ fun ScopeToggle(scope: Scope, wide: Boolean, onScope: (Scope) -> Unit, modifier:
                 Row(
                     Modifier.weight(1f).fillMaxHeight().clip(shape)
                         .background(if (on) DQColors.Primary else Color.Transparent)
+                        .testTag(if (s == Scope.Public) "scopePublic" else "scopePrivate")
                         .clickable(role = Role.Tab) { if (!on) onScope(s) },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),

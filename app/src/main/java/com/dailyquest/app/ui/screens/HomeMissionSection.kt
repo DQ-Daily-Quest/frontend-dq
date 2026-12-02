@@ -19,10 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dailyquest.app.R
-import com.dailyquest.app.data.mission.MissionTime
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.Routes
 import com.dailyquest.app.navigation.switchTo
@@ -50,18 +50,18 @@ fun HomeMissionSection() {
     val open = { rm: RoomMission -> nav.navigate(Routes.missionDetail(rm.mission.missionId, rm.roomId)) }
 
     SheetHead {
-        Txt("오늘의 미션", size = 17f, weight = Bold)
-        Txt(MissionTime.kstDateLabel(System.currentTimeMillis()), size = 12f, color = DQColors.Muted)
+        Txt(stringResource(R.string.mission_origin_today), size = 17f, weight = Bold)
+        Txt(missionKstDateLabel(System.currentTimeMillis()), size = 12f, color = DQColors.Muted)
     }
     Column(Modifier.padding(top = 8.dp).testTag("homeMissions"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
-            ui.initialLoading || (!ui.loaded && ui.error == null) -> MissionEmptyNote("미션을 불러오는 중이에요.")
+            ui.initialLoading || (!ui.loaded && ui.error == null) -> MissionEmptyNote(stringResource(R.string.mission_loading))
             ui.error != null && !ui.loaded -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(ui.error.orEmpty(), size = 12f, color = DQColors.Orange, modifier = Modifier.weight(1f).testTag("homeMissionsError"))
-                Btn("다시 시도", Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) { vm.retry() }
+                Btn(stringResource(R.string.common_retry), Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) { vm.retry() }
             }
-            ui.groups.isEmpty() -> MissionEmptyNote("참여한 방이 없어요. 방에 참여하면 오늘의 미션이 보여요.", Modifier.testTag("homeMissionsNoRooms"))
-            ui.appMissions.isEmpty() -> MissionEmptyNote("오늘의 미션이 아직 없어요.", Modifier.testTag("homeMissionsEmpty"))
+            ui.groups.isEmpty() -> MissionEmptyNote(stringResource(R.string.mission_no_rooms), Modifier.testTag("homeMissionsNoRooms"))
+            ui.appMissions.isEmpty() -> MissionEmptyNote(stringResource(R.string.home_missions_empty_today), Modifier.testTag("homeMissionsEmpty"))
             else -> ui.appMissions.forEach { rm -> MissionCard(rm.mission, rm.roomName, ui.userId, now) { open(rm) } }
         }
         if (ui.error != null && ui.loaded) Txt(ui.error.orEmpty(), size = 11.5f, color = DQColors.Orange)
@@ -72,7 +72,7 @@ fun HomeMissionSection() {
     val senderFaces = rememberUserFaces(friends.take(HOME_FRIEND_LIMIT).mapNotNull { it.mission.createdBy?.userId })
     SheetHead(Modifier.padding(top = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt("친구가 보낸 미션", size = 15f, weight = Bold)
+            Txt(stringResource(R.string.home_friend_mission_title), size = 15f, weight = Bold)
             if (friends.isNotEmpty()) {
                 Box(Modifier.size(20.dp).background(DQColors.Primary, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                     Txt("${friends.size}", size = 11f, weight = Bold, color = DQColors.White, modifier = Modifier.testTag("homeFriendCount"))
@@ -81,13 +81,13 @@ fun HomeMissionSection() {
         }
         if (friends.size > HOME_FRIEND_LIMIT) {
             Txt(
-                "더보기 ›", size = 12f, color = DQColors.Muted,
+                stringResource(R.string.home_friend_view_more), size = 12f, color = DQColors.Muted,
                 modifier = Modifier.clickable { nav.switchTo(Routes.MISSIONS) },
             )
         }
     }
     if (ui.loaded && friends.isEmpty()) {
-        MissionEmptyNote("받은 미션이 없어요.", Modifier.testTag("homeFriendEmpty"))
+        MissionEmptyNote(stringResource(R.string.home_friend_empty), Modifier.testTag("homeFriendEmpty"))
         return
     }
     if (friends.isEmpty()) return
@@ -104,16 +104,29 @@ fun HomeMissionSection() {
                         ).testTag("friendMission-${m.missionId}"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProfileFace(m.createdBy?.userId?.let { senderFaces[it] }, 34.dp, contentDescription = m.createdBy?.nickname?.let { "$it 아바타" })
+                    ProfileFace(
+                        m.createdBy?.userId?.let { senderFaces[it] },
+                        34.dp,
+                        contentDescription = m.createdBy?.nickname?.let { stringResource(R.string.home_friend_avatar_desc_fmt, it) },
+                    )
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Txt("${m.createdBy?.nickname ?: "멤버"}님이 보낸 미션 · ${rm.roomName}", size = 10f, color = DQColors.Muted, maxLines = 1)
+                        Txt(
+                            stringResource(
+                                R.string.home_friend_sender_fmt,
+                                m.createdBy?.nickname ?: stringResource(R.string.mission_member_fallback),
+                                rm.roomName,
+                            ),
+                            size = 10f,
+                            color = DQColors.Muted,
+                            maxLines = 1,
+                        )
                         Txt(m.content, size = 12.5f, weight = Bold, maxLines = 1)
                     }
                     Row(Modifier.width(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         DqIcon(R.drawable.ic_coin_sm, 18.dp)
                         Txt("+${m.rewardCoins}", size = 12.5f, weight = Bold)
                     }
-                    Btn("보기", Modifier.size(56.dp, 30.dp), style = BtnStyle.Soft, size = 12f) { open(rm) }
+                    Btn(stringResource(R.string.home_friend_view_action), Modifier.size(56.dp, 30.dp), style = BtnStyle.Soft, size = 12f) { open(rm) }
                 }
             }
         }

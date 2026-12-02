@@ -25,8 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyquest.app.R
 import com.dailyquest.app.data.proof.PreparedMedia
 import com.dailyquest.app.data.proof.ProofMediaType
 import com.dailyquest.app.data.proof.ProofValidation
@@ -44,6 +46,10 @@ import com.dailyquest.app.ui.components.InfoNote
 import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.theme.DQColors
+import com.dailyquest.app.ui.proof.PROOF_MEDIA_REQUIRED
+import com.dailyquest.app.ui.proof.PROOF_NOT_SENT_RETRY
+import com.dailyquest.app.ui.proof.PROOF_OUTCOME_UNKNOWN_MESSAGE
+import com.dailyquest.app.ui.proof.PROOF_UPLOAD_CANCELLED
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -52,7 +58,11 @@ import kotlinx.coroutines.withContext
 fun ProofSubmitScreen(missionId: Long, roomId: Long, viewModel: ProofSubmitViewModel) {
     val nav = LocalNav.current
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    val capture = rememberProofCapture(viewModel::onMediaSelected) { msg -> viewModel.onMediaError(msg) }
+    val capture = rememberProofCapture(
+        onSelected = viewModel::onMediaSelected,
+        onError = { msg -> viewModel.onMediaError(msg) },
+        cameraUnavailableMessage = stringResource(R.string.proof_capture_no_camera_app),
+    )
 
     LaunchedEffect(ui.done) {
         val done = ui.done ?: return@LaunchedEffect
@@ -63,61 +73,61 @@ fun ProofSubmitScreen(missionId: Long, roomId: Long, viewModel: ProofSubmitViewM
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("proofSubmit")) {
-            NavHeader("미션 인증하기", divider = true)
+            NavHeader(stringResource(R.string.proof_submit_title), divider = true)
             FormBody {
                 val media = ui.media
                 if (media != null) {
                     MediaPreview(media)
                     if (!ui.busy) {
                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Btn("선택 취소", Modifier.weight(1f).height(40.dp), BtnStyle.Outline, size = 13f) { viewModel.clearMedia() }
+                            Btn(stringResource(R.string.proof_submit_clear_selection), Modifier.weight(1f).height(40.dp), BtnStyle.Outline, size = 13f) { viewModel.clearMedia() }
                         }
                     }
                 } else {
-                    Txt("사진이나 영상으로 인증해요", size = 14f, weight = Bold, modifier = Modifier.padding(start = 4.dp))
+                    Txt(stringResource(R.string.proof_submit_media_prompt), size = 14f, weight = Bold, modifier = Modifier.padding(start = 4.dp))
                 }
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val enabled = !ui.busy
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Btn("사진 촬영", Modifier.weight(1f).height(44.dp).testTag("proofTakePhoto"), BtnStyle.Soft, size = 13f, enabled = enabled) { capture.takePhoto() }
-                        Btn("영상 촬영", Modifier.weight(1f).height(44.dp).testTag("proofRecordVideo"), BtnStyle.Soft, size = 13f, enabled = enabled) { capture.recordVideo() }
+                        Btn(stringResource(R.string.proof_submit_take_photo), Modifier.weight(1f).height(44.dp).testTag("proofTakePhoto"), BtnStyle.Soft, size = 13f, enabled = enabled) { capture.takePhoto() }
+                        Btn(stringResource(R.string.proof_submit_record_video), Modifier.weight(1f).height(44.dp).testTag("proofRecordVideo"), BtnStyle.Soft, size = 13f, enabled = enabled) { capture.recordVideo() }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Btn("앨범 사진", Modifier.weight(1f).height(44.dp).testTag("proofPickPhoto"), BtnStyle.Outline, size = 13f, enabled = enabled) { capture.pickPhoto() }
-                        Btn("앨범 영상", Modifier.weight(1f).height(44.dp).testTag("proofPickVideo"), BtnStyle.Outline, size = 13f, enabled = enabled) { capture.pickVideo() }
+                        Btn(stringResource(R.string.proof_submit_pick_photo), Modifier.weight(1f).height(44.dp).testTag("proofPickPhoto"), BtnStyle.Outline, size = 13f, enabled = enabled) { capture.pickPhoto() }
+                        Btn(stringResource(R.string.proof_submit_pick_video), Modifier.weight(1f).height(44.dp).testTag("proofPickVideo"), BtnStyle.Outline, size = 13f, enabled = enabled) { capture.pickVideo() }
                     }
                 }
-                ui.mediaError?.let { Txt(it, size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 8.dp, start = 4.dp).testTag("proofMediaError")) }
-                if (ui.preparing) Txt("파일을 확인하는 중이에요…", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+                ui.mediaError?.let { Txt(localizeProofSubmitMessage(it), size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 8.dp, start = 4.dp).testTag("proofMediaError")) }
+                if (ui.preparing) Txt(stringResource(R.string.proof_submit_preparing_file), size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
                 Txt(
-                    "사진 JPG·PNG·WebP · 영상 MP4 · 각 최대 10MB · 영상은 5초 이내",
+                    stringResource(R.string.proof_submit_media_rule),
                     size = 11.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                 )
 
-                FieldLabel("한마디")
-                DqTextArea(ui.text, viewModel::onTextChange, "오늘은 어땠어? (선택)", max = ProofValidation.TEXT_MAX)
+                FieldLabel(stringResource(R.string.proof_submit_note_label))
+                DqTextArea(ui.text, viewModel::onTextChange, stringResource(R.string.proof_submit_note_hint), max = ProofValidation.TEXT_MAX)
                 ui.textError?.let { Txt(it, size = 12f, color = DQColors.Orange, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) }
 
-                InfoNote("승인이 확정되기 전에는 보상이 지급되지 않아요")
+                InfoNote(stringResource(R.string.proof_submit_reward_notice))
                 ui.error?.let {
-                    Txt(it, size = 12.5f, color = DQColors.Orange, modifier = Modifier.padding(top = 12.dp, start = 4.dp).testTag("proofSubmitError"))
+                    Txt(localizeProofSubmitMessage(it), size = 12.5f, color = DQColors.Orange, modifier = Modifier.padding(top = 12.dp, start = 4.dp).testTag("proofSubmitError"))
                 }
             }
         }
         BottomCta {
             val label = when (ui.phase) {
-                SubmitPhase.UPLOADING -> "업로드 중…"
-                SubmitPhase.SUBMITTING -> "제출 중…"
-                SubmitPhase.CHECKING -> "제출 여부 확인 중…"
+                SubmitPhase.UPLOADING -> stringResource(R.string.proof_submit_phase_uploading)
+                SubmitPhase.SUBMITTING -> stringResource(R.string.proof_submit_phase_submitting)
+                SubmitPhase.CHECKING -> stringResource(R.string.proof_submit_phase_checking)
                 SubmitPhase.IDLE -> when {
-                    ui.outcomeUnknown -> "제출 여부 확인하고 다시 시도"
-                    ui.uploaded -> "제출 다시 시도"
-                    ui.error != null -> "다시 시도"
-                    else -> "인증 올리기"
+                    ui.outcomeUnknown -> stringResource(R.string.proof_submit_action_retry_after_check)
+                    ui.uploaded -> stringResource(R.string.proof_submit_action_retry_submit)
+                    ui.error != null -> stringResource(R.string.common_retry)
+                    else -> stringResource(R.string.proof_submit_action_upload)
                 }
             }
             if (ui.phase == SubmitPhase.UPLOADING) {
-                Btn("취소", Modifier.height(54.dp).weight(0.4f).testTag("proofCancelUpload"), BtnStyle.Outline, size = 15f) { viewModel.cancelUpload() }
+                Btn(stringResource(R.string.common_cancel), Modifier.height(54.dp).weight(0.4f).testTag("proofCancelUpload"), BtnStyle.Outline, size = 15f) { viewModel.cancelUpload() }
             }
             Btn(label, Modifier.weight(1f).height(54.dp).testTag("proofSubmitButton"), size = 16f, enabled = ui.canSubmit) { viewModel.submit() }
         }
@@ -142,7 +152,8 @@ private fun MediaPreview(media: PreparedMedia) {
             .border(1.dp, DQColors.Line, shape).testTag("proofPreview"),
         contentAlignment = Alignment.Center,
     ) {
-        thumb?.let { Image(it.asImageBitmap(), "선택한 미디어 미리보기", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        val contentDesc = stringResource(R.string.proof_submit_preview_content_desc)
+        thumb?.let { Image(it.asImageBitmap(), contentDesc, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
 
@@ -152,4 +163,13 @@ private fun decodePreview(media: PreparedMedia): Bitmap? {
     var sample = 1
     while (bounds.outWidth / sample > 1280 || bounds.outHeight / sample > 1280) sample *= 2
     return BitmapFactory.decodeFile(media.file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+}
+
+@Composable
+private fun localizeProofSubmitMessage(message: String): String = when (message) {
+    PROOF_OUTCOME_UNKNOWN_MESSAGE -> stringResource(R.string.proof_submit_outcome_unknown)
+    PROOF_UPLOAD_CANCELLED -> stringResource(R.string.proof_submit_upload_cancelled)
+    PROOF_MEDIA_REQUIRED -> stringResource(R.string.proof_submit_media_required)
+    PROOF_NOT_SENT_RETRY -> stringResource(R.string.proof_submit_not_sent_retry)
+    else -> message
 }

@@ -78,7 +78,7 @@ data class MyMissionsUiState(
 
 /** 미션 탭 상단 필터. 분류는 서버 데이터와 현재 사용자 기준으로만 계산한다. 거절은 재인증이 필요한 미션이다. */
 enum class MissionFilter(val label: String) {
-    ALL("전체"), TODO("미인증"), PENDING("승인 대기"), DONE("완료"), REJECTED("거절"), SENT("보낸 미션")
+    ALL("all"), TODO("todo"), PENDING("pending"), DONE("done"), REJECTED("rejected"), SENT("sent")
 }
 
 /**

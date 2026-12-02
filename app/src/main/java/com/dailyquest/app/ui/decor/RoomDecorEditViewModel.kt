@@ -25,6 +25,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+const val DECOR_MSG_UPDATE_REQUIRED = "__decor_msg_update_required__"
+const val DECOR_MSG_LIMIT_MY_PREFIX = "__decor_msg_limit_my__:"
+const val DECOR_MSG_LIMIT_ROOM_PREFIX = "__decor_msg_limit_room__:"
+const val DECOR_MSG_NO_SPACE = "__decor_msg_no_space__"
+const val DECOR_MSG_PROBLEM_COUNT_PREFIX = "__decor_msg_problem_count__:"
+const val DECOR_MSG_SAVED = "__decor_msg_saved__"
+
 /** 편집 중인 가구 하나. [key]는 화면 안에서만 쓰는 번호다(같은 가구를 여러 개 놓아도 구분). */
 data class EditItem(val key: Long, val item: DecorItem, val placement: FrontPlacement)
 
@@ -137,15 +144,15 @@ class RoomDecorEditViewModel(
         val s = _ui.value
         val spec = f.spec
         when {
-            spec == null -> message("앱을 업데이트해야 놓을 수 있는 가구예요.")
+            spec == null -> message(DECOR_MSG_UPDATE_REQUIRED)
             s.remaining(f) <= 0 -> message(
-                if (myRoom) "${f.item.name}은(는) 가진 ${f.ownerCount}개까지만 놓을 수 있어요."
-                else "${f.item.name}은(는) 방 멤버가 가진 ${f.ownerCount}개까지만 놓을 수 있어요.",
+                if (myRoom) "$DECOR_MSG_LIMIT_MY_PREFIX${f.item.name}:${f.ownerCount}"
+                else "$DECOR_MSG_LIMIT_ROOM_PREFIX${f.item.name}:${f.ownerCount}",
             )
             else -> {
                 val spot = FrontLayout.findFreeSpot(catalog, s.items.map { it.placement }, spec)
                 if (spot == null) {
-                    message("빈 자리가 없어요. 다른 가구를 빼거나 옮겨 주세요.")
+                    message(DECOR_MSG_NO_SPACE)
                 } else {
                     val item = EditItem(nextKey++, f.item, spot)
                     update { it.copy(items = it.items + item, selectedKey = item.key) }
@@ -200,7 +207,7 @@ class RoomDecorEditViewModel(
             _ui.update {
                 it.copy(
                     selectedKey = first.key,
-                    message = "겹치거나 방 밖으로 나간 가구 ${s.problemKeys.size}개를 먼저 옮겨 주세요.",
+                    message = "$DECOR_MSG_PROBLEM_COUNT_PREFIX${s.problemKeys.size}",
                     messageIsError = true,
                 )
             }
@@ -221,7 +228,8 @@ class RoomDecorEditViewModel(
                     uploaded = null
                     _ui.update {
                         it.copy(
-                            saving = false, saved = true, message = "방을 저장했어요.", messageIsError = false,
+                            saving = false, saved = true, message = DECOR_MSG_SAVED,
+                            messageIsError = false,
                             background = r.value.background, items = items, kept = r.value.kept, selectedKey = null,
                         ).withChecks()
                     }

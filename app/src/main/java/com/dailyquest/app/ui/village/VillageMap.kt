@@ -30,11 +30,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.dailyquest.app.R
 import com.dailyquest.app.data.avatar.MapFaces
 import com.dailyquest.app.data.avatar.PersonFace
 import com.dailyquest.app.data.model.Room
@@ -128,6 +130,8 @@ private fun VillageHouseCell(
     onClick: () -> Unit,
 ) {
     val room = house.room
+    val houseContentDesc = stringResource(R.string.village_house_content_desc_fmt, room.name)
+    val enterLabel = stringResource(R.string.village_house_enter_label_fmt, room.name)
     Box(
         Modifier
             .at(house.slot.centerX - VillageLayout.CELL_WIDTH_DP / 2, house.slot.top)
@@ -135,7 +139,7 @@ private fun VillageHouseCell(
     ) {
         Image(
             painter = painterResource(villageHouseDrawable(house.room.roomId)),
-            contentDescription = "${room.name} 집",
+            contentDescription = houseContentDesc,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .size(VillageLayout.HOUSE_SIZE_DP.dp)
@@ -143,7 +147,7 @@ private fun VillageHouseCell(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClickLabel = "${room.name} 입장",
+                    onClickLabel = enterLabel,
                     role = Role.Button,
                     onClick = onClick,
                 )

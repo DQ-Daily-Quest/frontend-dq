@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+const val WITHDRAW_ERROR_AGREE_REQUIRED = "__withdraw_error_agree_required__"
+
 /** 동시에 하나의 요청만 시작되도록 [flag]를 원자적으로 검사하고 올린다. */
 private inline fun <S> MutableStateFlow<S>.beginOnce(isBusy: (S) -> Boolean, mark: (S) -> S): Boolean {
     var started = false
@@ -184,7 +186,7 @@ class WithdrawViewModel(private val repo: ProfileRepository) : ViewModel() {
     /** 동의한 경우에만 최종 확인 단계로 넘어간다. 확인 없이 탈퇴 요청이 나가지 않는다. */
     fun requestConfirm() = _ui.update {
         if (it.saving) it
-        else if (!it.agreed) it.copy(error = "안내 내용에 동의해 주세요.")
+        else if (!it.agreed) it.copy(error = WITHDRAW_ERROR_AGREE_REQUIRED)
         else it.copy(showConfirm = true, error = null)
     }
 

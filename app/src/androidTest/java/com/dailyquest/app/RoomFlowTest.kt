@@ -3,13 +3,16 @@ package com.dailyquest.app
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.espresso.Espresso
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.data.remote.dto.DecorItemDto
 import com.dailyquest.app.data.remote.dto.DecorationsDto
 import com.dailyquest.app.data.remote.dto.PlacementDto
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
+import org.junit.Before
 import retrofit2.HttpException
 import retrofit2.Response
 import org.junit.Assert.assertEquals
@@ -20,6 +23,13 @@ import org.junit.Test
 
 class RoomFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun forceKoreanLocaleForLegacyAssertions() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+    }
 
     private fun click(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
     /** 초대하기 버튼의 상태 설명(우리만 방: "초대코드 ○○○", 공개방: "공개방"). QA 디자인 2단계에서 초대코드 글자 줄 대신. */

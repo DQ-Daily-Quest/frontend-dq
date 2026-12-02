@@ -11,9 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyquest.app.R
 import com.dailyquest.app.data.mission.MissionValidation
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.backOrHome
@@ -28,7 +30,8 @@ import com.dailyquest.app.ui.components.InfoNote
 import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.mission.EditMissionViewModel
-import com.dailyquest.app.ui.mission.MISSION_EDIT_OUTCOME_UNKNOWN_MESSAGE
+import com.dailyquest.app.ui.mission.MISSION_EDIT_LOAD_FORBIDDEN
+import com.dailyquest.app.ui.mission.MISSION_EDIT_NO_CHANGES
 import com.dailyquest.app.ui.mission.MissionDueOption
 import com.dailyquest.app.ui.theme.DQColors
 
@@ -46,33 +49,33 @@ fun EditMissionScreen(viewModel: EditMissionViewModel) {
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("editMission")) {
-            NavHeader("미션 수정", divider = true)
+            NavHeader(stringResource(R.string.edit_mission_title), divider = true)
             when {
-                ui.loading -> Txt("불러오는 중…", size = 13f, color = DQColors.Muted, modifier = Modifier.padding(24.dp))
+                ui.loading -> Txt(stringResource(R.string.common_loading), size = 13f, color = DQColors.Muted, modifier = Modifier.padding(24.dp))
                 ui.loadError != null -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Txt(ui.loadError.orEmpty(), size = 13f, color = DQColors.Orange, modifier = Modifier.testTag("editMissionLoadError"))
-                    Btn("다시 불러오기", Modifier.height(44.dp), size = 14f) { viewModel.load() }
+                    Txt(localizeEditMissionMessage(ui.loadError).orEmpty(), size = 13f, color = DQColors.Orange, modifier = Modifier.testTag("editMissionLoadError"))
+                    Btn(stringResource(R.string.edit_mission_reload), Modifier.height(44.dp), size = 14f) { viewModel.load() }
                 }
                 else -> FormBody {
-                    FieldLabel("미션 내용", first = true)
+                    FieldLabel(stringResource(R.string.send_mission_content_label), first = true)
                     DqTextField(
-                        ui.content, viewModel::onContentChange, "2~100자로 입력해 주세요",
+                        ui.content, viewModel::onContentChange, stringResource(R.string.send_mission_content_hint),
                         height = 50.dp, fontSize = 14.5f, weight = FontWeight.Medium, maxLength = MissionValidation.CONTENT_MAX,
                     )
                     ui.contentError?.let { Txt(it, size = 12f, color = DQColors.Orange, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
 
-                    FieldLabel("기한")
+                    FieldLabel(stringResource(R.string.send_mission_due_label))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("변경 안 함", ui.due == null) { viewModel.onDueChange(null) }
-                        MissionDueOption.entries.forEach { o -> Chip(o.label, o == ui.due) { viewModel.onDueChange(o) } }
+                        Chip(stringResource(R.string.edit_mission_due_keep), ui.due == null) { viewModel.onDueChange(null) }
+                        MissionDueOption.entries.forEach { o -> Chip(dueOptionLabel(o), o == ui.due) { viewModel.onDueChange(o) } }
                     }
-                    InfoNote("기한을 바꾸면 지금부터 선택한 시간 뒤로 설정돼요. 받는 사람과 보상은 바꿀 수 없어요.")
+                    InfoNote(stringResource(R.string.edit_mission_due_note))
                     ui.serverError?.let {
-                        Txt(it, size = 12f, color = DQColors.Orange, modifier = Modifier.padding(start = 4.dp, top = 12.dp).testTag("editMissionError"))
+                        Txt(localizeEditMissionMessage(it).orEmpty(), size = 12f, color = DQColors.Orange, modifier = Modifier.padding(start = 4.dp, top = 12.dp).testTag("editMissionError"))
                     }
                     if (ui.outcomeUnknown) {
                         Txt(
-                            MISSION_EDIT_OUTCOME_UNKNOWN_MESSAGE, size = 12.5f, color = DQColors.Orange,
+                            stringResource(R.string.edit_mission_outcome_unknown), size = 12.5f, color = DQColors.Orange,
                             modifier = Modifier.padding(top = 16.dp).testTag("editMissionOutcomeUnknown"),
                         )
                     }
@@ -82,10 +85,24 @@ fun EditMissionScreen(viewModel: EditMissionViewModel) {
         if (!ui.loading && ui.loadError == null) {
             BottomCta {
                 Btn(
-                    if (ui.submitting) "저장 중…" else "저장하기",
+                    if (ui.submitting) stringResource(R.string.common_saving) else stringResource(R.string.edit_mission_save),
                     Modifier.weight(1f).height(54.dp), size = 16f, enabled = !ui.submitting,
                 ) { viewModel.submit() }
             }
         }
     }
+}
+
+@Composable
+private fun localizeEditMissionMessage(message: String?): String? = when (message) {
+    MISSION_EDIT_LOAD_FORBIDDEN -> stringResource(R.string.mission_edit_load_forbidden)
+    MISSION_EDIT_NO_CHANGES -> stringResource(R.string.mission_edit_no_changes)
+    else -> message
+}
+
+@Composable
+private fun dueOptionLabel(option: MissionDueOption): String = when (option) {
+    MissionDueOption.HOURS_24 -> stringResource(R.string.mission_due_option_24h)
+    MissionDueOption.THREE_DAYS -> stringResource(R.string.mission_due_option_3days)
+    MissionDueOption.WEEK -> stringResource(R.string.mission_due_option_week)
 }

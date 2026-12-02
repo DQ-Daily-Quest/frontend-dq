@@ -4,7 +4,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.data.settings.AppLocaleManager
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -16,6 +19,11 @@ import org.junit.Rule
 /** 방 관리 흐름(FakeApi 기반). 실제 서버에는 어떤 요청도 보내지 않는다. 관리 버튼은 방 헤더의 ⋮ 메뉴에 있다(QA 디자인 1단계). */
 class RoomManageFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun forceKoreanLocale() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+    }
 
     @After fun resetFakeServer() { TestRoomCalls.reset() }
 
@@ -112,7 +120,7 @@ class RoomManageFlowTest {
         openMyRoom(1)
         menu("멤버 관리")
         compose.onNodeWithTag("membersDialog").assertExists()
-        compose.onAllNodesWithText("내보내기")[1].performClick()
+        compose.onNodeWithTag("memberKick-8").performClick()
         compose.onNodeWithText("서버멤버님을 내보낼까요?").assertExists()
         confirm()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("서버멤버").fetchSemanticsNodes().isEmpty() }
@@ -123,7 +131,7 @@ class RoomManageFlowTest {
     fun ownerTransfersOwnershipAndLosesOwnerControls() {
         openMyRoom(1)
         menu("멤버 관리")
-        compose.onAllNodesWithText("방장 위임")[1].performClick()
+        compose.onNodeWithTag("memberTransfer-8").performClick()
         confirm()
         compose.waitUntil(5_000) { TestRoomCalls.calls.any { it.startsWith("transfer") } }
         compose.waitForIdle()

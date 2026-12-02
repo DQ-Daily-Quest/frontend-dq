@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import com.dailyquest.app.R
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
@@ -12,6 +13,11 @@ import org.junit.rules.RuleChain
 
 /** STEP 11: 방 인증 피드와 상세 진입. FakeApi만 사용하며 실서버를 호출하지 않는다. */
 class SocialFeedUiTest {
+    private companion object {
+        const val ROOM_ID = 9101L
+        const val APP_MISSION_ID = 8001L
+    }
+
     private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() { TestRoomCalls.reset(); TestMissionCalls.seeded = true }
@@ -19,16 +25,22 @@ class SocialFeedUiTest {
 
     @After fun resetFakeServer() { TestRoomCalls.reset(); TestMissionCalls.reset(); TestProofCalls.reset() }
 
-    private fun click(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
     private fun waitText(text: String) = compose.waitUntil(5_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
+    private fun openPrivateHomeFromCatalog() {
+        compose.onNode(hasText("01") and hasClickAction()).performClick()
+        waitTag("scopePrivate")
+        compose.onNodeWithTag("scopePrivate").performClick()
+        waitTag("villageHouse-$ROOM_ID")
+    }
+
     private fun openFeed() {
-        click("홈 · 우리만 (마을 지도)"); waitText("서버 내 방 1")
-        compose.onNode(hasText("서버 내 방 1") and hasText("1명")).performClick()
-        waitText("서버 설명 9101")
-        click("미션")
-        waitText("서버 앱 미션 9101")
+        openPrivateHomeFromCatalog()
+        compose.onNodeWithTag("villageHouse-$ROOM_ID", useUnmergedTree = true).performClick()
+        waitTag("roomDetail")
+        compose.onNodeWithTag("roomTab-Mission").performClick()
+        waitTag("mission-$APP_MISSION_ID")
         compose.onNodeWithTag("roomFeed").performScrollTo().performClick()
         waitTag("feed")
     }
@@ -36,7 +48,7 @@ class SocialFeedUiTest {
     @Test fun emptyFeedShowsGuidance() {
         openFeed()
         waitTag("feedEmpty")
-        compose.onNodeWithTag("feedEmpty").assertTextContains("24시간", substring = true)
+        compose.onNodeWithTag("feedEmpty").assertTextEquals(compose.activity.getString(R.string.feed_empty))
     }
 
     @Test fun feedListsItemsAndOpensProofDetailThenBackReturns() {
@@ -101,7 +113,7 @@ class SocialFeedUiTest {
         TestProofCalls.seedPending(7304, 9101, 8001, user = com.dailyquest.app.data.remote.dto.RoomOwnerDto(1, "uitest"))
         openDetail(7304)
         compose.onNodeWithTag("proofDelete").performScrollTo().performClick()
-        compose.onNodeWithText("이 인증을 삭제할까요?").assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.proof_delete_confirm_title)).assertExists()
         assertTrue(TestProofCalls.calls.none { it.startsWith("delete:") })
         compose.onNodeWithTag("proofDeleteConfirm").performClick()
         compose.waitUntil(5_000) { TestProofCalls.calls.contains("delete:7304") }
@@ -109,16 +121,16 @@ class SocialFeedUiTest {
     }
 
     private fun openRoomFeedTab() {
-        click("홈 · 우리만 (마을 지도)"); waitText("서버 내 방 1")
-        compose.onNode(hasText("서버 내 방 1") and hasText("1명")).performClick()
-        waitText("서버 설명 9101")
+        openPrivateHomeFromCatalog()
+        compose.onNodeWithTag("villageHouse-$ROOM_ID", useUnmergedTree = true).performClick()
+        waitTag("roomDetail")
     }
 
     @Test fun roomDetailFeedTabShowsRealFeedNotPlaceholder() {
         TestProofCalls.seedPending(7301, 9101, 8001)
         openRoomFeedTab()
         waitTag("feedItem-7301")
-        compose.onNodeWithText("피드는 아직 서버와 연결되지 않았어요.", substring = true).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.sample_data_banner), substring = true).assertDoesNotExist()
         assertTrue(TestProofCalls.calls.contains("feed:9101"))
         compose.onNodeWithTag("feedItem-7301").performScrollTo().performClick()
         waitTag("proofDetail")
@@ -135,8 +147,7 @@ class SocialFeedUiTest {
     }
 
     @Test fun homeShowsNoSampleBadgeOrSampleRanking() {
-        click("홈 · 우리만 (마을 지도)"); waitText("서버 내 방 1")
-        compose.onNodeWithText("샘플", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("일부 샘플 데이터 포함").assertDoesNotExist()
+        openPrivateHomeFromCatalog()
+        compose.onNodeWithText(compose.activity.getString(R.string.sample_data_banner)).assertDoesNotExist()
     }
 }

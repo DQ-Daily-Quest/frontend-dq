@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +49,6 @@ import com.dailyquest.app.data.model.Room
 import com.dailyquest.app.data.room.RoomSort
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.dailyquest.app.ui.room.JOIN_UNKNOWN_MESSAGE
 import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.ui.room.LocalMyRooms
 import com.dailyquest.app.ui.room.LocalPublicRooms
@@ -86,7 +86,7 @@ import com.dailyquest.app.ui.theme.NotoSansKr
 import com.dailyquest.app.ui.village.villageBackgroundDrawable
 
 // 현재 백엔드에서 지원하는 정렬 방식
-private val FILTERS = listOf("인기", "신규")
+private val FILTERS = listOf(RoomSort.POPULARITY, RoomSort.NEWEST)
 
 // 공개방 카드 전용 UI 데이터
 private data class PublicRoom(
@@ -118,7 +118,9 @@ fun HomePublicScreen() {
     val ui by vm.ui.collectAsStateWithLifecycle()
     // 방에서 돌아와 목록이 다시 보이면 다음 입장은 새로운 진입이다(조회수 요청 중복 방지 해제).
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onListResumed() }
-    val filter = if (ui.sort == RoomSort.NEWEST) "신규" else "인기"
+    val popularLabel = stringResource(R.string.home_filter_popular)
+    val newLabel = stringResource(R.string.home_filter_new)
+    val filter = if (ui.sort == RoomSort.NEWEST) newLabel else popularLabel
     val query = ui.keyword
 
     // 미참여 방을 선택했을 때 표시할 미리보기 (서버 목록 데이터만 사용)
@@ -185,11 +187,7 @@ fun HomePublicScreen() {
                         Box(Modifier.weight(1f)) {
 
                             if (query.isEmpty()) {
-                                Txt(
-                                    "마을, 방 이름 검색",
-                                    size = 13.5f,
-                                    color = DQColors.Muted
-                                )
+                                Txt(stringResource(R.string.home_search_hint), size = 13.5f, color = DQColors.Muted)
                             }
 
                             BasicTextField(
@@ -217,29 +215,22 @@ fun HomePublicScreen() {
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             FILTERS.forEach { f ->
-                                Chip(f, f == filter) { vm.setSort(if (f == "신규") RoomSort.NEWEST else RoomSort.POPULARITY) }
+                                val label = if (f == RoomSort.NEWEST) newLabel else popularLabel
+                                Chip(label, label == filter) { vm.setSort(f) }
                             }
                         }
-                        Btn("+ 방 만들기", Modifier.height(34.dp).width(104.dp), size = 12f) {
+                        Btn(stringResource(R.string.home_create_room), Modifier.height(34.dp).width(104.dp), size = 12f) {
                             nav.navigate(Routes.createRoom(isPublic = true))
                         }
                     }
 
 
                     // 공개방 목록
-                    Txt(
-                        "다른 마을 구경하기",
-                        size = 16f,
-                        weight = Bold,
-                        modifier = Modifier.padding(
-                            top = 16.dp,
-                            start = 4.dp
-                        )
-                    )
+                    Txt(stringResource(R.string.home_public_explore), size = 16f, weight = Bold, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
 
                     Column(Modifier.fillMaxWidth().testTag("publicRoomList")) {
                     when {
-                        ui.initialLoading -> StatusText("공개방을 불러오는 중이에요.")
+                        ui.initialLoading -> StatusText(stringResource(R.string.home_public_loading))
 
                         ui.error != null && publicRooms.isEmpty() -> Column(
                             Modifier.fillMaxWidth().padding(vertical = 32.dp),
@@ -247,12 +238,12 @@ fun HomePublicScreen() {
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Txt(ui.error ?: "", size = 14f, color = DQColors.Muted)
-                            Btn("다시 시도", Modifier.height(36.dp).width(110.dp), size = 12f) { vm.retry() }
+                            Btn(stringResource(R.string.common_retry), Modifier.height(36.dp).width(110.dp), size = 12f) { vm.retry() }
                         }
 
-                        ui.isEmptyForSearch -> StatusText("검색 결과가 없습니다.")
+                        ui.isEmptyForSearch -> StatusText(stringResource(R.string.home_public_empty_search))
 
-                        ui.isEmptyOverall -> StatusText("아직 공개된 방이 없어요.")
+                        ui.isEmptyOverall -> StatusText(stringResource(R.string.home_public_empty_all))
 
                         else -> {
                             ui.error?.let { msg ->
@@ -279,17 +270,17 @@ fun HomePublicScreen() {
                                 }
                             }
                             when {
-                                ui.loadingMore -> StatusText("불러오는 중…")
+                                ui.loadingMore -> StatusText(stringResource(R.string.common_loading))
                                 ui.loadMoreError != null -> Column(
                                     Modifier.fillMaxWidth().padding(top = 12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Txt(ui.loadMoreError ?: "", size = 12f, color = DQColors.Orange)
-                                    Btn("다시 시도", Modifier.height(34.dp).width(110.dp), size = 12f) { vm.loadMore() }
+                                    Btn(stringResource(R.string.common_retry), Modifier.height(34.dp).width(110.dp), size = 12f) { vm.loadMore() }
                                 }
                                 ui.hasNext -> Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
-                                    Btn("더 보기", Modifier.height(36.dp).width(110.dp), size = 12f) { vm.loadMore() }
+                                    Btn(stringResource(R.string.common_view_more), Modifier.height(36.dp).width(110.dp), size = 12f) { vm.loadMore() }
                                 }
                             }
                         }
@@ -371,23 +362,23 @@ private fun RoomPreviewDialog(room: Room, @DrawableRes fallbackHouse: Int, onDis
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     DqIcon(R.drawable.ic_globe, 13.dp)
-                    Txt("공개", size = 11.5f, weight = Bold, color = DQColors.Green)
+                    Txt(stringResource(R.string.scope_public), size = 11.5f, weight = Bold, color = DQColors.Green)
                 }
             }
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 DqIcon(R.drawable.ic_users, 15.dp)
-                val count = "멤버 ${detail?.memberCount ?: room.memberCount}/${detail?.maxMembers ?: room.maxMembers}명"
-                Txt(detail?.owner?.nickname?.let { "$count · 방장 $it" } ?: count, size = 13f, color = DQColors.Muted, modifier = Modifier.testTag("publicPreviewMembers"))
+                val count = stringResource(R.string.home_public_members_fmt, detail?.memberCount ?: room.memberCount, detail?.maxMembers ?: room.maxMembers)
+                Txt(detail?.owner?.nickname?.let { stringResource(R.string.home_public_members_owner_fmt, count, it) } ?: count, size = 13f, color = DQColors.Muted, modifier = Modifier.testTag("publicPreviewMembers"))
             }
             Txt(
-                (detail?.description ?: room.description)?.takeIf { it.isNotBlank() } ?: "친구들과 함께 미션을 수행하는 마을입니다.",
+                (detail?.description ?: room.description)?.takeIf { it.isNotBlank() } ?: stringResource(R.string.home_public_default_description),
                 size = 13.5f, modifier = Modifier.padding(top = 10.dp),
             )
             val notes = listOfNotNull(
                 ui.error,
-                "방 정보를 불러오는 중이에요…".takeIf { detail == null && ui.error == null },
+                stringResource(R.string.home_public_loading_room_info).takeIf { detail == null && ui.error == null },
                 joinUi.error,
-                JOIN_UNKNOWN_MESSAGE.takeIf { joinUi.outcomeUnknown },
+                stringResource(R.string.join_room_outcome_unknown).takeIf { joinUi.outcomeUnknown },
             )
             notes.forEach { Txt(it, size = 12.5f, color = if (it == ui.error || it == joinUi.error) DQColors.Danger else DQColors.Muted, modifier = Modifier.padding(top = 6.dp)) }
 
@@ -408,7 +399,11 @@ private fun RoomPreviewDialog(room: Room, @DrawableRes fallbackHouse: Int, onDis
                 contentAlignment = Alignment.Center,
             ) {
                 Txt(
-                    when { retry -> "다시 시도"; busy -> "입장 중…"; else -> "입장하기" },
+                    when {
+                        retry -> stringResource(R.string.common_retry)
+                        busy -> stringResource(R.string.home_public_joining)
+                        else -> stringResource(R.string.home_public_join)
+                    },
                     size = 15f, weight = Bold, color = if (busy) DQColors.Muted else DQColors.White,
                 )
             }
@@ -417,12 +412,12 @@ private fun RoomPreviewDialog(room: Room, @DrawableRes fallbackHouse: Int, onDis
                     Modifier.weight(1f).height(48.dp).clip(shape).border(1.dp, DQColors.PrimaryStrong, shape)
                         .clickable(enabled = !busy, role = Role.Button, onClick = enter).testTag("publicBrowse"),
                     contentAlignment = Alignment.Center,
-                ) { Txt("둘러보기", size = 14.5f, weight = Bold, color = DQColors.InkGreen) }
+                ) { Txt(stringResource(R.string.home_public_browse), size = 14.5f, weight = Bold, color = DQColors.InkGreen) }
                 Box(
                     Modifier.weight(1f).height(48.dp).clip(shape).border(1.dp, DQColors.Line, shape)
                         .clickable(enabled = !busy, role = Role.Button, onClick = onDismiss).testTag("publicClose"),
                     contentAlignment = Alignment.Center,
-                ) { Txt("닫기", size = 14.5f, weight = Bold, color = DQColors.Muted) }
+                ) { Txt(stringResource(R.string.common_close), size = 14.5f, weight = Bold, color = DQColors.Muted) }
             }
         }
     }
@@ -594,7 +589,7 @@ private fun PublicRoomCard(
                 ProfileFace(
                     ownerFaces[r.room.roomId], 30.dp,
                     Modifier.align(Alignment.TopStart).padding(7.dp).testTag("publicRoomOwner-${r.room.roomId}"),
-                    contentDescription = "방장 아바타",
+                    contentDescription = stringResource(R.string.home_public_owner_avatar_desc),
                 )
             }
 
@@ -615,7 +610,7 @@ private fun PublicRoomCard(
                         )
                 ) {
                     Txt(
-                        "HOT",
+                        stringResource(R.string.home_public_hot),
                         size = 9f,
                         weight = Bold,
                         color = DQColors.Orange
@@ -646,7 +641,7 @@ private fun PublicRoomCard(
         ) {
 
             Txt(
-                "멤버 ${r.room.memberCount}/${r.room.maxMembers}",
+                stringResource(R.string.home_public_members_short_fmt, r.room.memberCount, r.room.maxMembers),
                 size = 11f,
                 color = DQColors.Muted,
                 modifier = Modifier.weight(1f)
@@ -654,13 +649,13 @@ private fun PublicRoomCard(
 
             Txt(
                 if (r.room.joined) {
-                    "참여 중"
+                    stringResource(R.string.home_public_status_joined)
                 } else if (
                     r.room.memberCount >= r.room.maxMembers.toLong()
                 ) {
-                    "만원"
+                    stringResource(R.string.home_public_status_full)
                 } else {
-                    "미참여"
+                    stringResource(R.string.home_public_status_not_joined)
                 },
                 size = 10.8f,
                 weight = Bold,

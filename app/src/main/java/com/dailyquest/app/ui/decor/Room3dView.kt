@@ -37,9 +37,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.dailyquest.app.R
 import com.dailyquest.app.data.avatar.AvatarModelFetcher
 import com.dailyquest.app.data.avatar.AvatarModels
 import com.dailyquest.app.data.decor.FrontPlacedFurniture
@@ -107,7 +109,8 @@ fun Room3dView(
         withFrameNanos { }
         started = true
     }
-    val described = modifier.semantics { contentDescription = "방, 가구 ${furniture.size}개" }.testTag("roomView")
+    val roomDesc = stringResource(R.string.room_view_content_desc_fmt, furniture.size)
+    val described = modifier.semantics { contentDescription = roomDesc }.testTag("roomView")
     if (!render3d) {
         Box(if (onTap != null && onSelect == null) described.clickable(onClick = onTap) else described)
         return
@@ -333,8 +336,8 @@ private fun Room3dScene(
         val roomShown = spots.firstOrNull()?.key?.let { it in shown } == true
         when (loader.status) {
             is RoomLoadStatus.Failed -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("방을 불러오지 못했어요", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { retry++ }, modifier = Modifier.testTag("roomViewRetry")) { Text("다시 시도") }
+                Text(stringResource(R.string.room_view_load_failed), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { retry++ }, modifier = Modifier.testTag("roomViewRetry")) { Text(stringResource(R.string.common_retry)) }
             }
             else -> if (!roomShown) CircularProgressIndicator(Modifier.align(Alignment.Center).testTag("roomViewLoading"))
         }

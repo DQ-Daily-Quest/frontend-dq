@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyquest.app.R
 import com.dailyquest.app.navigation.*
 import com.dailyquest.app.ui.components.*
+import com.dailyquest.app.ui.room.ALREADY_JOINED_CODE_MESSAGE
 import com.dailyquest.app.ui.room.JOIN_UNKNOWN_MESSAGE
 import com.dailyquest.app.ui.room.RoomJoinViewModel
 import com.dailyquest.app.ui.theme.DQColors
@@ -30,24 +33,33 @@ fun JoinRoomScreen(viewModel: RoomJoinViewModel) {
 
     DqScreen {
         Column(Modifier.testTag("realJoinRoom")) {
-            NavHeader("초대코드 참여")
+            NavHeader(stringResource(R.string.join_room_title))
             FormBody {
-                FieldLabel("초대코드", first = true)
-                DqTextField(ui.code, viewModel::onCodeChange, "초대받은 코드를 입력해 주세요", maxLength = 30)
-                InfoNote("코드를 확인한 뒤 해당 방에 참여해요. 이미 참여한 방은 우리만 탭에서 확인할 수 있어요.")
-                (ui.codeError ?: ui.error)?.let { Txt(it, color = DQColors.Orange, modifier = Modifier.padding(top = 16.dp)) }
+                FieldLabel(stringResource(R.string.join_room_field_code), first = true)
+                DqTextField(ui.code, viewModel::onCodeChange, stringResource(R.string.join_room_hint_code), maxLength = 30)
+                InfoNote(stringResource(R.string.join_room_info))
+                (ui.codeError ?: ui.error)?.let {
+                    Txt(localizeJoinMessage(it), color = DQColors.Orange, modifier = Modifier.padding(top = 16.dp))
+                }
                 if (ui.outcomeUnknown) {
-                    Txt(JOIN_UNKNOWN_MESSAGE, size = 12.5f, color = DQColors.Orange,
+                    Txt(stringResource(R.string.join_room_outcome_unknown), size = 12.5f, color = DQColors.Orange,
                         modifier = Modifier.padding(top = 16.dp).testTag("joinOutcomeUnknown"))
                 }
             }
         }
         BottomCta {
             Btn(
-                if (ui.submitting) "참여 중…" else "참여하기",
+                if (ui.submitting) stringResource(R.string.join_room_submitting) else stringResource(R.string.join_room_action),
                 Modifier.fillMaxWidth().height(50.dp),
                 enabled = !ui.submitting,
             ) { viewModel.joinByCode() }
         }
     }
+}
+
+@Composable
+private fun localizeJoinMessage(message: String): String = when (message) {
+    JOIN_UNKNOWN_MESSAGE -> stringResource(R.string.join_room_outcome_unknown)
+    ALREADY_JOINED_CODE_MESSAGE -> stringResource(R.string.join_room_already_joined)
+    else -> message
 }

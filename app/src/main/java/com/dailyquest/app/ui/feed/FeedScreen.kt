@@ -38,9 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dailyquest.app.data.mission.MissionTime
 import com.dailyquest.app.data.proof.PendingProof
 import com.dailyquest.app.data.proof.ProofMediaType
 import com.dailyquest.app.navigation.LocalNav
@@ -54,6 +54,7 @@ import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.data.avatar.PersonFace
 import com.dailyquest.app.ui.avatar.ProfileFace
+import com.dailyquest.app.ui.i18n.localizedKstDateTime
 import com.dailyquest.app.ui.proof.RemoteImage
 import com.dailyquest.app.ui.theme.DQColors
 
@@ -65,7 +66,7 @@ import com.dailyquest.app.ui.theme.DQColors
 fun FeedScreen(roomId: Long, viewModel: FeedViewModel) {
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("feed")) {
-            NavHeader("인증 피드", divider = true)
+            NavHeader(stringResource(R.string.feed_title), divider = true)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 FeedContent(roomId, viewModel)
             }
@@ -89,11 +90,11 @@ fun FeedContent(roomId: Long, viewModel: FeedViewModel, faceOf: (Long) -> Person
         when {
             ui.error != null -> {
                 Txt(ui.error.orEmpty(), size = 13f, color = DQColors.Orange, modifier = Modifier.testTag("feedError"))
-                if (!ui.gone) Btn("다시 시도", Modifier.width(140.dp).height(44.dp).testTag("feedRetry")) { if (ui.loaded) viewModel.refresh() else viewModel.retry() }
-                else Btn("돌아가기", Modifier.width(140.dp).height(44.dp)) { nav.backOrHome() }
+                if (!ui.gone) Btn(stringResource(R.string.common_retry), Modifier.width(140.dp).height(44.dp).testTag("feedRetry")) { if (ui.loaded) viewModel.refresh() else viewModel.retry() }
+                else Btn(stringResource(R.string.feed_back), Modifier.width(140.dp).height(44.dp)) { nav.backOrHome() }
             }
-            !ui.loaded -> Txt("인증 피드를 불러오는 중이에요.", size = 13f, color = FeedColors.Sub, modifier = Modifier.testTag("feedLoading"))
-            ui.items.isEmpty() -> Txt("최근 24시간 동안 올라온 인증이 없어요.", size = 13f, color = FeedColors.Sub, modifier = Modifier.testTag("feedEmpty"))
+            !ui.loaded -> Txt(stringResource(R.string.feed_loading), size = 13f, color = FeedColors.Sub, modifier = Modifier.testTag("feedLoading"))
+            ui.items.isEmpty() -> Txt(stringResource(R.string.feed_empty), size = 13f, color = FeedColors.Sub, modifier = Modifier.testTag("feedEmpty"))
         }
         // 위의 동그라미 줄("최근 24시간 인증")은 뺐다. 방 화면에서는 멤버 얼굴 테두리가 같은 역할을 한다(QA 디자인 4단계).
         ui.items.forEach { p ->
@@ -103,12 +104,17 @@ fun FeedContent(roomId: Long, viewModel: FeedViewModel, faceOf: (Long) -> Person
             ) else null
             FeedRow(p, faceOf(p.user.userId), actions) { open(p) }
         }
-        if (ui.hasNext) Btn("더 보기", Modifier.fillMaxWidth().height(40.dp).testTag("feedMore"), size = 13f, enabled = !ui.loadingMore) { viewModel.loadMore() }
-        if (showRefreshButton && ui.loaded && !ui.gone) Btn("새로고침", Modifier.fillMaxWidth().height(40.dp).testTag("feedRefresh"), BtnStyle.Outline, size = 13f, enabled = !ui.loading) { viewModel.refresh() }
+        if (ui.hasNext) Btn(stringResource(R.string.common_view_more), Modifier.fillMaxWidth().height(40.dp).testTag("feedMore"), size = 13f, enabled = !ui.loadingMore) { viewModel.loadMore() }
+        if (showRefreshButton && ui.loaded && !ui.gone) Btn(stringResource(R.string.feed_refresh), Modifier.fillMaxWidth().height(40.dp).testTag("feedRefresh"), BtnStyle.Outline, size = 13f, enabled = !ui.loading) { viewModel.refresh() }
     }
 }
 
-private fun mediaLabel(t: ProofMediaType) = when (t) { ProofMediaType.VIDEO -> "영상"; ProofMediaType.IMAGE -> "사진"; ProofMediaType.TEXT -> "글" }
+@Composable
+private fun mediaLabel(t: ProofMediaType) = when (t) {
+    ProofMediaType.VIDEO -> stringResource(R.string.feed_media_video)
+    ProofMediaType.IMAGE -> stringResource(R.string.feed_media_image)
+    ProofMediaType.TEXT -> stringResource(R.string.feed_media_text)
+}
 
 /**
  * 피드 카드(QA 디자인 4단계): 왼쪽 프로필 얼굴, 이름(굵게)과 미션, 오른쪽 위 날짜, 그 아래 사진.
@@ -133,14 +139,14 @@ private fun FeedRow(p: PendingProof, face: PersonFace?, actions: FeedActions?, o
             .clickable(onClick = onClick).padding(12.dp).testTag("feedItem-${p.proofId}"),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ProfileFace(face, 44.dp, contentDescription = "${p.user.nickname} 아바타")
+        ProfileFace(face, 44.dp, contentDescription = stringResource(R.string.home_friend_avatar_desc_fmt, p.user.nickname))
         Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Txt(p.user.nickname, size = 14.5f, weight = Bold, color = FeedColors.Body, maxLines = 1)
             Txt(p.missionContent, size = 13f, color = FeedColors.Body, maxLines = 2)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                p.createdAtMs?.let { Txt(MissionTime.kstDateTimeLabel(it), size = 11f, color = FeedColors.Sub) }
+                p.createdAtMs?.let { Txt(localizedKstDateTime(it), size = 11f, color = FeedColors.Sub) }
                 if (actions != null) FeedMenu(p, actions)
             }
             if (p.mediaType != ProofMediaType.TEXT) {

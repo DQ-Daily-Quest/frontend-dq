@@ -3,6 +3,7 @@ package com.dailyquest.app
 import android.graphics.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
@@ -24,6 +25,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.onRoot
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppLocaleManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,6 +47,9 @@ internal fun villageHouses() = SemanticsMatcher("villageHouse-*") {
 class VillageHomeUiTest {
     private val compose = createEmptyComposeRule()
     private var scenario: ActivityScenario<MainActivity>? = null
+    private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun text(@StringRes id: Int, vararg args: Any) = ctx.getString(id, *args)
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() { TestRoomCalls.reset() }
@@ -57,13 +63,15 @@ class VillageHomeUiTest {
     /** 내 방이 [rooms]개인 서버 상태로 앱을 새로 띄워 홈(비공개)을 연다. 방 목록은 활동을 만들 때 받아 오므로 그 전에 개수를 정한다. */
     private fun openHome(rooms: Int) {
         scenario?.close()
+        AppLocaleManager.setLocale(ctx, "ko")
         TestRoomCalls.mineCount = rooms
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitUntil(10_000) {
-            compose.onAllNodes(hasText("홈 · 우리만 (마을 지도)") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasText("01") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNode(hasText("홈 · 우리만 (마을 지도)") and hasClickAction()).performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("내 방 ${rooms}개").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText("01") and hasClickAction()).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("myRoomsCount").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("myRoomsCount").assertTextContains(text(R.string.home_my_rooms_count_fmt, rooms))
         compose.waitForIdle()
     }
 
@@ -99,7 +107,7 @@ class VillageHomeUiTest {
         openHome(0)
         assertEquals(0, houseCount())
         compose.onNodeWithTag("villageBackground").assertIsDisplayed()
-        compose.onNodeWithText("첫 번째 방을 만들거나 초대코드로 참여해 보세요.").assertExists()
+        compose.onNodeWithText(text(R.string.home_empty_rooms)).assertExists()
     }
 
     @Test fun oneAndTwoRoomsGetOneAndTwoHouses() {
@@ -138,8 +146,8 @@ class VillageHomeUiTest {
         openHome(5)
         compose.waitUntil(5_000) { houseCount() >= 5 }
         compose.onAllNodes(villageHouses()).assertCountEquals(5)
-        compose.onNodeWithText("‹ 이전").assertDoesNotExist()
-        compose.onNodeWithText("다음 ›").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.home_prev)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.home_next)).assertDoesNotExist()
         compose.onNodeWithTag("myRoomsPageInfo").assertDoesNotExist()
         scrollVillageTo(9105)
         compose.onNodeWithText("서버 내 방 5").assertIsDisplayed()
@@ -147,15 +155,15 @@ class VillageHomeUiTest {
 
     @Test fun nineRoomsEnablePagingAndKeepEightPerPage() {
         openHome(9)
-        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains("1/2 페이지")
-        compose.onNodeWithText("‹ 이전").assertIsNotEnabled()
-        compose.onNodeWithText("다음 ›").assertIsEnabled()
+        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains(text(R.string.home_page_info_fmt, 1, 2))
+        compose.onNodeWithText(text(R.string.home_prev)).assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.home_next)).assertIsEnabled()
         compose.onAllNodes(villageHouses()).assertCountEquals(8)
         compose.onNodeWithTag("villageHouse-9109").assertDoesNotExist()
-        compose.onNodeWithText("다음 ›").performClick()
-        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains("2/2 페이지")
-        compose.onNodeWithText("‹ 이전").assertIsEnabled()
-        compose.onNodeWithText("다음 ›").assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.home_next)).performClick()
+        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains(text(R.string.home_page_info_fmt, 2, 2))
+        compose.onNodeWithText(text(R.string.home_prev)).assertIsEnabled()
+        compose.onNodeWithText(text(R.string.home_next)).assertIsNotEnabled()
         compose.onAllNodes(villageHouses()).assertCountEquals(1)
         compose.onNodeWithTag("villageHouse-9109", useUnmergedTree = true).assertIsDisplayed()
     }
@@ -165,10 +173,10 @@ class VillageHomeUiTest {
         val firstPageTop = bounds("villageHouse-9101").top
         // 페이지 내부에서 아래로 내린 뒤 페이지를 바꾸면 스크롤이 0으로 초기화되어야 한다.
         swipeVillage(); swipeVillage()
-        compose.onNodeWithText("다음 ›").performClick()
+        compose.onNodeWithText(text(R.string.home_next)).performClick()
         val secondPageTop = bounds("villageHouse-9109").top
         assertTrue("페이지 전환 후 스크롤은 맨 위여야 해요", kotlin.math.abs(secondPageTop - firstPageTop) <= 6)
-        compose.onNodeWithText("‹ 이전").performClick()
+        compose.onNodeWithText(text(R.string.home_prev)).performClick()
         assertTrue("이전 페이지로 돌아와도 맨 위여야 해요", kotlin.math.abs(bounds("villageHouse-9101").top - firstPageTop) <= 6)
     }
 
@@ -184,8 +192,8 @@ class VillageHomeUiTest {
             }
             swipeVillage()
         }
-        compose.onNodeWithText("다음 ›").performClick()
-        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains("2/2 페이지")
+        compose.onNodeWithText(text(R.string.home_next)).performClick()
+        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains(text(R.string.home_page_info_fmt, 2, 2))
         repeat(8) {
             compose.onAllNodes(villageHouses()).fetchSemanticsNodes().forEach { n ->
                 seen += n.config[SemanticsProperties.TestTag].removePrefix("villageHouse-").toLong()
@@ -211,7 +219,7 @@ class VillageHomeUiTest {
 
     @Test fun lastRoomOfManyOpensItsRoomAfterScrolling() {
         openHome(9)
-        compose.onNodeWithText("다음 ›").performClick()
+        compose.onNodeWithText(text(R.string.home_next)).performClick()
         scrollVillageTo(9109)
         compose.onNode(hasTestTag("mapRoomLabel") and hasText("서버 내 방 9", substring = true)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 설명 9109").fetchSemanticsNodes().isNotEmpty() }
@@ -245,17 +253,17 @@ class VillageHomeUiTest {
         val houseMid = compose.onAllNodes(hasTestTag("villageHouse-9101"), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("마을이 위로 올라갔어야 해요", houseMid.isEmpty() || houseMid.first().boundsInRoot.top < houseBefore.top)
         // 바텀시트 위에서 스크롤해도 마을은 움직이지 않는다.
-        compose.onNodeWithText("+ 방 만들기").performTouchInput { swipeUp() }
+        compose.onNodeWithText(text(R.string.home_create_room)).performTouchInput { swipeUp() }
         compose.waitForIdle()
         assertEquals("바텀시트 스크롤이 마을을 움직이면 안 돼요", sheetBefore.left, bounds("myRoomsCount").left)
     }
 
     @Test fun switchingToPublicAndBackKeepsAllHouses() {
         openHome(5)
-        compose.onNodeWithText("공개").performClick()
+        compose.onNodeWithTag("scopePublic").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("서버 공개방 A").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("비공개").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("내 방 5개").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("scopePrivate").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.home_my_rooms_count_fmt, 5)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(5_000) { houseCount() >= 5 }
         assertEquals(5, houseCount())
         assertTrue(compose.onAllNodesWithTag("villageScroll").fetchSemanticsNodes().isNotEmpty())
@@ -263,11 +271,11 @@ class VillageHomeUiTest {
 
     @Test fun pageUiDisappearsAndPageResetsWhenRoomCountDropsToEight() {
         openHome(9)
-        compose.onNodeWithText("다음 ›").performClick()
-        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains("2/2 페이지")
+        compose.onNodeWithText(text(R.string.home_next)).performClick()
+        compose.onNodeWithTag("myRoomsPageInfo").assertTextContains(text(R.string.home_page_info_fmt, 2, 2))
         openHome(8)
-        compose.onNodeWithText("‹ 이전").assertDoesNotExist()
-        compose.onNodeWithText("다음 ›").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.home_prev)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.home_next)).assertDoesNotExist()
         compose.onNodeWithTag("myRoomsPageInfo").assertDoesNotExist()
         compose.onNodeWithTag("villageHouse-9101", useUnmergedTree = true).assertIsDisplayed()
     }

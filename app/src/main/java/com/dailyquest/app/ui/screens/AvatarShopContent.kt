@@ -70,6 +70,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,6 +80,7 @@ import com.dailyquest.app.R
 import com.dailyquest.app.ui.shop.LocalInventory
 import com.dailyquest.app.ui.shop.LocalShop
 import com.dailyquest.app.ui.theme.DQColors
+import com.dailyquest.app.ui.i18n.localizedLabel
 
 /** 카드에 그릴 공통 값. 상점 상품과 보유 아이템을 같은 카드로 보여 준다. [category]·[modelUrl]은 아바타 입어보기(STEP 9-7)에 쓴다. */
 private data class ShopCardData(
@@ -200,10 +202,15 @@ private fun ShopSheetLayout(
                 ),
             ) {
                 if (avatarTab) {
+                    val handleDescription = if (collapsed) {
+                        stringResource(R.string.shop_sheet_expand_product_list_desc)
+                    } else {
+                        stringResource(R.string.shop_sheet_view_large_avatar_desc)
+                    }
                     // 손잡이: 누르면 내리기/올리기.
                     Box(
                         Modifier.fillMaxWidth().height(26.dp).clickable(role = Role.Button, enabled = !settling) { settleTo(!collapsed) }
-                            .semantics { contentDescription = if (collapsed) "상품 목록 올리기" else "아바타 크게 보기" }
+                            .semantics { contentDescription = handleDescription }
                             .testTag("shopSheetHandle"),
                         contentAlignment = Alignment.Center,
                     ) { Box(Modifier.size(40.dp, 4.dp).background(DQColors.Handle, RoundedCornerShape(2.dp))) }
@@ -253,15 +260,23 @@ fun AvatarShopContent(startOwned: Boolean = false) {
     val avatar by avatarVm.ui.collectAsStateWithLifecycle()
     // 아바타 탭에서 고른(입어 보는) 카드. 같은 카드를 다시 누르면 해제한다.
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val localizedShopMessage = shop.message?.let { localizeShopToastMessage(it) }
+    val localizedAvatarMessage = avatar.message?.let { localizeAvatarToastMessage(it) }
     LaunchedEffect(Unit) { if (startOwned) invVm.refresh() }
 
     // 구매가 확정되면 인벤토리를 다시 조회한다(첫 값은 건너뛴다).
     LaunchedEffect(purchaseVersion) { if (purchaseVersion > 0) invVm.refresh() }
-    LaunchedEffect(shop.message) {
-        shop.message?.let { toast.show(it, isError = shop.messageIsError); shopVm.consumeMessage() }
+    LaunchedEffect(shop.message, localizedShopMessage) {
+        shop.message?.let {
+            toast.show(localizedShopMessage ?: it, isError = shop.messageIsError)
+            shopVm.consumeMessage()
+        }
     }
-    LaunchedEffect(avatar.message) {
-        avatar.message?.let { toast.show(it, isError = avatar.messageIsError); avatarVm.consumeMessage() }
+    LaunchedEffect(avatar.message, localizedAvatarMessage) {
+        avatar.message?.let {
+            toast.show(localizedAvatarMessage ?: it, isError = avatar.messageIsError)
+            avatarVm.consumeMessage()
+        }
     }
 
     val type = shop.type
@@ -282,7 +297,7 @@ fun AvatarShopContent(startOwned: Boolean = false) {
     DqScreen {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt("꾸미기", size = 26f, weight = Black, modifier = Modifier.weight(1f))
+                Txt(stringResource(R.string.shop_screen_title_customize), size = 26f, weight = Black, modifier = Modifier.weight(1f))
                 SessionCoinPill("shopCoin")
             }
             Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) {
@@ -293,7 +308,7 @@ fun AvatarShopContent(startOwned: Boolean = false) {
                                 .background(if (type == t) DQColors.White else DQColors.Soft, RoundedCornerShape(17.dp))
                                 .clickable { shopVm.selectType(t); invVm.selectType(t) },
                             contentAlignment = Alignment.Center,
-                        ) { Txt(t.label, weight = Bold, size = 14f) }
+                        ) { Txt(t.localizedLabel(), weight = Bold, size = 14f) }
                     }
                 }
             }
@@ -319,14 +334,14 @@ fun AvatarShopContent(startOwned: Boolean = false) {
                                 Modifier.testTag("shopCategory_${c?.name ?: "ALL"}").clickable { shopVm.selectCategory(c); invVm.selectCategory(c) },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Txt(c?.label ?: "전체", weight = if (category == c) Bold else Medium, size = 14f)
+                                Txt(c?.localizedLabel() ?: stringResource(R.string.shop_category_all), weight = if (category == c) Bold else Medium, size = 14f)
                                 Box(Modifier.padding(top = 9.dp).size(38.dp, 3.dp).background(if (category == c) DQColors.Primary else DQColors.White))
                             }
                         }
                     }
                     Row(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("전체 상품", !ownedOnly, Modifier.testTag("shopTabAll")) { ownedOnly = false }
-                        Chip("보유 아이템", ownedOnly, Modifier.testTag("shopTabOwned")) { ownedOnly = true; invVm.refresh() }
+                        Chip(stringResource(R.string.shop_tab_all_products), !ownedOnly, Modifier.testTag("shopTabAll")) { ownedOnly = false }
+                        Chip(stringResource(R.string.shop_tab_owned_items), ownedOnly, Modifier.testTag("shopTabOwned")) { ownedOnly = true; invVm.refresh() }
                     }
                 },
             ) {
@@ -361,6 +376,26 @@ fun AvatarShopContent(startOwned: Boolean = false) {
     }
 }
 
+@Composable
+private fun localizeAvatarToastMessage(message: String): String = when (message) {
+    com.dailyquest.app.ui.avatar.MY_AVATAR_MSG_EQUIPPED -> stringResource(R.string.my_avatar_message_equipped)
+    com.dailyquest.app.ui.avatar.MY_AVATAR_MSG_HAT_ONLY_REMOVABLE -> stringResource(R.string.my_avatar_message_hat_only_removable)
+    com.dailyquest.app.ui.avatar.MY_AVATAR_MSG_TAKEN_OFF -> stringResource(R.string.my_avatar_message_taken_off)
+    else -> message
+}
+
+@Composable
+private fun localizeShopToastMessage(message: String): String {
+    val completedPrefix = com.dailyquest.app.ui.shop.SHOP_MSG_PURCHASE_COMPLETED_PREFIX
+    return when {
+        message == com.dailyquest.app.ui.shop.SHOP_MSG_ALREADY_OWNED -> stringResource(R.string.shop_msg_already_owned)
+        message == com.dailyquest.app.ui.shop.SHOP_MSG_ALREADY_PURCHASED -> stringResource(R.string.shop_msg_already_purchased)
+        message == com.dailyquest.app.ui.shop.SHOP_MSG_PURCHASE_UNCONFIRMED_RETRY -> stringResource(R.string.shop_msg_purchase_unconfirmed_retry)
+        message.startsWith(completedPrefix) -> stringResource(R.string.shop_msg_purchase_completed_fmt, message.removePrefix(completedPrefix))
+        else -> message
+    }
+}
+
 /**
  * 아바타 탭에서 고른 아이템의 버튼 (STEP 9-7, 9-8).
  * - 보유하지 않음: "구매하기" → 상세·구매 창(가격은 카드와 상세 창에 있다. QA 디자인)
@@ -376,11 +411,11 @@ private fun TryOnActionBar(
     val modifier = Modifier.fillMaxWidth().height(48.dp).testTag("shopTryOnAction")
     Box(Modifier.fillMaxWidth().background(DQColors.White).padding(horizontal = 16.dp, vertical = 8.dp)) {
         when {
-            !c.owned -> Btn("구매하기", modifier, enabled = c.item != null, onClick = onBuy)
-            saving -> Btn("저장 중…", modifier, style = BtnStyle.Soft, enabled = false)
-            equipped && part in REMOVABLE_PARTS -> Btn("모자 벗기", modifier, style = BtnStyle.Outline, onClick = onTakeOff)
-            equipped -> Btn("착용 중", modifier, style = BtnStyle.Soft, enabled = false)
-            else -> Btn("착용하기", modifier, enabled = canEquip, onClick = onEquip)
+            !c.owned -> Btn(stringResource(R.string.shop_action_buy), modifier, enabled = c.item != null, onClick = onBuy)
+            saving -> Btn(stringResource(R.string.common_saving), modifier, style = BtnStyle.Soft, enabled = false)
+            equipped && part in REMOVABLE_PARTS -> Btn(stringResource(R.string.shop_action_take_off_hat), modifier, style = BtnStyle.Outline, onClick = onTakeOff)
+            equipped -> Btn(stringResource(R.string.shop_state_equipped), modifier, style = BtnStyle.Soft, enabled = false)
+            else -> Btn(stringResource(R.string.shop_action_equip), modifier, enabled = canEquip, onClick = onEquip)
         }
     }
 }
@@ -400,14 +435,20 @@ private fun CatalogList(
 ) {
     when {
         loading -> Box(Modifier.fillMaxSize().testTag("shopLoading"), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        error != null && cards.isEmpty() -> CenterNote(error, "shopError", "다시 시도", onRetry)
-        cards.isEmpty() -> CenterNote("표시할 상품이 없어요.", "shopEmpty")
+        error != null && cards.isEmpty() -> CenterNote(error, "shopError", stringResource(R.string.common_retry), onRetry)
+        cards.isEmpty() -> CenterNote(stringResource(R.string.shop_empty_products), "shopEmpty")
         else -> CardGrid(cards, isSelected, onOpen, Modifier.testTag("shopGrid")) {
             if (loadMoreError != null) {
                 Txt(loadMoreError, size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 10.dp))
-                Btn("다시 시도", Modifier.padding(top = 8.dp).height(40.dp), style = BtnStyle.Outline, onClick = onLoadMore)
+                Btn(stringResource(R.string.common_retry), Modifier.padding(top = 8.dp).height(40.dp), style = BtnStyle.Outline, onClick = onLoadMore)
             } else if (hasNext) {
-                Btn(if (loadingMore) "불러오는 중…" else "더 보기", Modifier.padding(top = 10.dp).fillMaxWidth().height(44.dp).testTag("shopLoadMore"), style = BtnStyle.Outline, enabled = !loadingMore, onClick = onLoadMore)
+                Btn(
+                    if (loadingMore) stringResource(R.string.shop_loading_more) else stringResource(R.string.shop_load_more),
+                    Modifier.padding(top = 10.dp).fillMaxWidth().height(44.dp).testTag("shopLoadMore"),
+                    style = BtnStyle.Outline,
+                    enabled = !loadingMore,
+                    onClick = onLoadMore,
+                )
             }
         }
     }
@@ -420,8 +461,8 @@ private fun OwnedList(
 ) {
     when {
         loading -> Box(Modifier.fillMaxSize().testTag("inventoryLoading"), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        error != null && cards.isEmpty() -> CenterNote(error, "inventoryError", "다시 시도", onRetry)
-        cards.isEmpty() -> CenterNote("보유한 아이템이 없어요.", "inventoryEmpty")
+        error != null && cards.isEmpty() -> CenterNote(error, "inventoryError", stringResource(R.string.common_retry), onRetry)
+        cards.isEmpty() -> CenterNote(stringResource(R.string.shop_empty_owned_items), "inventoryEmpty")
         else -> CardGrid(cards, isSelected, onOpen, Modifier.testTag("inventoryGrid")) {}
     }
 }
@@ -453,11 +494,13 @@ private fun ProductCard(c: ShopCardData, selected: Boolean, modifier: Modifier, 
     ) {
         RemoteImage(
             c.imageUrl, Modifier.size(72.dp).background(DQColors.Soft, RoundedCornerShape(12.dp)).testTag("shopThumb_${c.id}"),
-            placeholder = "이미지 없음", contentScale = thumbScale(c.category.type), appUrl = c.appImageUrl,
+            placeholder = stringResource(R.string.shop_image_missing), contentScale = thumbScale(c.category.type), appUrl = c.appImageUrl,
         )
         Txt(c.name, size = 11f, maxLines = 2, modifier = Modifier.padding(top = 6.dp))
         Txt(
-            if (c.isDefault && c.owned) "기본 제공" else if (c.owned) "보유 중" else "${c.price} 코인",
+            if (c.isDefault && c.owned) stringResource(R.string.shop_state_default_provided)
+            else if (c.owned) stringResource(R.string.shop_state_owned)
+            else stringResource(R.string.shop_price_coin_fmt, coinText(c.price)),
             size = 11f, color = if (c.owned) DQColors.Green else DQColors.Muted, modifier = Modifier.testTag("shopItemState_${c.id}"),
         )
     }
@@ -489,43 +532,51 @@ private fun ShopDetailDialog(
                 .background(DQColors.White, RoundedCornerShape(24.dp)).padding(20.dp).testTag("shopDetail"),
         ) {
             if (!confirming || owned) {
+                val closeDescription = stringResource(R.string.common_close)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Txt("상품 상세", size = 17f, weight = Bold, color = DQColors.InkGreen, modifier = Modifier.weight(1f))
+                    Txt(stringResource(R.string.shop_detail_title), size = 17f, weight = Bold, color = DQColors.InkGreen, modifier = Modifier.weight(1f))
                     Box(
                         Modifier.size(32.dp).clip(CircleShape).clickable(enabled = !purchasing, role = Role.Button, onClick = onClose)
-                            .semantics { contentDescription = "닫기" }.testTag("shopDetailClose"),
+                            .semantics { contentDescription = closeDescription }.testTag("shopDetailClose"),
                         contentAlignment = Alignment.Center,
                     ) { Image(painterResource(R.drawable.ic_close), null, Modifier.size(22.dp)) }
                 }
                 RemoteImage(
                     item.cardImageUrl,
                     Modifier.padding(top = 12.dp).fillMaxWidth().height(190.dp).clip(RoundedCornerShape(16.dp)).background(DQColors.Soft),
-                    placeholder = "이미지 없음", contentScale = ContentScale.Fit, appUrl = item.appThumbUrl,
+                    placeholder = stringResource(R.string.shop_image_missing), contentScale = ContentScale.Fit, appUrl = item.appThumbUrl,
                 )
-                Txt("${item.type.label} · ${item.category.label}", size = 12.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 14.dp))
+                Txt(
+                    stringResource(R.string.shop_detail_type_category_fmt, item.type.localizedLabel(), item.category.localizedLabel()),
+                    size = 12.5f,
+                    color = DQColors.Muted,
+                    modifier = Modifier.padding(top = 14.dp),
+                )
                 Txt(item.name, size = 20f, weight = Bold, color = DQColors.InkGreen, modifier = Modifier.padding(top = 2.dp))
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (item.isDefault && owned) Txt("기본 제공 아이템", size = 15f, weight = Bold, color = DQColors.Green)
-                    else if (owned) Txt("보유 중", size = 15f, weight = Bold, color = DQColors.Green)
+                    if (item.isDefault && owned) Txt(stringResource(R.string.shop_detail_default_item), size = 15f, weight = Bold, color = DQColors.Green)
+                    else if (owned) Txt(stringResource(R.string.shop_state_owned), size = 15f, weight = Bold, color = DQColors.Green)
                     else {
                         Image(painterResource(R.drawable.ic_coin), null, Modifier.size(20.dp))
-                        Txt("${item.price}", size = 17f, weight = Bold, color = DQColors.InkGreen)
+                        Txt(coinText(item.price), size = 17f, weight = Bold, color = DQColors.InkGreen)
                     }
                 }
                 val notes = listOfNotNull(
-                    "상세 정보를 확인하는 중이에요.".takeIf { loading },
-                    error,
-                    "이전 구매 결과를 확인하지 못했어요. 다시 시도하면 보유 여부를 먼저 확인해요.".takeIf { unconfirmed && !owned },
-                    "코인이 부족해요. (보유 $coins 코인)".takeIf { lacking },
+                    stringResource(R.string.shop_detail_loading_note).takeIf { loading }?.let { it to false },
+                    error?.let { it to true },
+                    stringResource(R.string.shop_detail_unconfirmed_note).takeIf { unconfirmed && !owned }?.let { it to false },
+                    stringResource(R.string.shop_detail_lacking_coins_fmt, coinText(coins)).takeIf { lacking }?.let { it to true },
                 )
-                notes.forEach { Txt(it, size = 12.5f, color = if (it == error || lacking && it.startsWith("코인")) DQColors.Danger else DQColors.Muted, modifier = Modifier.padding(top = 6.dp)) }
+                notes.forEach { (note, isDanger) ->
+                    Txt(note, size = 12.5f, color = if (isDanger) DQColors.Danger else DQColors.Muted, modifier = Modifier.padding(top = 6.dp))
+                }
                 val buttonShape = RoundedCornerShape(14.dp)
                 if (owned) {
                     Box(
                         Modifier.padding(top = 18.dp).fillMaxWidth().height(52.dp).clip(buttonShape).border(1.dp, DQColors.Line, buttonShape)
                             .clickable(role = Role.Button, onClick = onClose),
                         contentAlignment = Alignment.Center,
-                    ) { Txt("닫기", size = 15f, weight = Bold, color = DQColors.InkGreen) }
+                    ) { Txt(stringResource(R.string.common_close), size = 15f, weight = Bold, color = DQColors.InkGreen) }
                 } else {
                     val enabled = !lacking && !loading
                     Box(
@@ -534,12 +585,20 @@ private fun ShopDetailDialog(
                             .clickable(enabled = enabled, role = Role.Button) { confirming = true }
                             .testTag("shopBuy"),
                         contentAlignment = Alignment.Center,
-                    ) { Txt(if (lacking) "코인 부족" else "${item.price} 코인으로 구매", size = 15f, weight = Bold, color = if (enabled) DQColors.White else DQColors.Muted) }
+                    ) {
+                        Txt(
+                            if (lacking) stringResource(R.string.shop_detail_lacking_coins_short)
+                            else stringResource(R.string.shop_detail_buy_with_coin_fmt, coinText(item.price)),
+                            size = 15f,
+                            weight = Bold,
+                            color = if (enabled) DQColors.White else DQColors.Muted,
+                        )
+                    }
                 }
             } else {
                 // 구매 확인(QA 디자인 5-2단계): 상품 줄, 보유 코인 / 사용 코인 / 구매 후 잔액, 취소·구매하기.
                 val sum = purchaseSummary(coins, item.price)
-                Txt("이 아이템을 구매할까요?", size = 18f, weight = Bold, color = DQColors.InkGreen, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Txt(stringResource(R.string.shop_confirm_title), size = 18f, weight = Bold, color = DQColors.InkGreen, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Row(
                     Modifier.padding(top = 16.dp).fillMaxWidth().border(1.dp, DQColors.Line, RoundedCornerShape(14.dp)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -558,13 +617,13 @@ private fun ShopDetailDialog(
                     }
                 }
                 Column(Modifier.padding(top = 16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmLine("보유 코인", sum.balance, DQColors.Ink, bold = false, tag = "confirmBalance")
-                    ConfirmLine("사용 코인", sum.cost, DQColors.Danger, bold = false, tag = "confirmCost")
+                    ConfirmLine(stringResource(R.string.shop_confirm_balance), sum.balance, DQColors.Ink, bold = false, tag = "confirmBalance")
+                    ConfirmLine(stringResource(R.string.shop_confirm_cost), sum.cost, DQColors.Danger, bold = false, tag = "confirmCost")
                     Box(Modifier.fillMaxWidth().height(1.dp).background(DQColors.Line))
-                    ConfirmLine("구매 후 잔액", sum.after, DQColors.Green, bold = true, tag = "confirmAfter")
+                    ConfirmLine(stringResource(R.string.shop_confirm_after), sum.after, DQColors.Green, bold = true, tag = "confirmAfter")
                 }
                 Txt(
-                    "구매 후에는 환불할 수 없어요.", size = 12.5f, color = DQColors.Muted, align = TextAlign.Center,
+                    stringResource(R.string.shop_confirm_no_refund), size = 12.5f, color = DQColors.Muted, align = TextAlign.Center,
                     modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
                 )
                 val buttonShape = RoundedCornerShape(14.dp)
@@ -574,13 +633,20 @@ private fun ShopDetailDialog(
                         Modifier.weight(1f).height(50.dp).clip(buttonShape).border(1.dp, DQColors.PrimaryStrong, buttonShape)
                             .clickable(enabled = !purchasing, role = Role.Button) { confirming = false }.testTag("shopConfirmCancel"),
                         contentAlignment = Alignment.Center,
-                    ) { Txt("취소", size = 15f, weight = Bold, color = DQColors.InkGreen) }
+                    ) { Txt(stringResource(R.string.common_cancel), size = 15f, weight = Bold, color = DQColors.InkGreen) }
                     val canBuy = !purchasing && !lacking
                     Box(
                         Modifier.weight(1f).height(50.dp).clip(buttonShape).background(if (canBuy) DQColors.InkGreen else DQColors.Line)
                             .clickable(enabled = canBuy, role = Role.Button, onClick = onBuy).testTag("shopConfirm"),
                         contentAlignment = Alignment.Center,
-                    ) { Txt(if (purchasing) "구매 중…" else "구매하기", size = 15f, weight = Bold, color = if (canBuy) DQColors.White else DQColors.Muted) }
+                    ) {
+                        Txt(
+                            if (purchasing) stringResource(R.string.shop_action_buying) else stringResource(R.string.shop_action_buy),
+                            size = 15f,
+                            weight = Bold,
+                            color = if (canBuy) DQColors.White else DQColors.Muted,
+                        )
+                    }
                 }
             }
         }

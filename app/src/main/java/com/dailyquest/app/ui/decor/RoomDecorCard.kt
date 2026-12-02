@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -119,7 +120,7 @@ fun UserRoomCard(userId: Long, modifier: Modifier = Modifier) {
         ui.error?.let { err ->
             Row(Modifier.padding(top = 10.dp).fillMaxWidth().testTag("userRoomError"), verticalAlignment = Alignment.CenterVertically) {
                 Txt(err, size = 12.5f, color = DQColors.Orange, modifier = Modifier.weight(1f))
-                Btn("다시 시도", Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) { vm.refresh() }
+                Btn(stringResource(R.string.common_retry), Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) { vm.refresh() }
             }
         }
     }
@@ -176,7 +177,7 @@ private fun DecorRoomCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Image(painterResource(R.drawable.ic_sofa), null, Modifier.size(20.dp))
-            Txt("방 꾸미기", size = 15f, weight = Bold, color = DQColors.White)
+            Txt(stringResource(R.string.my_room_customize), size = 15f, weight = Bold, color = DQColors.White)
         }
     }
     }
@@ -215,12 +216,12 @@ private fun RoomFullScreen(onClose: () -> Unit, content: @Composable () -> Unit)
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt("방 크게 보기", size = 17f, weight = Bold, modifier = Modifier.weight(1f))
-                Btn("닫기", Modifier.width(72.dp).height(36.dp).testTag("roomDecorFullClose"), style = BtnStyle.Outline, size = 13f, onClick = onClose)
+                Txt(stringResource(R.string.room_decor_full_title), size = 17f, weight = Bold, modifier = Modifier.weight(1f))
+                Btn(stringResource(R.string.common_close), Modifier.width(72.dp).height(36.dp).testTag("roomDecorFullClose"), style = BtnStyle.Outline, size = 13f, onClick = onClose)
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { content() }
             Txt(
-                "두 손가락으로 확대·축소, 확대한 뒤 한 손가락으로 이동, 두 번 탭하면 원래 크기",
+                stringResource(R.string.room_decor_full_help),
                 size = 12f, color = DQColors.Muted,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )

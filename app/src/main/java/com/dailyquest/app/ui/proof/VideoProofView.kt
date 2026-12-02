@@ -42,11 +42,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.dailyquest.app.R
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.theme.DQColors
@@ -145,10 +147,11 @@ fun VideoProofView(
     tag: String = "proofVideo",
 ) {
     var playing by remember(source) { mutableStateOf(false) }
+    val unavailableText = stringResource(R.string.proof_video_unavailable)
     Box(modifier.background(Color.Black).testTag(tag)) {
         when {
             source.isNullOrBlank() -> Box(Modifier.fillMaxSize().background(DQColors.Soft), contentAlignment = Alignment.Center) {
-                Txt("영상을 불러올 수 없어요", size = 12f, color = DQColors.Muted, modifier = Modifier.testTag("${tag}Unavailable"))
+                Txt(unavailableText, size = 12f, color = DQColors.Muted, modifier = Modifier.testTag("${tag}Unavailable"))
             }
             playing -> VideoPlayer(source, tag)
             else -> VideoThumbnail(source, knownDurationMs, fallbackThumbUrl, tag) { playing = true }
@@ -160,6 +163,8 @@ fun VideoProofView(
 private fun VideoThumbnail(source: String, knownDurationMs: Long?, fallbackThumbUrl: String?, tag: String, onPlay: () -> Unit) {
     val context = LocalContext.current
     val loaded = remember(source) { mutableStateOf(false) }
+    val thumbContentDescription = stringResource(R.string.proof_video_thumbnail_content_desc)
+    val fallbackText = stringResource(R.string.proof_video_fallback_text)
     val thumb by produceState<VideoThumb?>(null, source) {
         value = VideoThumbnails.cache(context).get(source, cacheKeyOf(source))
         loaded.value = true
@@ -171,10 +176,10 @@ private fun VideoThumbnail(source: String, knownDurationMs: Long?, fallbackThumb
     Box(Modifier.fillMaxSize().clickable(onClick = onPlay).testTag("${tag}Thumb")) {
         val b = bitmap
         when {
-            b != null -> Image(b.asImageBitmap(), "영상 썸네일", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            loaded.value && !fallbackThumbUrl.isNullOrBlank() -> RemoteImage(fallbackThumbUrl, Modifier.fillMaxSize(), placeholder = "영상 인증이에요")
+            b != null -> Image(b.asImageBitmap(), thumbContentDescription, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            loaded.value && !fallbackThumbUrl.isNullOrBlank() -> RemoteImage(fallbackThumbUrl, Modifier.fillMaxSize(), placeholder = fallbackText)
             loaded.value -> Box(Modifier.fillMaxSize().background(DQColors.Soft), contentAlignment = Alignment.Center) {
-                Txt("영상 인증이에요", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(bottom = 56.dp).testTag("${tag}ThumbFallback"))
+                Txt(fallbackText, size = 12f, color = DQColors.Muted, modifier = Modifier.padding(bottom = 56.dp).testTag("${tag}ThumbFallback"))
             }
             else -> Box(Modifier.fillMaxSize().background(DQColors.Soft))
         }
@@ -205,10 +210,19 @@ private fun PlayBadge(modifier: Modifier = Modifier) {
 private fun VideoPlayer(source: String, tag: String) {
     val context = LocalContext.current
     val remote = source.startsWith("http://") || source.startsWith("https://")
+    val playFailed = stringResource(R.string.proof_video_play_failed)
+    val loadingVideo = stringResource(R.string.proof_video_loading)
+    val retryLabel = stringResource(R.string.common_retry)
+    val pauseLabel = stringResource(R.string.proof_video_control_pause)
+    val replayLabel = stringResource(R.string.proof_video_control_replay)
+    val playLabel = stringResource(R.string.proof_video_control_play)
+    val networkError = stringResource(R.string.proof_video_fetch_network_error)
+    val httpError = stringResource(R.string.proof_video_fetch_http_error)
+    val tooLargeError = stringResource(R.string.proof_video_fetch_too_large_error)
     var state by remember(source) { mutableStateOf(if (remote) PlayerState.DOWNLOADING else PlayerState.LOADING) }
     var attempt by remember(source) { mutableIntStateOf(0) }
     var localPath by remember(source) { mutableStateOf<String?>(if (remote) null else source) }
-    var errorText by remember(source) { mutableStateOf(PLAY_FAILED) }
+    var errorText by remember(source) { mutableStateOf(playFailed) }
     var view by remember(source) { mutableStateOf<ExoPlayer?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -227,13 +241,16 @@ private fun VideoPlayer(source: String, tag: String) {
             state = PlayerState.DOWNLOADING
             when (val r = VideoDownloads.get(context).fetch(source)) {
                 is VideoFetch.Ready -> { localPath = r.file.path; state = PlayerState.LOADING }
-                is VideoFetch.Failed -> { errorText = fetchMessage(r.reason); state = PlayerState.ERROR }
+                is VideoFetch.Failed -> {
+                    errorText = fetchMessage(r.reason, networkError, httpError, tooLargeError)
+                    state = PlayerState.ERROR
+                }
             }
         }
         if (localPath != null) {
             state = PlayerState.LOADING
             delay(PREPARE_TIMEOUT_MS)
-            if (state == PlayerState.LOADING) { errorText = PLAY_FAILED; state = PlayerState.ERROR }
+            if (state == PlayerState.LOADING) { errorText = playFailed; state = PlayerState.ERROR }
         }
     }
 
@@ -251,7 +268,7 @@ private fun VideoPlayer(source: String, tag: String) {
                             }
                             override fun onPlayerError(error: PlaybackException) {
                                 android.util.Log.w("DQVideo", "playback error code=${error.errorCodeName}")
-                                errorText = PLAY_FAILED; state = PlayerState.ERROR
+                                errorText = playFailed; state = PlayerState.ERROR
                             }
                         })
                         setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))))
@@ -268,14 +285,14 @@ private fun VideoPlayer(source: String, tag: String) {
                 Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CircularProgressIndicator(Modifier.size(36.dp).testTag("${tag}Loading"), color = Color.White)
-                if (state == PlayerState.DOWNLOADING) Txt("영상을 불러오는 중이에요", size = 12f, color = Color.White, modifier = Modifier.padding(top = 10.dp))
+                if (state == PlayerState.DOWNLOADING) Txt(loadingVideo, size = 12f, color = Color.White, modifier = Modifier.padding(top = 10.dp))
             }
             PlayerState.ERROR -> Column(
                 Modifier.fillMaxSize().background(Color(0xCC000000)), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
             ) {
                 Txt(errorText, size = 13f, weight = Bold, color = Color.White, modifier = Modifier.padding(horizontal = 20.dp).testTag("${tag}Error"))
-                ControlPill("다시 시도", Modifier.padding(top = 10.dp).testTag("${tag}Retry")) {
+                ControlPill(retryLabel, Modifier.padding(top = 10.dp).testTag("${tag}Retry")) {
                     // 받아 둔 파일이 손상됐을 수 있어 재시도 때는 캐시를 지우고 새로 받는다.
                     if (remote) { VideoDownloads.get(context).cachedFile(source)?.delete(); localPath = null }
                     view = null
@@ -284,7 +301,11 @@ private fun VideoPlayer(source: String, tag: String) {
                 }
             }
             else -> {
-                val label = when (state) { PlayerState.PLAYING -> "일시정지"; PlayerState.ENDED -> "다시 재생"; else -> "재생" }
+                val label = when (state) {
+                    PlayerState.PLAYING -> pauseLabel
+                    PlayerState.ENDED -> replayLabel
+                    else -> playLabel
+                }
                 ControlPill(label, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).testTag("${tag}Control")) {
                     val v = view ?: return@ControlPill
                     when (state) {
@@ -298,11 +319,15 @@ private fun VideoPlayer(source: String, tag: String) {
     }
 }
 
-private const val PLAY_FAILED = "영상을 재생할 수 없어요"
-private fun fetchMessage(r: VideoFetch.Reason) = when (r) {
-    VideoFetch.Reason.NETWORK -> "네트워크 문제로 영상을 불러오지 못했어요"
-    VideoFetch.Reason.HTTP -> "영상 파일을 찾을 수 없어요"
-    VideoFetch.Reason.TOO_LARGE -> "영상 용량이 너무 커서 재생할 수 없어요"
+private fun fetchMessage(
+    reason: VideoFetch.Reason,
+    networkError: String,
+    httpError: String,
+    tooLargeError: String,
+) = when (reason) {
+    VideoFetch.Reason.NETWORK -> networkError
+    VideoFetch.Reason.HTTP -> httpError
+    VideoFetch.Reason.TOO_LARGE -> tooLargeError
 }
 
 @Composable
@@ -319,9 +344,13 @@ private fun ControlPill(text: String, modifier: Modifier = Modifier, onClick: ()
  */
 @Composable
 fun ProofMediaThumb(mediaType: ProofMediaType, mediaUrl: String?, thumbnailUrl: String?, modifier: Modifier = Modifier) {
+    val imageLabel = stringResource(R.string.proof_media_type_image)
+    val textLabel = stringResource(R.string.proof_media_type_text)
+    val videoLabel = stringResource(R.string.proof_media_type_video)
+    val firstFrameDesc = stringResource(R.string.proof_video_first_frame_content_desc)
     when (mediaType) {
-        ProofMediaType.IMAGE -> RemoteImage(thumbnailUrl ?: mediaUrl, modifier, placeholder = "사진")
-        ProofMediaType.TEXT -> Box(modifier.background(DQColors.White), contentAlignment = Alignment.Center) { Txt("글", size = 14f, weight = Bold) }
+        ProofMediaType.IMAGE -> RemoteImage(thumbnailUrl ?: mediaUrl, modifier, placeholder = imageLabel)
+        ProofMediaType.TEXT -> Box(modifier.background(DQColors.White), contentAlignment = Alignment.Center) { Txt(textLabel, size = 14f, weight = Bold) }
         ProofMediaType.VIDEO -> Box(modifier.background(DQColors.Soft), contentAlignment = Alignment.Center) {
             val context = LocalContext.current
             val bitmap by produceState<Bitmap?>(null, mediaUrl, thumbnailUrl) {
@@ -331,9 +360,9 @@ fun ProofMediaThumb(mediaType: ProofMediaType, mediaUrl: String?, thumbnailUrl: 
             }
             val b = bitmap
             when {
-                thumbnailUrl != null -> RemoteImage(thumbnailUrl, Modifier.matchParentSize(), placeholder = "영상")
-                b != null -> Image(b.asImageBitmap(), "영상 첫 장면", Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                else -> Txt("영상", size = 12f, color = DQColors.Muted)
+                thumbnailUrl != null -> RemoteImage(thumbnailUrl, Modifier.matchParentSize(), placeholder = videoLabel)
+                b != null -> Image(b.asImageBitmap(), firstFrameDesc, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                else -> Txt(videoLabel, size = 12f, color = DQColors.Muted)
             }
             Box(Modifier.size(22.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(9.dp)) {

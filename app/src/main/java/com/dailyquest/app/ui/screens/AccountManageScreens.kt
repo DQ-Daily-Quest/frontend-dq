@@ -1,5 +1,7 @@
 package com.dailyquest.app.ui.screens
 
+import android.app.Activity
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -21,7 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,10 +33,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.R
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.Routes
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Btn
 import com.dailyquest.app.ui.components.BtnStyle
 import com.dailyquest.app.ui.components.DqConfirmDialog
+import com.dailyquest.app.ui.components.DqCard
 import com.dailyquest.app.ui.components.DqScreen
 import com.dailyquest.app.ui.components.DqTextField
 import com.dailyquest.app.ui.components.Medium
@@ -41,6 +47,7 @@ import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.profile.NicknameEditViewModel
 import com.dailyquest.app.ui.profile.PasswordChangeViewModel
 import com.dailyquest.app.data.profile.ProfileValidator
+import com.dailyquest.app.ui.profile.WITHDRAW_ERROR_AGREE_REQUIRED
 import com.dailyquest.app.ui.profile.WithdrawViewModel
 import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.ui.theme.DQColors
@@ -63,16 +70,16 @@ fun ProfileEditScreen() {
     LaunchedEffect(ui.saved) { if (ui.saved) { vm.consumeSaved(); nav.popBackStack() } }
     DqScreen {
         Column(Modifier.fillMaxSize().imePadding().testTag("profileEditScreen")) {
-            NavHeader("프로필 수정", divider = true)
+            NavHeader(stringResource(R.string.my_profile_edit), divider = true)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Label("닉네임")
-                DqTextField(ui.input, vm::onInput, "닉네임 (${ProfileValidator.NICKNAME_MIN}~${ProfileValidator.NICKNAME_MAX}자)", modifier = Modifier.testTag("nicknameInput"), radius = 16.dp, shadow = true)
+                Label(stringResource(R.string.profile_label_nickname))
+                DqTextField(ui.input, vm::onInput, stringResource(R.string.profile_hint_nickname_fmt, ProfileValidator.NICKNAME_MIN, ProfileValidator.NICKNAME_MAX), modifier = Modifier.testTag("nicknameInput"), radius = 16.dp, shadow = true)
                 Msg(ui.error, "nicknameError")
-                Label("이메일")
-                Txt(email ?: "등록된 이메일이 없어요", size = 14f, color = DQColors.Muted, modifier = Modifier.padding(start = 4.dp).testTag("emailReadOnly"))
-                Txt("이메일과 프로필 사진은 변경할 수 없어요.", size = 12f, color = DQColors.Muted2, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+                Label(stringResource(R.string.profile_label_email))
+                Txt(email ?: stringResource(R.string.my_email_missing), size = 14f, color = DQColors.Muted, modifier = Modifier.padding(start = 4.dp).testTag("emailReadOnly"))
+                Txt(stringResource(R.string.profile_email_readonly_note), size = 12f, color = DQColors.Muted2, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
                 Btn(
-                    if (ui.saving) "저장 중…" else "저장",
+                    if (ui.saving) stringResource(R.string.common_saving) else stringResource(R.string.common_save),
                     Modifier.padding(top = 24.dp).fillMaxWidth().height(54.dp).testTag("nicknameSave"),
                     size = 16f, enabled = !ui.saving,
                 ) { vm.save() }
@@ -89,28 +96,28 @@ fun PasswordChangeScreen() {
     val hasPassword = (LocalAppContainer.current.session.state.collectAsStateWithLifecycle().value as? com.dailyquest.app.data.auth.SessionState.Authenticated)?.profile?.hasPassword
     DqScreen {
         Column(Modifier.fillMaxSize().imePadding().testTag("passwordScreen")) {
-            NavHeader("비밀번호 변경", divider = true)
+            NavHeader(stringResource(R.string.my_change_password), divider = true)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
                 if (ui.unsupported || hasPassword == false) {
                     Txt(
-                        "소셜 로그인으로 가입한 계정은 비밀번호를 변경할 수 없어요.",
+                        stringResource(R.string.password_unsupported_social),
                         size = 14f, color = DQColors.Muted, modifier = Modifier.padding(top = 8.dp).testTag("passwordUnsupported"),
                     )
                 } else {
-                    Label("현재 비밀번호")
-                    DqTextField(ui.current, vm::onCurrent, "현재 비밀번호", modifier = Modifier.testTag("currentPasswordInput"), radius = 16.dp, secure = !show, keyboardType = KeyboardType.Password, shadow = true)
-                    Label("새 비밀번호")
-                    DqTextField(ui.new, vm::onNew, "새 비밀번호 (${ProfileValidator.PASSWORD_MIN}~${ProfileValidator.PASSWORD_MAX}자)", modifier = Modifier.testTag("newPasswordInput"), radius = 16.dp, secure = !show, keyboardType = KeyboardType.Password, shadow = true)
-                    Label("새 비밀번호 확인")
-                    DqTextField(ui.confirm, vm::onConfirm, "새 비밀번호 확인", modifier = Modifier.testTag("confirmPasswordInput"), radius = 16.dp, secure = !show, keyboardType = KeyboardType.Password, shadow = true)
+                    Label(stringResource(R.string.password_label_current))
+                    DqTextField(ui.current, vm::onCurrent, stringResource(R.string.password_hint_current), modifier = Modifier.testTag("currentPasswordInput"), radius = 16.dp, secure = !show, keyboardType = KeyboardType.Password, shadow = true)
+                    Label(stringResource(R.string.password_label_new))
+                    DqTextField(ui.new, vm::onNew, stringResource(R.string.password_hint_new_fmt, ProfileValidator.PASSWORD_MIN, ProfileValidator.PASSWORD_MAX), modifier = Modifier.testTag("newPasswordInput"), radius = 16.dp, secure = !show, keyboardType = KeyboardType.Password, shadow = true)
+                    Label(stringResource(R.string.password_label_confirm))
+                    DqTextField(ui.confirm, vm::onConfirm, stringResource(R.string.password_hint_confirm), modifier = Modifier.testTag("confirmPasswordInput"), radius = 16.dp, secure = !show, keyboardType = KeyboardType.Password, shadow = true)
                     Row(Modifier.padding(top = 10.dp).clickable { show = !show }.testTag("passwordToggle"), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(show, { show = it }, colors = CheckboxDefaults.colors(checkedColor = DQColors.Primary))
-                        Txt("비밀번호 표시", size = 13f)
+                        Txt(stringResource(R.string.password_show_toggle), size = 13f)
                     }
                     Msg(ui.error, "passwordError")
-                    Txt("변경하면 이 기기에서 바로 로그아웃돼요. 다른 기기는 저장된 로그인이 해제되어, 현재 로그인 유지 시간(최대 약 30분)이 지나면 새 비밀번호로 다시 로그인해야 해요.", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                    Txt(stringResource(R.string.password_change_notice), size = 12f, color = DQColors.Muted, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
                     Btn(
-                        if (ui.saving) "변경 중…" else "비밀번호 변경",
+                        if (ui.saving) stringResource(R.string.password_changing) else stringResource(R.string.my_change_password),
                         Modifier.padding(top = 20.dp).fillMaxWidth().height(54.dp).testTag("passwordSubmit"),
                         size = 16f, enabled = !ui.saving,
                     ) { vm.submit() }
@@ -128,37 +135,33 @@ fun WithdrawScreen() {
     val hasPassword = (LocalAppContainer.current.session.state.collectAsStateWithLifecycle().value as? com.dailyquest.app.data.auth.SessionState.Authenticated)?.profile?.hasPassword
     DqScreen {
         Column(Modifier.fillMaxSize().imePadding().testTag("withdrawScreen")) {
-            NavHeader("회원 탈퇴", divider = true)
+            NavHeader(stringResource(R.string.my_withdraw), divider = true)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Txt("탈퇴하기 전에 확인해 주세요", size = 18f, weight = Bold)
+                Txt(stringResource(R.string.withdraw_check_title), size = 18f, weight = Bold)
                 Txt(
-                    "• 탈퇴하면 계정을 복구할 수 없어요.\n" +
-                        "• 참여 중인 방에서 나가게 되고, 닉네임과 이메일 등 개인정보는 삭제돼요.\n" +
-                        "• 이미 남긴 인증 기록은 익명으로 남을 수 있어요.\n" +
-                        "• 같은 소셜 계정으로 다시 가입하면 새 계정으로 시작해요.\n" +
-                        "• 방장인 방이 있으면 먼저 방장을 위임해야 해요.",
+                    stringResource(R.string.withdraw_check_body),
                     size = 13.5f, color = DQColors.Muted, lineHeight = 1.5f, modifier = Modifier.padding(top = 12.dp),
                 )
                 if (hasPassword != false) {
-                    Label("비밀번호 확인")
-                    DqTextField(ui.password, vm::onPassword, "이메일 가입 계정은 비밀번호를 입력해 주세요", modifier = Modifier.testTag("withdrawPasswordInput"), radius = 16.dp, secure = true, keyboardType = KeyboardType.Password, shadow = true)
+                    Label(stringResource(R.string.withdraw_label_password_confirm))
+                    DqTextField(ui.password, vm::onPassword, stringResource(R.string.withdraw_hint_password), modifier = Modifier.testTag("withdrawPasswordInput"), radius = 16.dp, secure = true, keyboardType = KeyboardType.Password, shadow = true)
                 }
                 Row(Modifier.padding(top = 12.dp).clickable { vm.onAgreed(!ui.agreed) }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(ui.agreed, { vm.onAgreed(it) }, modifier = Modifier.testTag("withdrawAgree"), colors = CheckboxDefaults.colors(checkedColor = DQColors.Primary))
-                    Txt("위 내용을 확인했고 탈퇴에 동의해요", size = 13f)
+                    Txt(stringResource(R.string.withdraw_agree), size = 13f)
                 }
-                Msg(ui.error, "withdrawError")
+                Msg(localizeWithdrawMessage(ui.error), "withdrawError")
                 if (ui.ownerBlocked) {
                     Txt(
-                        "방장인 방이 있어 탈퇴할 수 없어요. 홈에서 방 관리로 이동해 방장을 먼저 위임해 주세요.",
+                        stringResource(R.string.withdraw_owner_notice),
                         size = 13f, color = DQColors.Ink, modifier = Modifier.padding(top = 10.dp).testTag("withdrawOwnerNotice"),
                     )
-                    Btn("방 관리하러 가기", Modifier.padding(top = 10.dp).fillMaxWidth().height(48.dp).testTag("withdrawGoRooms"), style = BtnStyle.Outline) {
+                    Btn(stringResource(R.string.withdraw_go_rooms), Modifier.padding(top = 10.dp).fillMaxWidth().height(48.dp).testTag("withdrawGoRooms"), style = BtnStyle.Outline) {
                         nav.navigate(Routes.HOME) { popUpTo(Routes.HOME) { inclusive = false }; launchSingleTop = true }
                     }
                 }
                 Btn(
-                    if (ui.saving) "처리 중…" else "회원 탈퇴",
+                    if (ui.saving) stringResource(R.string.common_processing) else stringResource(R.string.my_withdraw),
                     Modifier.padding(top = 20.dp).fillMaxWidth().height(54.dp).testTag("withdrawSubmit"),
                     size = 16f, enabled = !ui.saving,
                 ) { vm.requestConfirm() }
@@ -168,11 +171,67 @@ fun WithdrawScreen() {
     if (ui.showConfirm) {
         // 앱 확인 창(QA 디자인): 방 나가기처럼 빨간 나가기 아이콘.
         DqConfirmDialog(
-            title = "정말 탈퇴할까요?",
-            body = "탈퇴하면 되돌릴 수 없어요.",
-            confirmLabel = "탈퇴하기", danger = true, icon = R.drawable.ic_logout,
+            title = stringResource(R.string.withdraw_confirm_title),
+            body = stringResource(R.string.withdraw_confirm_body),
+            confirmLabel = stringResource(R.string.withdraw_confirm_action), danger = true, icon = R.drawable.ic_logout,
             confirmTag = "withdrawConfirm", cancelTag = "withdrawCancel",
             onConfirm = vm::confirm, onDismiss = vm::dismissConfirm,
         )
+    }
+}
+
+@Composable
+private fun localizeWithdrawMessage(message: String?): String? = when (message) {
+    WITHDRAW_ERROR_AGREE_REQUIRED -> stringResource(R.string.withdraw_error_agree_required)
+    else -> message
+}
+
+@Composable
+fun LanguageSettingsScreen() {
+    val context = LocalContext.current
+    val current = AppLocaleManager.currentLocaleTag(context)
+
+    DqScreen {
+        Column(Modifier.fillMaxSize().testTag("languageScreen")) {
+            NavHeader(stringResource(R.string.language_settings_title), divider = true)
+            Column(Modifier.padding(16.dp)) {
+                Txt(stringResource(R.string.language_settings_description), size = 13.5f, color = DQColors.Muted)
+                DqCard(Modifier.padding(top = 12.dp).fillMaxWidth(), soft = true) {
+                    Column {
+                        LanguageItem(
+                            label = stringResource(R.string.language_option_korean),
+                            selected = current == "ko",
+                            tag = "languageKo",
+                        ) { applyLanguage(context, "ko") }
+                        LanguageItem(
+                            label = stringResource(R.string.language_option_english),
+                            selected = current == "en",
+                            tag = "languageEn",
+                        ) { applyLanguage(context, "en") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun applyLanguage(context: Context, tag: String) {
+    AppLocaleManager.setLocale(context, tag)
+    (context as? Activity)?.recreate()
+}
+
+@Composable
+private fun LanguageItem(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(label, size = 15f, weight = if (selected) Bold else Medium, modifier = Modifier.weight(1f))
+        Txt(if (selected) "✓" else "", size = 16f, color = DQColors.PrimaryStrong)
     }
 }

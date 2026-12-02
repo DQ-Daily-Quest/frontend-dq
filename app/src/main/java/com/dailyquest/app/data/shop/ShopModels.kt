@@ -6,20 +6,20 @@ import com.dailyquest.app.data.remote.dto.CoinTransactionDto
 import com.dailyquest.app.data.remote.dto.ItemDto
 import com.dailyquest.app.data.remote.dto.MyItemDto
 
-/** 서버 ItemType. 알 수 없는 값은 UNKNOWN으로 두고 목록의 '전체'에서만 보여 준다. */
-enum class ItemType(val label: String) {
-    AVATAR("아바타"), FURNITURE("가구"), UNKNOWN("기타");
+/** 서버 ItemType. 사용자 표시 문구는 presentation layer에서 localization한다. */
+enum class ItemType {
+    AVATAR, FURNITURE, UNKNOWN;
 
     companion object { fun parse(v: String?) = entries.firstOrNull { it != UNKNOWN && it.name == v } ?: UNKNOWN }
 }
 
-/** 서버 ItemCategory(아바타 7·가구 7). */
-enum class ItemCategory(val type: ItemType, val label: String) {
-    HAIR(ItemType.AVATAR, "머리"), EYES(ItemType.AVATAR, "눈"), SKIN(ItemType.AVATAR, "피부"), TOP(ItemType.AVATAR, "상의"),
-    BOTTOM(ItemType.AVATAR, "하의"), SHOES(ItemType.AVATAR, "신발"), HAT(ItemType.AVATAR, "모자"),
-    DESK(ItemType.FURNITURE, "책상"), CHAIR(ItemType.FURNITURE, "의자"), BED(ItemType.FURNITURE, "침대"), STORAGE(ItemType.FURNITURE, "수납"),
-    DECO(ItemType.FURNITURE, "소품"), WALL(ItemType.FURNITURE, "벽"), FLOOR(ItemType.FURNITURE, "바닥"),
-    UNKNOWN(ItemType.UNKNOWN, "기타");
+/** 서버 ItemCategory(아바타 7·가구 7). 사용자 표시 문구는 presentation layer에서 localization한다. */
+enum class ItemCategory(val type: ItemType) {
+    HAIR(ItemType.AVATAR), EYES(ItemType.AVATAR), SKIN(ItemType.AVATAR), TOP(ItemType.AVATAR),
+    BOTTOM(ItemType.AVATAR), SHOES(ItemType.AVATAR), HAT(ItemType.AVATAR),
+    DESK(ItemType.FURNITURE), CHAIR(ItemType.FURNITURE), BED(ItemType.FURNITURE), STORAGE(ItemType.FURNITURE),
+    DECO(ItemType.FURNITURE), WALL(ItemType.FURNITURE), FLOOR(ItemType.FURNITURE),
+    UNKNOWN(ItemType.UNKNOWN);
 
     companion object {
         fun parse(v: String?) = entries.firstOrNull { it != UNKNOWN && it.name == v } ?: UNKNOWN
@@ -57,8 +57,8 @@ fun ItemDto.toShopItem() = ShopItem(
     thumbnailUrl = ApiConfig.resolveFileUrl(thumbnailUrl),
 )
 
-enum class AcquiredBy(val label: String) {
-    SHOP("상점 구매"), DEFAULT("기본 제공"), UNKNOWN("보유");
+enum class AcquiredBy {
+    SHOP, DEFAULT, UNKNOWN;
 
     companion object { fun parse(v: String?) = entries.firstOrNull { it != UNKNOWN && it.name == v } ?: UNKNOWN }
 }
@@ -98,9 +98,9 @@ data class ShopPage(val items: List<ShopItem>, val page: Int, val totalPages: In
 /** 구매 성공 응답. [remainingCoins]는 서버가 계산한 차감 후 잔액이다. */
 data class PurchaseResult(val itemId: Long, val remainingCoins: Int)
 
-/** 서버 CoinReason. 알 수 없는 값은 UNKNOWN. */
-enum class CoinReason(val label: String) {
-    MISSION_REWARD("미션 보상"), STREAK_BONUS("연속 달성 보상"), PURCHASE("아이템 구매"), UNKNOWN("코인 변동");
+/** 서버 CoinReason. 알 수 없는 값은 UNKNOWN. 사용자 표시 문구는 presentation layer에서 localization한다. */
+enum class CoinReason {
+    MISSION_REWARD, STREAK_BONUS, PURCHASE, UNKNOWN;
 
     companion object { fun parse(v: String?) = entries.firstOrNull { it != UNKNOWN && it.name == v } ?: UNKNOWN }
 }

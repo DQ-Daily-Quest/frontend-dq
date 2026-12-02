@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+const val MISSION_DELETE_OUTCOME_UNKNOWN = "__mission_delete_outcome_unknown__"
+
 data class MissionDetailUiState(
     val missionId: Long,
     val userId: Long? = null,
@@ -113,7 +115,7 @@ class MissionDetailViewModel(
             } else {
                 val e = (r as ApiResult.Failure).error
                 val msg = if (e is ApiException.Http) MissionErrorMessages.forManage(e, deleting = true)
-                else "삭제 결과를 확인하지 못했어요. 미션이 아직 남아 있다면 다시 삭제해 주세요."
+                else MISSION_DELETE_OUTCOME_UNKNOWN
                 _ui.update { it.copy(deleting = false, actionError = msg) }
                 if (e is ApiException.Http && e.status == 409) load()
             }

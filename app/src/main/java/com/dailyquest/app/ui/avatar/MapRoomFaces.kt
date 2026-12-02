@@ -20,8 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyquest.app.R
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.avatar.MAP_FACES_MAX
 import com.dailyquest.app.data.avatar.MapFaces
@@ -120,7 +122,7 @@ fun MapRoomFaces(
         for (i in 0 until slots) {
             val member = faces?.shown?.getOrNull(i)
             val face = member?.let { personFaces[it.userId] }
-            val description = member?.let { "${it.nickname} 아바타" }
+            val description = member?.let { stringResource(R.string.home_friend_avatar_desc_fmt, it.nickname) }
             val isNew = member?.hasNewProof == true
             val state = Modifier.semantics { if (isNew) stateDescription = MAP_FACE_NEW }
             if (i == 0) {
