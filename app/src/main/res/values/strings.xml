@@ -73,7 +73,7 @@
     <string name="withdraw_check_title">탈퇴하기 전에 확인해 주세요</string>
     <string name="withdraw_check_body">• 탈퇴하면 계정을 복구할 수 없어요.
 • 참여 중인 방에서 나가게 되고, 닉네임과 이메일 등 개인정보는 삭제돼요.
-• 이미 남긴 인증 기록은 익명으로 남을 수 있어요.
+• 계정을 삭제하면 내가 올린 인증 사진, 영상, 글도 모두 삭제되며 복구할 수 없어요.
 • 같은 소셜 계정으로 다시 가입하면 새 계정으로 시작해요.
 • 방장인 방이 있으면 먼저 방장을 위임해야 해요.</string>
     <string name="withdraw_label_password_confirm">비밀번호 확인</string>
@@ -228,7 +228,9 @@
     <string name="auth_signup_agree_all">전체 동의</string>
     <string name="auth_signup_term_required_service">[필수] 이용약관 동의</string>
     <string name="auth_signup_term_required_privacy">[필수] 개인정보 수집 · 이용 동의</string>
-    <string name="auth_signup_term_optional_marketing">[선택] 마케팅 알림 수신</string>
+    <string name="auth_signup_term_required_age_14">[필수] 만 14세 이상입니다</string>
+    <string name="auth_social_consent_title">약관 동의가 필요해요</string>
+    <string name="auth_social_consent_description">가입을 완료하려면 아래 필수 항목에 동의해 주세요.</string>
     <string name="auth_signup_loading">가입 중…</string>
     <string name="auth_signup_next">다음</string>
     <string name="auth_signup_error_password_mismatch">비밀번호가 서로 달라요.</string>
@@ -682,6 +684,9 @@
     <string name="room_decor_msg_saved">방을 저장했어요.</string>
 
     <string name="withdraw_error_agree_required">안내 내용에 동의해 주세요.</string>
+    <string name="policy_terms">이용약관</string>
+    <string name="policy_privacy">개인정보처리방침</string>
+    <string name="account_deletion_guide">계정 삭제 안내</string>
 
     <string name="shop_coin_reason_mission_reward">미션 보상</string>
     <string name="shop_coin_reason_streak_bonus">연속 달성 보상</string>

@@ -49,9 +49,17 @@ class AuthViewModel(private val container: AppContainer) : ViewModel() {
      * 신규 소셜 가입자, gender 없이 가입한 계정, 이 기능 이전 계정이 모두 해당한다. 그 외에는 [startAfterAuth]로 보낸다.
      */
     fun consumePostLoginRoute(): String {
-        val newSocialUser = container.session.consumeAvatarSetup()
+        val newSocialUser = container.session.hasAvatarSetupPending()
         val noCharacter = (session.value as? SessionState.Authenticated)?.profile?.gender == null
-        return if (newSocialUser || noCharacter) com.dailyquest.app.navigation.Routes.SIGNUP_AVATAR else startAfterAuth
+        return when {
+            newSocialUser -> com.dailyquest.app.navigation.Routes.SIGNUP_SOCIAL_CONSENT
+            noCharacter -> com.dailyquest.app.navigation.Routes.SIGNUP_AVATAR
+            else -> startAfterAuth
+        }
+    }
+
+    fun consumeSocialSignupGate() {
+        container.session.consumeAvatarSetup()
     }
 
     private val _ui = MutableStateFlow(AuthUiState())

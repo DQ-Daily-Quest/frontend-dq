@@ -73,7 +73,7 @@ Please try again in a moment.</string>
     <string name="withdraw_check_title">Please review before deleting your account</string>
     <string name="withdraw_check_body">• Once deleted, your account cannot be restored.
 • You will leave joined rooms, and personal data such as nickname and email will be removed.
-• Proof records you already posted may remain anonymously.
+• Deleting your account will also permanently delete all proof photos, videos, and posts you uploaded.
 • Re-signing up with the same social account starts a new account.
 • If you own any room, transfer ownership first.</string>
     <string name="withdraw_label_password_confirm">Password Confirmation</string>
@@ -228,7 +228,9 @@ Tell us the basics</string>
     <string name="auth_signup_agree_all">Agree to All</string>
     <string name="auth_signup_term_required_service">[Required] Terms of Service</string>
     <string name="auth_signup_term_required_privacy">[Required] Privacy Policy Agreement</string>
-    <string name="auth_signup_term_optional_marketing">[Optional] Marketing Notifications</string>
+    <string name="auth_signup_term_required_age_14">[Required] I am 14 years of age or older</string>
+    <string name="auth_social_consent_title">Consent is required</string>
+    <string name="auth_social_consent_description">Please agree to the required items below to finish sign-up.</string>
     <string name="auth_signup_loading">Signing up…</string>
     <string name="auth_signup_next">Next</string>
     <string name="auth_signup_error_password_mismatch">Passwords do not match.</string>
@@ -682,6 +684,9 @@ the submitter can submit proof again.</string>
     <string name="room_decor_msg_saved">Room saved.</string>
 
     <string name="withdraw_error_agree_required">Please agree to the notice.</string>
+    <string name="policy_terms">Terms of Service</string>
+    <string name="policy_privacy">Privacy Policy</string>
+    <string name="account_deletion_guide">Account Deletion Guide</string>
 
     <string name="shop_coin_reason_mission_reward">Mission reward</string>
     <string name="shop_coin_reason_streak_bonus">Streak bonus</string>

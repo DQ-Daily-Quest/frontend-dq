@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.dailyquest.app.R
 import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.ui.avatar.CharacterCreateViewModel
@@ -77,6 +78,8 @@ import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Scaled
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.components.at
+import com.dailyquest.app.ui.common.PolicyLinks
+import com.dailyquest.app.ui.common.openExternalLink
 import com.dailyquest.app.ui.theme.DQColors
 
 /** 09 · A1 로그인 */
@@ -84,7 +87,7 @@ import com.dailyquest.app.ui.theme.DQColors
 fun LoginScreen() {
     val nav = LocalNav.current
     val auth = LocalAuth.current
-    val activity = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val ui by auth.ui.collectAsStateWithLifecycle()
     var email by remember { mutableStateOf("") }
     var pw by remember { mutableStateOf("") }
@@ -152,10 +155,10 @@ fun LoginScreen() {
                 }
                 Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SocialButton(stringResource(R.string.auth_login_with_kakao), R.drawable.ic_brand_kakao, Color(0xFFFEE500), enabled = !ui.loading) {
-                        auth.socialLogin(SocialProvider.KAKAO, activity)
+                        auth.socialLogin(SocialProvider.KAKAO, context)
                     }
                     SocialButton(stringResource(R.string.auth_login_with_google), R.drawable.ic_brand_google, Color.White, border = true, enabled = !ui.loading) {
-                        auth.socialLogin(SocialProvider.GOOGLE, activity)
+                        auth.socialLogin(SocialProvider.GOOGLE, context)
                     }
                 }
                 }
@@ -211,12 +214,12 @@ private fun SignupTitle(text: String) {
     Txt(text, size = 22f, weight = Bold, lineHeight = 1.35f, modifier = Modifier.padding(start = 4.dp, top = 20.dp))
 }
 
-private data class Term(val labelRes: Int, val required: Boolean)
+private data class Term(val labelRes: Int, val required: Boolean = true, val url: String? = null)
 
 private val TERMS = listOf(
-    Term(R.string.auth_signup_term_required_service, true),
-    Term(R.string.auth_signup_term_required_privacy, true),
-    Term(R.string.auth_signup_term_optional_marketing, false),
+    Term(R.string.auth_signup_term_required_service, url = PolicyLinks.TERMS),
+    Term(R.string.auth_signup_term_required_privacy, url = PolicyLinks.PRIVACY),
+    Term(R.string.auth_signup_term_required_age_14),
 )
 
 /** 10 · A2 회원가입 · 정보 입력 */
@@ -224,6 +227,7 @@ private val TERMS = listOf(
 fun SignupInfoScreen() {
     val nav = LocalNav.current
     val auth = LocalAuth.current
+    val context = LocalContext.current
     val ui by auth.ui.collectAsStateWithLifecycle()
     var email by remember { mutableStateOf("") }
     var pw by remember { mutableStateOf("") }
@@ -231,8 +235,8 @@ fun SignupInfoScreen() {
     var nick by remember { mutableStateOf("") }
     var show1 by remember { mutableStateOf(false) }
     var show2 by remember { mutableStateOf(false) }
-    val agree = remember { mutableStateListOf(true, true, false) }
-    val all = agree.all { it }
+    val agree = remember { mutableStateListOf(*List(TERMS.size) { false }.toTypedArray()) }
+    val all = TERMS.indices.all { i -> !TERMS[i].required || agree[i] }
     var localError by remember { mutableStateOf<String?>(null) }
     val passwordMismatchMessage = stringResource(R.string.auth_signup_error_password_mismatch)
     val requiredTermsMessage = stringResource(R.string.auth_signup_error_required_terms)
@@ -269,29 +273,7 @@ fun SignupInfoScreen() {
                 DqTextField(nick, { nick = it }, stringResource(R.string.auth_signup_nickname_hint), radius = 16.dp, maxLength = 12, shadow = true)
                 Hint(stringResource(R.string.auth_signup_nickname_note))
 
-                Column(Modifier.padding(top = 12.dp).fillMaxWidth().background(DQColors.Soft, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { val v = !all; for (i in agree.indices) agree[i] = v }.padding(bottom = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(Modifier.size(22.dp).background(if (all) DQColors.Primary else Color(0xFFC9D3CB), CircleShape), contentAlignment = Alignment.Center) {
-                            DqIcon(R.drawable.ic_check_white_12, 12.dp)
-                        }
-                        Txt(stringResource(R.string.auth_signup_agree_all), size = 15f, weight = Bold)
-                    }
-                    TERMS.forEachIndexed { i, t ->
-                        Row(
-                            Modifier.fillMaxWidth().height(32.dp).clickable { agree[i] = !agree[i] }.padding(start = 2.dp, end = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            DqIcon(if (agree[i]) R.drawable.ic_check_on else R.drawable.ic_check_off, 18.dp)
-                            Txt(stringResource(t.labelRes), size = 13f, color = if (agree[i]) DQColors.Ink else DQColors.Muted, modifier = Modifier.weight(1f))
-                            DqIcon(R.drawable.ic_chevron_right, 16.dp)
-                        }
-                    }
-                }
+                SignupTermsCard(agree = agree, all = all, context = context)
                 FormMessage(localError ?: ui.error, null)
             }
         }
@@ -302,7 +284,7 @@ fun SignupInfoScreen() {
                     AuthValidator.password(pw) != null -> AuthValidator.password(pw)
                     pw != pw2 -> passwordMismatchMessage
                     AuthValidator.nickname(nick) != null -> AuthValidator.nickname(nick)
-                    !(agree[0] && agree[1]) -> requiredTermsMessage
+                    !TERMS.indices.all { i -> !TERMS[i].required || agree[i] } -> requiredTermsMessage
                     else -> null
                 }
                 if (localError == null) {
@@ -320,6 +302,83 @@ private fun Label(text: String, top: androidx.compose.ui.unit.Dp = 12.dp) =
 
 @Composable
 private fun Hint(text: String) = Txt(text, size = 11.5f, color = DQColors.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+
+@Composable
+private fun SignupTermsCard(agree: MutableList<Boolean>, all: Boolean, context: android.content.Context) {
+    Column(
+        Modifier.padding(top = 12.dp).fillMaxWidth().background(DQColors.Soft, RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clickable { val v = !all; for (i in agree.indices) agree[i] = v }.padding(bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(22.dp).background(if (all) DQColors.Primary else Color(0xFFC9D3CB), CircleShape), contentAlignment = Alignment.Center) {
+                DqIcon(R.drawable.ic_check_white_12, 12.dp)
+            }
+            Txt(stringResource(R.string.auth_signup_agree_all), size = 15f, weight = Bold)
+        }
+        TERMS.forEachIndexed { i, t ->
+            val checked = agree[i]
+            Row(
+                Modifier.fillMaxWidth().height(32.dp).padding(start = 2.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DqIcon(
+                    if (checked) R.drawable.ic_check_on else R.drawable.ic_check_off,
+                    18.dp,
+                    Modifier.clickable { agree[i] = !checked }.testTag("signupTermCheck-$i"),
+                )
+                Txt(
+                    stringResource(t.labelRes),
+                    size = 13f,
+                    color = if (checked) DQColors.Ink else DQColors.Muted,
+                    modifier = Modifier.weight(1f).clickable {
+                        if (t.url != null) openExternalLink(context, t.url) else agree[i] = !checked
+                    }.testTag("signupTermLabel-$i"),
+                )
+                if (t.url != null) {
+                    DqIcon(R.drawable.ic_chevron_right, 16.dp, Modifier.clickable { openExternalLink(context, t.url) }.testTag("signupTermLink-$i"))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SocialSignupConsentScreen() {
+    val nav = LocalNav.current
+    val auth = LocalAuth.current
+    val ui by auth.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val agree = remember { mutableStateListOf(*List(TERMS.size) { false }.toTypedArray()) }
+    val all = TERMS.indices.all { i -> !TERMS[i].required || agree[i] }
+    var localError by remember { mutableStateOf<String?>(null) }
+    val requiredTermsMessage = stringResource(R.string.auth_signup_error_required_terms)
+
+    DqScreen {
+        Column(Modifier.fillMaxSize()) {
+            SignupHeader(1)
+            FormBody(top = 0.dp) {
+                SignupTitle(stringResource(R.string.auth_social_consent_title))
+                Hint(stringResource(R.string.auth_social_consent_description))
+                SignupTermsCard(agree = agree, all = all, context = context)
+                FormMessage(localError ?: ui.error, null)
+            }
+        }
+        BottomCta {
+            Btn(stringResource(R.string.auth_signup_next), Modifier.weight(1f).height(54.dp), size = 16f, enabled = !ui.loading) {
+                localError = if (TERMS.indices.all { i -> !TERMS[i].required || agree[i] }) null else requiredTermsMessage
+                if (localError == null) {
+                    auth.consumeSocialSignupGate()
+                    nav.navigate(Routes.SIGNUP_AVATAR) { launchSingleTop = true }
+                }
+            }
+        }
+    }
+}
 
 /**
  * 11 · A3 회원가입 · 캐릭터 만들기 (STEP 9-9)

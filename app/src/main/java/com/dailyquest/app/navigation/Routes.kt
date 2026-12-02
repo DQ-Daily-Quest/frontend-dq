@@ -90,6 +90,7 @@ object Routes {
     const val LOGIN = "login"
     const val PASSWORD_RESET = "password_reset"
     const val SIGNUP_INFO = "signup_info"
+    const val SIGNUP_SOCIAL_CONSENT = "signup_social_consent"
     const val SIGNUP_AVATAR = "signup_avatar"
 
     // 기존 B안 화면 — 개발 및 참고용으로 유지

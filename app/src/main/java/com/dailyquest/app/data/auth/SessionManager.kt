@@ -70,6 +70,8 @@ class SessionManager(
         return pending
     }
 
+    fun hasAvatarSetupPending(): Boolean = avatarSetupPending
+
     fun markAuthenticated(profile: UserProfile) {
         val previous = (_state.value as? SessionState.Authenticated)?.profile?.userId
         if (previous != null && previous != profile.userId) runCleaners()
