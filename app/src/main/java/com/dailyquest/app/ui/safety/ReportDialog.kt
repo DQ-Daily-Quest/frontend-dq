@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +53,7 @@ fun ReportDialog(
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             DqIconBadge(R.drawable.ic_alert, DQColors.Report)
             Txt(title, size = 19f, weight = Bold, color = DQColors.InkGreen, align = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
-            Txt("신고 사유를 골라 주세요.", size = 14f, color = DQColors.Ink, modifier = Modifier.padding(top = 6.dp))
+            Txt(stringResource(R.string.safety_report_reason_prompt), size = 14f, color = DQColors.Ink, modifier = Modifier.padding(top = 6.dp))
             // 두 줄씩: 8개를 한 화면에 담는다.
             Column(Modifier.padding(top = 14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReportReason.entries.chunked(2).forEach { pair ->
@@ -63,14 +64,14 @@ fun ReportDialog(
                 }
             }
             DqTextField(
-                detail, onDetail, placeholder = "자세한 내용 (선택)",
+                detail, onDetail, placeholder = stringResource(R.string.safety_report_detail_optional),
                 modifier = Modifier.padding(top = 12.dp).fillMaxWidth().testTag("reportDetail"),
                 maxLength = REPORT_DETAIL_MAX,
             )
             Row(Modifier.padding(top = 18.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DqDialogButton("취소", Modifier.weight(1f).testTag("reportCancel"), filled = false, onClick = onDismiss)
+                DqDialogButton(stringResource(R.string.common_cancel), Modifier.weight(1f).testTag("reportCancel"), filled = false, onClick = onDismiss)
                 DqDialogButton(
-                    "신고하기", Modifier.weight(1f).testTag("reportConfirm"),
+                    stringResource(R.string.safety_report_action), Modifier.weight(1f).testTag("reportConfirm"),
                     color = DQColors.Report, enabled = reason != null && !sending, onClick = onConfirm,
                 )
             }

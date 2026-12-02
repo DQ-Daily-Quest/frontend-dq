@@ -35,6 +35,7 @@ Please try again in a moment.</string>
     <string name="my_change_password">Change Password</string>
     <string name="my_inventory">My Items</string>
     <string name="my_coin_history">Coin History</string>
+    <string name="my_blocked_users">Blocked Users</string>
     <string name="my_withdraw">Delete Account</string>
     <string name="my_avatar_face_desc">My avatar face</string>
     <string name="my_email_missing">No email registered</string>
@@ -88,6 +89,24 @@ Please try again in a moment.</string>
     <string name="language_settings_description">Choose the language for this app.</string>
     <string name="language_option_korean">한국어</string>
     <string name="language_option_english">English</string>
+    <string name="language_switcher_content_desc">Change language</string>
+
+    <string name="safety_report_action">Report</string>
+    <string name="safety_block_action">Block</string>
+    <string name="safety_report_proof_confirm_title">Report this proof?</string>
+    <string name="safety_report_user_confirm_title_fmt">Report %1$s?</string>
+    <string name="safety_report_room_confirm_title">Report this room?</string>
+    <string name="safety_block_user_action_fmt">Block %1$s</string>
+    <string name="safety_block_confirm_title_fmt">Block %1$s?</string>
+    <string name="safety_block_confirm_body_fmt">Proofs from %1$s will no longer appear in your feed or pending approvals, and proof notifications from them will stop. They will not be notified.</string>
+    <string name="safety_report_reason_prompt">Please choose a report reason.</string>
+    <string name="safety_report_detail_optional">Details (optional)</string>
+
+    <string name="blocked_users_description">Proofs from blocked users are hidden from your feed and pending approvals, and their proof notifications are muted. Unblock to show them again.</string>
+    <string name="blocked_users_empty">No blocked users.</string>
+    <string name="blocked_users_date_fmt">Blocked on %1$s</string>
+    <string name="blocked_users_unblocking">Unblocking…</string>
+    <string name="blocked_users_unblock">Unblock</string>
 
     <string name="home_my_rooms_count_fmt">My Rooms %1$d</string>
     <string name="home_prev">‹ Prev</string>
@@ -119,6 +138,7 @@ Please try again in a moment.</string>
     <string name="home_public_status_joined">Joined</string>
     <string name="home_public_status_full">Full</string>
     <string name="home_public_status_not_joined">Not Joined</string>
+    <string name="feed_menu_content_desc">Proof menu</string>
 
     <string name="create_room_title">Create Room</string>
     <string name="create_room_submitting">Creating…</string>
@@ -282,6 +302,7 @@ your character</string>
     <string name="room_manage_menu_desc">Room Menu</string>
     <string name="room_manage_menu_edit">Room Settings</string>
     <string name="room_manage_menu_members">Member Management</string>
+    <string name="room_manage_menu_report">Report Room</string>
     <string name="room_manage_menu_regenerate">Regenerate Code</string>
     <string name="room_manage_menu_leave">Leave Room</string>
     <string name="room_manage_menu_delete">Delete Room</string>

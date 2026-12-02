@@ -23,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dailyquest.app.R
 import com.dailyquest.app.data.mission.MissionTime
 import com.dailyquest.app.data.safety.BlockedUser
 import com.dailyquest.app.navigation.LocalNav
@@ -57,10 +59,10 @@ fun BlockedUsersScreen(vm: BlockedUsersViewModel = viewModel(factory = BlockedUs
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("blockedUsers")) {
-            NavHeader("차단 관리", divider = true, onBack = { nav.backOrHome() })
+            NavHeader(stringResource(R.string.my_blocked_users), divider = true, onBack = { nav.backOrHome() })
             // 차단하면 바뀌는 것(api.md 13.2). 상대에게는 알리지 않는다.
             Txt(
-                "차단한 사람의 인증은 내 피드와 승인 대기에 보이지 않고, 인증 알림도 오지 않아요. 차단을 풀면 다시 보여요.",
+                stringResource(R.string.blocked_users_description),
                 size = 12.5f, color = DQColors.Muted, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp),
             )
             when {
@@ -70,10 +72,10 @@ fun BlockedUsersScreen(vm: BlockedUsersViewModel = viewModel(factory = BlockedUs
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     Txt(ui.error.orEmpty(), size = 14f, color = DQColors.Muted, align = TextAlign.Center)
-                    Btn("다시 시도", Modifier.padding(top = 14.dp).width(140.dp).height(44.dp), enabled = !ui.loading) { vm.load() }
+                    Btn(stringResource(R.string.common_retry), Modifier.padding(top = 14.dp).width(140.dp).height(44.dp), enabled = !ui.loading) { vm.load() }
                 }
                 ui.items.isEmpty() -> Box(Modifier.fillMaxSize().testTag("blockedUsersEmpty"), contentAlignment = Alignment.Center) {
-                    Txt("차단한 사람이 없어요.", size = 14f, color = DQColors.Muted)
+                    Txt(stringResource(R.string.blocked_users_empty), size = 14f, color = DQColors.Muted)
                 }
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(ui.items, key = { it.userId }) { u -> BlockedRow(u, busy = u.userId in ui.unblocking) { vm.unblock(u) } }
@@ -95,10 +97,10 @@ private fun BlockedRow(u: BlockedUser, busy: Boolean, onUnblock: () -> Unit) {
         ProfileFace(u.avatar, 44.dp, contentDescription = "${u.nickname} 아바타")
         Column(Modifier.weight(1f)) {
             Txt(u.nickname, size = 15f, weight = Bold, maxLines = 1)
-            MissionTime.parse(u.blockedAt)?.let { Txt("${missionKstDateLabel(it)} 차단", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp)) }
+            MissionTime.parse(u.blockedAt)?.let { Txt(stringResource(R.string.blocked_users_date_fmt, missionKstDateLabel(it)), size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp)) }
         }
         Btn(
-            if (busy) "푸는 중…" else "차단 풀기", Modifier.height(38.dp).testTag("unblock-${u.userId}"),
+            if (busy) stringResource(R.string.blocked_users_unblocking) else stringResource(R.string.blocked_users_unblock), Modifier.height(38.dp).testTag("unblock-${u.userId}"),
             style = BtnStyle.Outline, size = 13f, enabled = !busy, onClick = onUnblock,
         )
     }

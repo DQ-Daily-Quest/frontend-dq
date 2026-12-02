@@ -44,8 +44,8 @@ import com.dailyquest.app.navigation.Routes
 import com.dailyquest.app.navigation.switchTo
 import com.dailyquest.app.ui.decor.MyRoomCard
 import com.dailyquest.app.ui.components.DqCard
+import com.dailyquest.app.ui.components.LanguageCoinActions
 import com.dailyquest.app.ui.components.Medium
-import com.dailyquest.app.ui.components.SessionCoinPill
 import com.dailyquest.app.ui.profile.ProfileViewModel
 import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.data.avatar.AvatarGender
@@ -106,7 +106,7 @@ fun AccountScreen() {
         Column(Modifier.fillMaxSize().testTag("myScreen")) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(stringResource(R.string.tab_my), size = 26f, weight = Black, modifier = Modifier.weight(1f))
-                SessionCoinPill("myCoin")
+                LanguageCoinActions(coinTag = "myCoin")
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp).testTag("myScroll")) {
                 if (profile != null) {
@@ -131,7 +131,7 @@ fun AccountScreen() {
                         }
                         MenuItem(stringResource(R.string.my_inventory), "myInventory") { nav.navigate(Routes.INVENTORY) { launchSingleTop = true } }
                         MenuItem(stringResource(R.string.my_coin_history), "myCoinHistory") { nav.navigate(Routes.COIN_HISTORY) { launchSingleTop = true } }
-                        MenuItem("차단 관리", "myBlocks") { nav.navigate(Routes.BLOCKED_USERS) { launchSingleTop = true } }
+                        MenuItem(stringResource(R.string.my_blocked_users), "myBlocks") { nav.navigate(Routes.BLOCKED_USERS) { launchSingleTop = true } }
                         MenuItem(stringResource(R.string.language_settings_title), "myLanguage") { nav.navigate(Routes.LANGUAGE_SETTINGS) { launchSingleTop = true } }
                     }
                     MenuGroup {

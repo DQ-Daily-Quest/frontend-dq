@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -70,6 +71,7 @@ import com.dailyquest.app.ui.components.DqProgress
 import com.dailyquest.app.ui.components.DqScreen
 import com.dailyquest.app.ui.components.DqTextField
 import com.dailyquest.app.ui.components.FormBody
+import com.dailyquest.app.ui.components.LanguageSwitcher
 import com.dailyquest.app.ui.components.Medium
 import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Scaled
@@ -96,8 +98,9 @@ fun LoginScreen() {
     }
 
     DqScreen(statusBarPadding = false) {
-        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 32.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 32.dp)) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val s = maxWidth.value / 390f
                 Box(Modifier.fillMaxWidth().height((296 * s).dp)) {
                     DqImage(R.drawable.img_village_map, Modifier.fillMaxSize())
@@ -117,9 +120,9 @@ fun LoginScreen() {
                     DqImage(R.drawable.img_avatar_story_md_1, Modifier.offset((98 * s).dp, (222 * s).dp).size(40.dp))
                     DqAvatar(R.drawable.img_avatar_girl, 40.dp, Modifier.offset((254 * s).dp, (222 * s).dp))
                 }
-            }
+                }
 
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                 Txt(stringResource(R.string.auth_login_email_label), size = 13f, weight = Bold, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
                 DqTextField(email, { email = it.trim() }, stringResource(R.string.auth_login_email_hint), radius = 16.dp, keyboardType = KeyboardType.Email, leading = R.drawable.ic_mail, shadow = true)
                 Txt(stringResource(R.string.auth_login_password_label), size = 13f, weight = Bold, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 6.dp))
@@ -155,7 +158,12 @@ fun LoginScreen() {
                         auth.socialLogin(SocialProvider.GOOGLE, activity)
                     }
                 }
+                }
             }
+            LanguageSwitcher(
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 12.dp),
+                tagPrefix = "loginLanguage",
+            )
         }
     }
 }

@@ -136,7 +136,7 @@ fun RoomManageMenu(ui: RoomDetailUiState, manage: RoomManageViewModel, state: Ro
             }
             if (!ui.isOwner && onReport != null) {
                 DropdownMenuItem(
-                    text = { Txt("방 신고하기", size = 14.5f, weight = Bold, color = DQColors.Ink) },
+                    text = { Txt(stringResource(R.string.room_manage_menu_report), size = 14.5f, weight = Bold, color = DQColors.Ink) },
                     leadingIcon = { Image(painterResource(R.drawable.ic_alert), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(DQColors.InkGreen)) },
                     onClick = { open = false; onReport() },
                     enabled = !busy,

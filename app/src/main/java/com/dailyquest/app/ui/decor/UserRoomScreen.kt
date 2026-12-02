@@ -45,6 +45,7 @@ fun UserRoomScreen(userId: Long, name: String) {
     val face = rememberUserFaces(listOf(userId))[userId]
     val session by LocalAuth.current.session.collectAsStateWithLifecycle()
     val isMe = (session as? SessionState.Authenticated)?.profile?.userId == userId
+    val reportTitle = stringResource(R.string.safety_report_user_confirm_title_fmt, name)
     // 신고·차단(공용 창). 차단했으면 그 사람 방에 머물지 않는다. 신고만 하면 그대로 있다.
     val safety = rememberSafety("user-$userId") { if (it is SafetyDone.Blocked) nav.popBackStack() }
 
@@ -63,8 +64,8 @@ fun UserRoomScreen(userId: Long, name: String) {
                 Txt(stringResource(R.string.user_room_hint_tap_to_expand), size = 12f, color = DQColors.Muted)
                 if (!isMe) {
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Btn("신고하기", Modifier.weight(1f).height(46.dp).testTag("userReport"), style = BtnStyle.Report, size = 14f, onClick = { safety.openReport(ReportTarget.USER, userId, "${name}님을 신고할까요?") })
-                        Btn("차단하기", Modifier.weight(1f).height(46.dp).testTag("userBlock"), style = BtnStyle.Danger, size = 14f, onClick = { safety.openBlock(userId, name) })
+                        Btn(stringResource(R.string.safety_report_action), Modifier.weight(1f).height(46.dp).testTag("userReport"), style = BtnStyle.Report, size = 14f, onClick = { safety.openReport(ReportTarget.USER, userId, reportTitle) })
+                        Btn(stringResource(R.string.safety_block_action), Modifier.weight(1f).height(46.dp).testTag("userBlock"), style = BtnStyle.Danger, size = 14f, onClick = { safety.openBlock(userId, name) })
                     }
                 }
             }

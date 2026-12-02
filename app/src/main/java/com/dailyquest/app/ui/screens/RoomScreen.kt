@@ -188,6 +188,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
     val clipboard = LocalClipboardManager.current
     // 방 신고(⋮ 메뉴, api.md 13장). 방 신고는 화면에 변화가 없어 알림만 띄운다.
     val roomSafety = rememberSafety("room-$roomId")
+    val roomReportTitle = stringResource(R.string.safety_report_room_confirm_title)
     askMember?.let { (who, proofId) ->
         // 인증을 올린 멤버: 미션(인증)을 볼지 방을 볼지 묻는다(개인 방 P-3).
         DqPopup(onDismiss = { askMember = null }, tag = "memberChoice") {
@@ -224,7 +225,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                         DqIcon(if (detail.isPublic) R.drawable.ic_globe else R.drawable.ic_lock_green, 14.dp)
                         Txt(if (detail.isPublic) stringResource(R.string.scope_public) else stringResource(R.string.room_visibility_private), size = 12f, weight = Bold, color = DQColors.Green)
                     }
-                    RoomManageMenu(ui, manage, manageState, onReport = { roomSafety.openReport(ReportTarget.ROOM, roomId, "이 방을 신고할까요?") })
+                    RoomManageMenu(ui, manage, manageState, onReport = { roomSafety.openReport(ReportTarget.ROOM, roomId, roomReportTitle) })
                     // 참여하지 않은 방은 ⋮ 메뉴가 없어 배지가 오른쪽 끝에 붙지 않게 여백을 둔다.
                     if (!ui.isMember) Spacer(Modifier.width(4.dp))
                 }
