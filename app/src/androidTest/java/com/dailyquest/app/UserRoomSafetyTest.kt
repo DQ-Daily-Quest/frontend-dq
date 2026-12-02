@@ -94,7 +94,12 @@ class UserRoomSafetyTest {
         compose.onNodeWithTag("reportConfirm").performClick()
         waitToastText("You can't report your own content.")
         compose.onNodeWithTag("reportCancel").performClick()
+        // 공통 네트워크 오류
+        TestSafetyCalls.blockFailure = IOException("offline")
         compose.onNodeWithTag("userBlock").performScrollTo().performClick()
+        compose.onNodeWithTag("blockConfirm").performClick()
+        waitToastText("Can't connect to the network. Check your connection and try again.")
+        TestSafetyCalls.blockFailure = null
         compose.onNodeWithTag("blockConfirm").performClick()
         waitToastText("You blocked 서버멤버.")
     }

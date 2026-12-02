@@ -1,5 +1,7 @@
 package com.dailyquest.app.data.auth
 
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import com.dailyquest.app.data.auth.social.SocialProvider
 import com.dailyquest.app.data.auth.social.SocialSignInResult
 import com.dailyquest.app.data.remote.ApiErrorCode
@@ -47,45 +49,44 @@ object AuthValidator {
 object AuthErrorMessages {
     fun forApi(e: ApiException): String = when (e) {
         is ApiException.Network ->
-            if (e.isTlsFailure) "안전한 연결을 확인할 수 없어요. 네트워크를 확인해 주세요."
-            else "네트워크에 연결할 수 없어요. 연결 상태를 확인한 뒤 다시 시도해 주세요."
-        is ApiException.Unexpected -> "알 수 없는 오류가 발생했어요. 잠시 후 다시 시도해 주세요."
+            if (e.isTlsFailure) AppText.get(R.string.error_tls)
+            else AppText.get(R.string.error_network)
+        is ApiException.Unexpected -> AppText.get(R.string.error_unexpected)
         is ApiException.Http -> when {
             e.isRateLimited -> rateLimited(e.retryAfterSeconds)
-            e.code == ApiErrorCode.INVALID_CREDENTIALS -> "이메일 또는 비밀번호가 올바르지 않아요."
-            e.code == ApiErrorCode.INVALID_OAUTH_TOKEN -> "소셜 계정 인증에 실패했어요. 다시 시도해 주세요."
-            e.code == ApiErrorCode.DUPLICATE_EMAIL -> "이미 가입된 이메일이에요."
-            e.code == ApiErrorCode.DUPLICATE_NICKNAME -> "이미 사용 중인 닉네임이에요."
-            e.code == ApiErrorCode.VALIDATION_ERROR -> "입력한 정보를 다시 확인해 주세요."
-            e.status >= 500 -> "서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요."
-            else -> "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요."
+            e.code == ApiErrorCode.INVALID_CREDENTIALS -> AppText.get(R.string.error_invalid_credentials)
+            e.code == ApiErrorCode.INVALID_OAUTH_TOKEN -> AppText.get(R.string.error_invalid_oauth)
+            e.code == ApiErrorCode.DUPLICATE_EMAIL -> AppText.get(R.string.error_duplicate_email)
+            e.code == ApiErrorCode.DUPLICATE_NICKNAME -> AppText.get(R.string.error_duplicate_nickname)
+            e.code == ApiErrorCode.VALIDATION_ERROR -> AppText.get(R.string.error_validation)
+            e.status >= 500 -> AppText.get(R.string.error_server)
+            else -> AppText.get(R.string.error_request_failed)
         }
     }
 }
 
 /** 429 안내. 자동으로 다시 시도하지 않으며, Retry-After가 유효하면 대기시간을 함께 알려 준다. */
 fun rateLimited(retryAfterSeconds: Long?): String {
-    val base = "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."
-    val wait = retryAfterSeconds?.takeIf { it > 0 } ?: return base
-    val text = if (wait < 60) "${wait}초" else "약 ${(wait + 59) / 60}분"
-    return "$base ($text 후)"
+    val wait = retryAfterSeconds?.takeIf { it > 0 } ?: return AppText.get(R.string.error_rate_limited)
+    return if (wait < 60) AppText.get(R.string.error_rate_limited_seconds_fmt, wait)
+    else AppText.get(R.string.error_rate_limited_minutes_fmt, (wait + 59) / 60)
 }
 
 /** 소셜 SDK 단계의 실패를 사용자 안내 문구로 변환한다. 취소는 오류로 표시하지 않는다(null). */
 object SocialErrorMessages {
     fun forResult(provider: SocialProvider, r: SocialSignInResult): String? {
-        val name = if (provider == SocialProvider.GOOGLE) "Google" else "카카오"
+        val name = if (provider == SocialProvider.GOOGLE) "Google" else AppText.get(R.string.social_provider_kakao)
         return when (r) {
             is SocialSignInResult.Token, SocialSignInResult.Cancelled -> null
             SocialSignInResult.NoAccount ->
-                if (provider == SocialProvider.GOOGLE) "기기에 Google 계정이 없어요. 계정을 추가한 뒤 다시 시도해 주세요."
-                else "사용할 수 있는 $name 계정을 찾지 못했어요."
-            SocialSignInResult.Network -> "네트워크에 연결할 수 없어요. 연결 상태를 확인한 뒤 다시 시도해 주세요."
+                if (provider == SocialProvider.GOOGLE) AppText.get(R.string.error_social_no_google_account)
+                else AppText.get(R.string.error_social_no_account_fmt, name)
+            SocialSignInResult.Network -> AppText.get(R.string.error_network)
             SocialSignInResult.MissingIdToken ->
-                if (provider == SocialProvider.KAKAO) "카카오에서 인증 정보(ID 토큰)를 받지 못했어요. 앱의 OpenID Connect 설정을 확인해 주세요."
-                else "Google에서 인증 정보를 받지 못했어요. 다시 시도해 주세요."
-            SocialSignInResult.NotConfigured -> "$name 로그인이 설정되지 않은 빌드예요."
-            SocialSignInResult.Failed -> "$name 로그인에 실패했어요. 잠시 후 다시 시도해 주세요."
+                if (provider == SocialProvider.KAKAO) AppText.get(R.string.error_social_kakao_no_token)
+                else AppText.get(R.string.error_social_google_no_token)
+            SocialSignInResult.NotConfigured -> AppText.get(R.string.error_social_not_configured_fmt, name)
+            SocialSignInResult.Failed -> AppText.get(R.string.error_social_failed_fmt, name)
         }
     }
 }

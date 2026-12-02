@@ -1,5 +1,7 @@
 package com.dailyquest.app.data.auth
 
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import com.dailyquest.app.data.remote.ApiErrorCode
 import com.dailyquest.app.data.remote.ApiException
 import com.dailyquest.app.data.remote.ApiResult
@@ -87,13 +89,13 @@ object PasswordResetMessages {
     const val CONFIRM_CODE_GONE = "인증 코드가 만료되었거나 더 이상 유효하지 않아요. 인증 코드를 다시 받아 주세요."
 
     fun forRequest(e: ApiException): String = when {
-        e is ApiException.Http && e.code == ApiErrorCode.VALIDATION_ERROR -> "올바른 이메일 형식이 아니에요."
-        e is ApiException.Http && e.code == ApiErrorCode.MAIL_UNAVAILABLE -> "메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요."
+        e is ApiException.Http && e.code == ApiErrorCode.VALIDATION_ERROR -> AppText.get(R.string.error_email_format)
+        e is ApiException.Http && e.code == ApiErrorCode.MAIL_UNAVAILABLE -> AppText.get(R.string.error_mail_unavailable)
         else -> AuthErrorMessages.forApi(e)
     }
 
     fun forConfirm(e: ApiException): String = when {
-        e is ApiException.Http && e.code == ApiErrorCode.VALIDATION_ERROR -> "비밀번호는 ${PasswordResetValidator.PASSWORD_MIN}~${PasswordResetValidator.PASSWORD_MAX}자(한글은 24자까지)로 입력해 주세요."
+        e is ApiException.Http && e.code == ApiErrorCode.VALIDATION_ERROR -> AppText.get(R.string.error_reset_password_length_fmt, PasswordResetValidator.PASSWORD_MIN, PasswordResetValidator.PASSWORD_MAX)
         else -> AuthErrorMessages.forApi(e)
     }
 

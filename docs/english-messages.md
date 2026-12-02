@@ -6,10 +6,10 @@
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | E-1 | 공통 부분(`AppText`), 신고·차단, 화면 읽기용 글 2개, 알림 채널 이름 | 완료 |
-| E-2 | 서버·네트워크 오류 안내 | |
+| E-2 | 서버·네트워크 오류 안내 | 완료 |
 | E-3 | 입력 검사 안내 | |
 
-`fix/localized-message-tests` 위에서 시작했다(`KoStrings`를 함께 쓴다).
+`fix/localized-message-tests`(PR #37) 위에서 시작했고, E-2 전에 main(`1a98a35`, 정식 도메인 포함)을 합쳤다.
 
 ## E-1 (2026-12-03)
 
@@ -26,3 +26,22 @@
 - 새 UI 테스트 `UserRoomSafetyTest.inEnglishReportAndBlockAreInEnglish`: 사유 8개, 접수·차단 알림, 오류 안내가 영어.
 - 새 도우미 `startInLanguage`: 글자로 화면을 찾는 테스트가 휴대폰 언어와 관계없이 시작한다. 신고·차단, 홈 지도, 멤버 테스트에 적용.
 - 관련 UI 테스트 28개를 두 번 돌려 모두 통과. 전체 UI 테스트는 E-3까지 마친 뒤 돌린다.
+
+## E-2 (2026-12-03)
+
+오류 안내 93개를 `strings.xml`로 옮기고 영어를 넣었다. 한국어 글은 바꾸지 않았다(기존 테스트가 그대로 통과).
+
+| 기능 | 파일 |
+|---|---|
+| 공통(네트워크·서버·횟수 제한), 로그인·가입, 소셜 로그인 | `AuthValidation.kt`의 `AuthErrorMessages`·`rateLimited`·`SocialErrorMessages` |
+| 비밀번호 찾기 | `PasswordResetRepository.kt`의 `forRequest`·`forConfirm` 3개(나머지 14개는 원래 화면에서 바꾼다) |
+| 방 꾸미기, 아바타, 상점, 인증, 미션, 방, 프로필·탈퇴 | 각 `…ErrorMessages` |
+
+- 여러 곳에서 같은 글은 문구 하나를 함께 쓴다. `const val`이던 글은 꺼낼 때 언어가 정해지도록 `get()`으로 바꿨다.
+- 서버 글을 그대로 보여 주는 것(`CANNOT_SEND_MISSION`, 가구 개수 제한)은 그대로다. 서버가 글을 주지 않을 때만 앱 글이 나온다.
+
+### 테스트
+
+- 단위 테스트 813개 모두 통과(`EnglishStringsTest`가 새 문구의 짝과 값 자리도 확인).
+- `UserRoomSafetyTest`의 영어 테스트에 네트워크 오류 확인을 더했다.
+- 오류 글을 쓰는 화면의 UI 테스트 103개 모두 통과.

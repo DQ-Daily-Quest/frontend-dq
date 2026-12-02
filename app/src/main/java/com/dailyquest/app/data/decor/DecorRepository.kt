@@ -1,5 +1,7 @@
 package com.dailyquest.app.data.decor
 
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import com.dailyquest.app.data.assets.AppThumbs
 import com.dailyquest.app.data.auth.AuthErrorMessages
 import com.dailyquest.app.data.remote.ApiErrorCode
@@ -164,12 +166,12 @@ object DecorErrorMessages {
         if (e !is ApiException.Http) return AuthErrorMessages.forApi(e)
         return when (e.code) {
             // 서버 문구에 가구 이름과 개수가 들어 있어 그대로 보여준다.
-            ApiErrorCode.ITEM_NOT_OWNED_IN_ROOM -> e.serverMessage ?: "방 멤버가 가진 개수보다 많이 놓을 수 없어요."
-            ApiErrorCode.ITEM_NOT_FOUND -> "판매가 끝난 가구가 있어요. 그 가구를 빼고 다시 저장해 주세요."
-            ApiErrorCode.FORBIDDEN -> "이 방의 멤버만 꾸밀 수 있어요."
-            ApiErrorCode.ROOM_NOT_FOUND -> "방을 찾을 수 없어요. 삭제되었을 수 있어요."
-            ApiErrorCode.USER_NOT_FOUND -> "사용자를 찾을 수 없어요. 탈퇴했을 수 있어요."
-            ApiErrorCode.ITEM_NOT_OWNED -> e.serverMessage ?: "가지고 있지 않은 가구가 있어요. 그 가구를 빼고 다시 저장해 주세요."
+            ApiErrorCode.ITEM_NOT_OWNED_IN_ROOM -> e.serverMessage ?: AppText.get(R.string.error_decor_over_room_owned)
+            ApiErrorCode.ITEM_NOT_FOUND -> AppText.get(R.string.error_decor_item_gone)
+            ApiErrorCode.FORBIDDEN -> AppText.get(R.string.error_decor_members_only)
+            ApiErrorCode.ROOM_NOT_FOUND -> AppText.get(R.string.error_decor_room_not_found)
+            ApiErrorCode.USER_NOT_FOUND -> AppText.get(R.string.safety_error_user_not_found)
+            ApiErrorCode.ITEM_NOT_OWNED -> e.serverMessage ?: AppText.get(R.string.error_decor_not_owned)
             else -> AuthErrorMessages.forApi(e)
         }
     }
