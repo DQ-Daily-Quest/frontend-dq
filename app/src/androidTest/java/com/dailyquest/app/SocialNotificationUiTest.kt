@@ -59,6 +59,18 @@ class SocialNotificationUiTest {
         waitTag("proofDetail")
     }
 
+    @Test fun deletedProofNotificationReturnsSafelyToInbox() {
+        TestNotificationCalls.items += n(13, proofId = 99999, missionId = 8001)
+        openInbox()
+        waitTag("notification-13")
+        compose.onNodeWithTag("notification-13").performClick()
+        compose.waitUntil(5_000) { TestNotificationCalls.calls.contains("read:13") }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("proofDetail").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithTag("notifications").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test fun notificationWithoutTargetOnlyMarksRead() {
         TestNotificationCalls.items += n(12, type = "UNKNOWN_TYPE", roomId = null)
         openInbox()

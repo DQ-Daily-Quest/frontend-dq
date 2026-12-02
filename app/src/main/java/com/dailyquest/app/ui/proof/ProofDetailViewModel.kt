@@ -14,6 +14,7 @@ import com.dailyquest.app.data.proof.ProofStatus
 import com.dailyquest.app.data.proof.ReactionEmojis
 import com.dailyquest.app.data.proof.VoteChoice
 import com.dailyquest.app.data.proof.VoteResult
+import com.dailyquest.app.data.remote.ApiErrorCode
 import com.dailyquest.app.data.remote.ApiException
 import com.dailyquest.app.data.remote.ApiResult
 import kotlinx.coroutines.Job
@@ -36,6 +37,7 @@ const val DELETE_OUTCOME_UNKNOWN_MESSAGE =
 
 const val VOTE_OUTCOME_UNKNOWN_MESSAGE =
     "__vote_outcome_unknown__"
+const val PROOF_NOT_FOUND_MESSAGE = "__proof_not_found__"
 const val PROOF_NOTICE_APPROVED_PREFIX = "__proof_notice_approved__:"
 const val PROOF_NOTICE_REJECTED = "__proof_notice_rejected__"
 const val PROOF_NOTICE_VOTED_PREFIX = "__proof_notice_voted__:"
@@ -50,6 +52,7 @@ data class ProofDetailUiState(
     val error: String? = null,
     /** 403/404면 이전 정보를 비우고 안내만 보여준다. */
     val gone: Boolean = false,
+    val proofNotFound: Boolean = false,
     val voting: Boolean = false,
     val voteError: String? = null,
     /** 투표 직후 한 번 보여주는 서버 확정 결과 안내. */
@@ -111,6 +114,7 @@ class ProofDetailViewModel(
     fun retry() = load()
 
     fun consumeVoteNotice() = _ui.update { it.copy(voteNotice = null) }
+    fun consumeProofNotFound() = _ui.update { it.copy(proofNotFound = false) }
 
     /** 결과 안내와 화면 이동을 한 번만 처리하도록 이벤트를 소비한다. */
     fun consumeVoteCompleted() = _ui.update { it.copy(voteCompleted = false, voteNotice = null) }
@@ -136,10 +140,14 @@ class ProofDetailViewModel(
                 is ApiResult.Failure -> {
                     val e = r.error
                     val gone = e is ApiException.Http && (e.status == 403 || e.status == 404)
+                    val proofNotFound = e is ApiException.Http && e.code == ApiErrorCode.PROOF_NOT_FOUND
                     _ui.update {
                         it.copy(
                             detail = if (gone) null else it.detail, missionCreatorId = if (gone) null else it.missionCreatorId,
-                            loading = false, gone = gone, error = ProofErrorMessages.forApi(e),
+                            loading = false,
+                            gone = gone,
+                            proofNotFound = proofNotFound,
+                            error = if (proofNotFound) PROOF_NOT_FOUND_MESSAGE else ProofErrorMessages.forApi(e),
                         )
                     }
                 }

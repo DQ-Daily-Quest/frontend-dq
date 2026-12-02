@@ -643,6 +643,7 @@
     <string name="proof_submit_media_required">사진이나 영상을 선택해 주세요.</string>
     <string name="proof_submit_not_sent_retry">인증이 전송되지 않았어요. 네트워크를 확인하고 다시 눌러 주세요.</string>
     <string name="proof_submit_outcome_unknown">인증이 제출됐는지 확인하지 못했어요. 중복 제출을 막기 위해 자동으로 다시 보내지 않아요. 네트워크를 확인한 뒤 다시 눌러 주세요. 먼저 서버에서 제출 여부를 확인해요.</string>
+    <string name="proof_not_found_notice">삭제되었거나 존재하지 않는 인증입니다.</string>
 
     <string name="proof_video_unavailable">영상을 불러올 수 없어요</string>
     <string name="proof_video_thumbnail_content_desc">영상 썸네일</string>

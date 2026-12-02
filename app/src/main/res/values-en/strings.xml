@@ -643,6 +643,7 @@ the submitter can submit proof again.</string>
     <string name="proof_submit_media_required">Please select a photo or video.</string>
     <string name="proof_submit_not_sent_retry">Proof was not sent. Check your network and try again.</string>
     <string name="proof_submit_outcome_unknown">Couldn\'t confirm whether proof was submitted. To avoid duplicates, we won\'t resend automatically. Check your network and tap again; we verify submission status first.</string>
+    <string name="proof_not_found_notice">This proof has been deleted or is no longer available.</string>
 
     <string name="proof_video_unavailable">Unable to load video</string>
     <string name="proof_video_thumbnail_content_desc">Video thumbnail</string>
