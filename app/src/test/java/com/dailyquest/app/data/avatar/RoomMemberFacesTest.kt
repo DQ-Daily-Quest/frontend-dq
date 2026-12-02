@@ -45,6 +45,38 @@ class RoomMemberFacesTest {
         assertEquals(0, pickMapFaces(emptyList(), memberCount = 0, myUserId = 1, myAvatar = null).more)
     }
 
+    // ---- 분홍 테두리: 안 본 인증을 올린 사람 ----
+
+    @Test fun `새 인증을 올린 사람은 맨 앞으로 오고 표시된다`() {
+        val members = listOf(m(1, "나"), m(2), m(3), m(4))
+        val f = pickMapFaces(members, memberCount = 4, myUserId = 1, myAvatar = null, newPosters = setOf(3))
+        assertEquals("올린 사람(3)이 맨 앞, 나머지는 원래 순서", listOf(3L, 2L, 4L), f.shown.map { it.userId })
+        assertEquals(listOf(true, false, false), f.shown.map { it.hasNewProof })
+        assertEquals(1, f.more)
+    }
+
+    @Test fun `여러 명이면 원래 순서대로 앞에, 뒤에 있어 안 보이던 사람도 앞으로`() {
+        val members = listOf(m(1, "나"), m(2), m(3), m(4), m(5))
+        val f = pickMapFaces(members, memberCount = 5, myUserId = 1, myAvatar = null, newPosters = setOf(5, 1))
+        assertEquals(listOf(5L, 1L, 2L), f.shown.map { it.userId })
+        assertEquals(listOf(true, true, false), f.shown.map { it.hasNewProof })
+    }
+
+    @Test fun `새 인증이 없으면 순서도 표시도 그대로`() {
+        val f = pickMapFaces(listOf(m(1, "나"), m(2), m(3)), memberCount = 3, myUserId = 1, myAvatar = null)
+        assertEquals(listOf(2L, 3L, 1L), f.shown.map { it.userId })
+        assertTrue(f.shown.none { it.hasNewProof })
+    }
+
+    @Test fun `피드에서 안 본 인증을 올린 사람만 고른다`() {
+        fun p(id: Long, user: Long, viewed: Boolean) = com.dailyquest.app.data.proof.PendingProof(
+            id, com.dailyquest.app.data.mission.MissionUser(user, "u$user"), 1, "미션", com.dailyquest.app.data.proof.ProofMediaType.IMAGE, null, viewed, null,
+        )
+        val items = listOf(p(1, 7, viewed = true), p(2, 8, viewed = false), p(3, 7, viewed = true), p(4, 9, viewed = false))
+        assertEquals(setOf(8L, 9L), com.dailyquest.app.data.proof.RoomStoryRepository.newPosters(items))
+        assertTrue(com.dailyquest.app.data.proof.RoomStoryRepository.newPosters(emptyList()).isEmpty())
+    }
+
     // ---- 방마다 멤버 목록 받기 (MockWebServer) ----
 
     private lateinit var server: MockWebServer
