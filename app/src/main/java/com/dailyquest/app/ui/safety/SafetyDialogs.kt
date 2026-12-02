@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.R
@@ -37,10 +38,10 @@ fun SafetyDialogs(vm: SafetyViewModel) {
             onChoose = vm::chooseReason, onDetail = vm::editDetail, onConfirm = vm::confirm, onDismiss = vm::dismiss,
         )
         is SafetyRequest.Block -> DqConfirmDialog(
-            title = "${r.name}님을 차단할까요?",
+            title = stringResource(R.string.safety_block_confirm_title_fmt, r.name),
             // 차단해도 바뀌는 것(api.md 13.2): 내 피드·승인 대기에서 상대 인증이 빠지고 알림이 오지 않는다. 상대에게 알리지 않는다.
-            body = "${r.name}님의 인증이 내 피드와 승인 대기에 보이지 않고, 인증 알림도 오지 않아요. 상대에게는 알리지 않아요.",
-            confirmLabel = "차단하기", danger = true, icon = R.drawable.ic_close,
+            body = stringResource(R.string.safety_block_confirm_body_fmt, r.name),
+            confirmLabel = stringResource(R.string.safety_block_action), danger = true, icon = R.drawable.ic_close,
             confirmTag = "blockConfirm", cancelTag = "blockCancel", confirmEnabled = !ui.sending,
             onConfirm = vm::confirm, onDismiss = vm::dismiss,
         )

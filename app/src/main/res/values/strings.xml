@@ -35,6 +35,7 @@
     <string name="my_change_password">비밀번호 변경</string>
     <string name="my_inventory">보유 아이템</string>
     <string name="my_coin_history">코인 이용 내역</string>
+    <string name="my_blocked_users">차단 관리</string>
     <string name="my_withdraw">회원 탈퇴</string>
     <string name="my_avatar_face_desc">내 아바타 얼굴</string>
     <string name="my_email_missing">등록된 이메일이 없어요</string>
@@ -88,6 +89,24 @@
     <string name="language_settings_description">앱에서 사용할 언어를 선택해 주세요.</string>
     <string name="language_option_korean">한국어</string>
     <string name="language_option_english">English</string>
+    <string name="language_switcher_content_desc">언어 변경</string>
+
+    <string name="safety_report_action">신고하기</string>
+    <string name="safety_block_action">차단하기</string>
+    <string name="safety_report_proof_confirm_title">이 인증을 신고할까요?</string>
+    <string name="safety_report_user_confirm_title_fmt">%1$s님을 신고할까요?</string>
+    <string name="safety_report_room_confirm_title">이 방을 신고할까요?</string>
+    <string name="safety_block_user_action_fmt">%1$s님 차단하기</string>
+    <string name="safety_block_confirm_title_fmt">%1$s님을 차단할까요?</string>
+    <string name="safety_block_confirm_body_fmt">%1$s님의 인증이 내 피드와 승인 대기에 보이지 않고, 인증 알림도 오지 않아요. 상대에게는 알리지 않아요.</string>
+    <string name="safety_report_reason_prompt">신고 사유를 골라 주세요.</string>
+    <string name="safety_report_detail_optional">자세한 내용 (선택)</string>
+
+    <string name="blocked_users_description">차단한 사람의 인증은 내 피드와 승인 대기에 보이지 않고, 인증 알림도 오지 않아요. 차단을 풀면 다시 보여요.</string>
+    <string name="blocked_users_empty">차단한 사람이 없어요.</string>
+    <string name="blocked_users_date_fmt">%1$s 차단</string>
+    <string name="blocked_users_unblocking">푸는 중…</string>
+    <string name="blocked_users_unblock">차단 풀기</string>
 
     <string name="home_my_rooms_count_fmt">내 방 %1$d개</string>
     <string name="home_prev">‹ 이전</string>
@@ -119,6 +138,7 @@
     <string name="home_public_status_joined">참여 중</string>
     <string name="home_public_status_full">만원</string>
     <string name="home_public_status_not_joined">미참여</string>
+    <string name="feed_menu_content_desc">인증 메뉴</string>
 
     <string name="create_room_title">방 만들기</string>
     <string name="create_room_submitting">만드는 중…</string>
@@ -282,6 +302,7 @@
     <string name="room_manage_menu_desc">방 메뉴</string>
     <string name="room_manage_menu_edit">방 설정</string>
     <string name="room_manage_menu_members">멤버 관리</string>
+    <string name="room_manage_menu_report">방 신고하기</string>
     <string name="room_manage_menu_regenerate">코드 재발급</string>
     <string name="room_manage_menu_leave">방 나가기</string>
     <string name="room_manage_menu_delete">방 삭제</string>

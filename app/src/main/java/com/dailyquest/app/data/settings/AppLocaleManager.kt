@@ -3,6 +3,7 @@ package com.dailyquest.app.data.settings
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import java.util.Locale
 
 /** 앱 안 언어 선택(한국어/영어)을 저장·적용한다. 시스템 언어와 독립적으로 유지한다. */
 object AppLocaleManager {
@@ -36,7 +37,14 @@ object AppLocaleManager {
     private fun loadSavedTag(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_APP_LOCALE, KO)
 
-    private fun normalize(tag: String?): String = if (tag in supportedTags) tag!! else KO
+    private fun normalize(tag: String?): String {
+        val raw = tag?.trim().orEmpty()
+        if (raw.isEmpty()) return KO
+        val exact = raw.lowercase(Locale.ROOT)
+        if (exact in supportedTags) return exact
+        val language = Locale.forLanguageTag(raw).language.lowercase(Locale.ROOT)
+        return if (language in supportedTags) language else KO
+    }
 
     private fun apply(tag: String) {
         // Keep app language independent from system locale: KO and EN are both explicit app locales.

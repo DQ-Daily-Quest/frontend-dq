@@ -84,6 +84,7 @@ fun FeedContent(roomId: Long, viewModel: FeedViewModel, faceOf: (Long) -> Person
     val nav = LocalNav.current
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val open = { p: PendingProof -> nav.navigate(Routes.proofDetail(p.proofId, roomId)) }
+    val reportTitle = stringResource(R.string.safety_report_proof_confirm_title)
     // 다른 사람 인증 카드의 ⋮: 인증 신고, 올린 사람 차단(api.md 13장). 받아 주면 목록을 다시 받는다(신고·차단한 인증은 빠진다).
     val safety = rememberSafety("feed-$roomId")
     Column(Modifier.fillMaxWidth().testTag("feedContent"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -99,7 +100,7 @@ fun FeedContent(roomId: Long, viewModel: FeedViewModel, faceOf: (Long) -> Person
         // 위의 동그라미 줄("최근 24시간 인증")은 뺐다. 방 화면에서는 멤버 얼굴 테두리가 같은 역할을 한다(QA 디자인 4단계).
         ui.items.forEach { p ->
             val actions = if (ui.userId != null && p.user.userId != ui.userId) FeedActions(
-                report = { safety.openReport(ReportTarget.PROOF, p.proofId, "이 인증을 신고할까요?") },
+                report = { safety.openReport(ReportTarget.PROOF, p.proofId, reportTitle) },
                 block = { safety.openBlock(p.user.userId, p.user.nickname) },
             ) else null
             FeedRow(p, faceOf(p.user.userId), actions) { open(p) }
@@ -170,10 +171,11 @@ private fun FeedRow(p: PendingProof, face: PersonFace?, actions: FeedActions?, o
 @Composable
 private fun FeedMenu(p: PendingProof, actions: FeedActions) {
     var open by remember { mutableStateOf(false) }
+    val menuDesc = stringResource(R.string.feed_menu_content_desc)
     Box {
         Box(
             Modifier.size(28.dp).clip(CircleShape).clickable(role = Role.Button) { open = true }
-                .testTag("feedMenu-${p.proofId}").semantics { contentDescription = "인증 메뉴" },
+                .testTag("feedMenu-${p.proofId}").semantics { contentDescription = menuDesc },
             contentAlignment = Alignment.Center,
         ) { DqIcon(R.drawable.ic_more, 18.dp, Modifier.rotate(90f)) }
         DropdownMenu(
@@ -181,12 +183,12 @@ private fun FeedMenu(p: PendingProof, actions: FeedActions) {
             containerColor = DQColors.White, shape = RoundedCornerShape(16.dp),
         ) {
             DropdownMenuItem(
-                text = { Txt("신고하기", size = 14.5f, weight = Bold, color = DQColors.Ink) },
+                text = { Txt(stringResource(R.string.safety_report_action), size = 14.5f, weight = Bold, color = DQColors.Ink) },
                 onClick = { open = false; actions.report() },
                 modifier = Modifier.testTag("feedReport-${p.proofId}"),
             )
             DropdownMenuItem(
-                text = { Txt("${p.user.nickname}님 차단하기", size = 14.5f, weight = Bold, color = DQColors.Danger, maxLines = 1) },
+                text = { Txt(stringResource(R.string.safety_block_user_action_fmt, p.user.nickname), size = 14.5f, weight = Bold, color = DQColors.Danger, maxLines = 1) },
                 onClick = { open = false; actions.block() },
                 modifier = Modifier.testTag("feedBlock-${p.proofId}"),
             )

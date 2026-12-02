@@ -298,7 +298,7 @@ fun AvatarShopContent(startOwned: Boolean = false) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(stringResource(R.string.shop_screen_title_customize), size = 26f, weight = Black, modifier = Modifier.weight(1f))
-                SessionCoinPill("shopCoin")
+                LanguageCoinActions(coinTag = "shopCoin")
             }
             Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) {
                 Row(Modifier.fillMaxWidth().height(42.dp).background(DQColors.Soft, RoundedCornerShape(21.dp)).padding(4.dp)) {

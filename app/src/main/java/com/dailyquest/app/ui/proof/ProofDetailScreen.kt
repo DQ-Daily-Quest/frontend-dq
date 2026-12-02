@@ -128,11 +128,12 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
                 // 다른 사람 인증: 이 인증 신고, 올린 사람 차단. 내 인증에는 두지 않는다(서버도 409).
                 if (d != null && safety != null && !d.isMine(ui.userId)) {
                     val author = d.proof.user
+                    val reportTitle = stringResource(R.string.safety_report_proof_confirm_title)
                     Row(Modifier.padding(top = 22.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Btn("신고하기", Modifier.weight(1f).height(44.dp).testTag("proofReport"), BtnStyle.Report, size = 13f) {
-                            safety.openReport(ReportTarget.PROOF, d.proof.proofId, "이 인증을 신고할까요?")
+                        Btn(stringResource(R.string.safety_report_action), Modifier.weight(1f).height(44.dp).testTag("proofReport"), BtnStyle.Report, size = 13f) {
+                            safety.openReport(ReportTarget.PROOF, d.proof.proofId, reportTitle)
                         }
-                        Btn("차단하기", Modifier.weight(1f).height(44.dp).testTag("proofBlockAuthor"), BtnStyle.Danger, size = 13f) {
+                        Btn(stringResource(R.string.safety_block_action), Modifier.weight(1f).height(44.dp).testTag("proofBlockAuthor"), BtnStyle.Danger, size = 13f) {
                             safety.openBlock(author.userId, author.nickname)
                         }
                     }
