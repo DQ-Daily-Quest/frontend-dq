@@ -107,6 +107,25 @@ Please try again in a moment.</string>
     <string name="blocked_users_date_fmt">Blocked on %1$s</string>
     <string name="blocked_users_unblocking">Unblocking…</string>
     <string name="blocked_users_unblock">Unblock</string>
+    <string name="safety_reason_spam">Spam or ads</string>
+    <string name="safety_reason_sexual">Sexual content</string>
+    <string name="safety_reason_violence">Violence</string>
+    <string name="safety_reason_harassment">Harassment</string>
+    <string name="safety_reason_hate">Hate</string>
+    <string name="safety_reason_illegal">Illegal</string>
+    <string name="safety_reason_privacy">Privacy</string>
+    <string name="safety_reason_other">Other</string>
+    <string name="safety_msg_reported">Your report was received.</string>
+    <string name="safety_msg_blocked_fmt">You blocked %1$s.</string>
+    <string name="safety_msg_unblocked_fmt">You unblocked %1$s.</string>
+    <string name="safety_error_report_self">You can\'t report your own content.</string>
+    <string name="safety_error_block_self">You can\'t block yourself.</string>
+    <string name="safety_error_user_not_found">User not found. They may have left the service.</string>
+    <string name="safety_error_proof_not_found">Proof not found. It may have been deleted.</string>
+    <string name="safety_error_mission_not_found">Mission not found. It may have been deleted.</string>
+    <string name="safety_error_room_not_found">Room not found. It may have been deleted.</string>
+    <string name="safety_error_forbidden">You can\'t report content you can\'t view.</string>
+    <string name="push_channel_name">Daily Quest notifications</string>
 
     <string name="home_my_rooms_count_fmt">My Rooms %1$d</string>
     <string name="home_prev">‹ Prev</string>

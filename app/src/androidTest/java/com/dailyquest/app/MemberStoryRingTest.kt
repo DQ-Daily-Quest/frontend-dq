@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import org.junit.Before
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -33,6 +34,8 @@ class MemberStoryRingTest {
             TestProofCalls.seedPending(7301, 9101, 8001, status = "APPROVED")
         }
     }).around(compose)
+
+    @Before fun korean() = compose.startInLanguage("ko")
 
     @After fun reset() { TestRoomCalls.reset(); TestProofCalls.reset() }
 

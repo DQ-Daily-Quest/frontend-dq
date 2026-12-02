@@ -13,9 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.platform.app.InstrumentationRegistry
 import com.dailyquest.app.data.remote.dto.BlockedUserDto
-import com.dailyquest.app.data.settings.AppLocaleManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -33,11 +31,7 @@ class BlockedUsersTest {
     }).around(compose)
 
     /** 화면 글자를 한국어로 찾으므로 휴대폰 언어와 관계없이 한국어로 시작한다. */
-    @Before fun koreanLocale() {
-        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
-        compose.activityRule.scenario.recreate()
-        compose.waitForIdle()
-    }
+    @Before fun korean() = compose.startInLanguage("ko")
 
     @After fun reset() = TestSafetyCalls.reset()
 

@@ -1,5 +1,8 @@
 package com.dailyquest.app.data.safety
 
+import androidx.annotation.StringRes
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import com.dailyquest.app.data.auth.AuthErrorMessages
 import com.dailyquest.app.data.auth.rateLimited
 import com.dailyquest.app.data.remote.ApiErrorCode
@@ -14,15 +17,15 @@ import com.dailyquest.app.data.remote.dto.ReportRequest
 enum class ReportTarget { PROOF, USER, ROOM, MISSION }
 
 /** 신고 사유 (api.md 13.1). [code]는 서버 값. 순서는 화면에 보이는 순서. */
-enum class ReportReason(val code: String, val label: String) {
-    SPAM("SPAM", "스팸·광고"),
-    SEXUAL("SEXUAL", "음란물"),
-    VIOLENCE("VIOLENCE", "폭력"),
-    HARASSMENT("HARASSMENT", "괴롭힘"),
-    HATE("HATE", "혐오"),
-    ILLEGAL("ILLEGAL", "불법"),
-    PRIVACY("PRIVACY", "개인정보·초상권"),
-    OTHER("OTHER", "기타"),
+enum class ReportReason(val code: String, @param:StringRes val labelRes: Int) {
+    SPAM("SPAM", R.string.safety_reason_spam),
+    SEXUAL("SEXUAL", R.string.safety_reason_sexual),
+    VIOLENCE("VIOLENCE", R.string.safety_reason_violence),
+    HARASSMENT("HARASSMENT", R.string.safety_reason_harassment),
+    HATE("HATE", R.string.safety_reason_hate),
+    ILLEGAL("ILLEGAL", R.string.safety_reason_illegal),
+    PRIVACY("PRIVACY", R.string.safety_reason_privacy),
+    OTHER("OTHER", R.string.safety_reason_other),
 }
 
 /** 신고 설명 최대 길이(서버 500자). */
@@ -67,13 +70,13 @@ object SafetyErrorMessages {
     fun forApi(e: ApiException): String {
         if (e !is ApiException.Http) return AuthErrorMessages.forApi(e)
         return when (e.code) {
-            ApiErrorCode.CANNOT_REPORT_SELF -> "내가 올린 것은 신고할 수 없어요."
-            ApiErrorCode.CANNOT_BLOCK_SELF -> "나는 차단할 수 없어요."
-            ApiErrorCode.USER_NOT_FOUND -> "사용자를 찾을 수 없어요. 탈퇴했을 수 있어요."
-            ApiErrorCode.PROOF_NOT_FOUND -> "인증을 찾을 수 없어요. 삭제됐을 수 있어요."
-            ApiErrorCode.MISSION_NOT_FOUND -> "미션을 찾을 수 없어요. 삭제됐을 수 있어요."
-            ApiErrorCode.ROOM_NOT_FOUND -> "방을 찾을 수 없어요. 삭제됐을 수 있어요."
-            ApiErrorCode.FORBIDDEN -> "볼 수 없는 내용이라 신고할 수 없어요."
+            ApiErrorCode.CANNOT_REPORT_SELF -> AppText.get(R.string.safety_error_report_self)
+            ApiErrorCode.CANNOT_BLOCK_SELF -> AppText.get(R.string.safety_error_block_self)
+            ApiErrorCode.USER_NOT_FOUND -> AppText.get(R.string.safety_error_user_not_found)
+            ApiErrorCode.PROOF_NOT_FOUND -> AppText.get(R.string.safety_error_proof_not_found)
+            ApiErrorCode.MISSION_NOT_FOUND -> AppText.get(R.string.safety_error_mission_not_found)
+            ApiErrorCode.ROOM_NOT_FOUND -> AppText.get(R.string.safety_error_room_not_found)
+            ApiErrorCode.FORBIDDEN -> AppText.get(R.string.safety_error_forbidden)
             else -> if (e.isRateLimited) rateLimited(e.retryAfterSeconds) else AuthErrorMessages.forApi(e)
         }
     }

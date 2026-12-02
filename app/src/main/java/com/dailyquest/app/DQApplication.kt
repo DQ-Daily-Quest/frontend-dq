@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import com.dailyquest.app.data.settings.AppText
 import android.app.Application
 import androidx.core.app.NotificationManagerCompat
 import com.dailyquest.app.data.auth.AppContainer
@@ -27,6 +28,7 @@ open class DQApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLocaleManager.applySaved(this)
+        AppText.install(this)
         PushNotifier.ensureChannel(this)
         container = createContainer()
         var previous: SessionState = container.session.state.value

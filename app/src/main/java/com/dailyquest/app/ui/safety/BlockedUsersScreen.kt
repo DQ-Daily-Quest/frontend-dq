@@ -94,7 +94,7 @@ private fun BlockedRow(u: BlockedUser, busy: Boolean, onUnblock: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ProfileFace(u.avatar, 44.dp, contentDescription = "${u.nickname} 아바타")
+        ProfileFace(u.avatar, 44.dp, contentDescription = stringResource(R.string.room_manage_member_avatar_desc_fmt, u.nickname))
         Column(Modifier.weight(1f)) {
             Txt(u.nickname, size = 15f, weight = Bold, maxLines = 1)
             MissionTime.parse(u.blockedAt)?.let { Txt(stringResource(R.string.blocked_users_date_fmt, missionKstDateLabel(it)), size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp)) }

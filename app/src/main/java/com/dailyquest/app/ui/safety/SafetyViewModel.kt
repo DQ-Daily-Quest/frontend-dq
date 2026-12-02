@@ -1,5 +1,7 @@
 package com.dailyquest.app.ui.safety
 
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -70,12 +72,13 @@ class SafetyViewModel(
         if (s.sending) return
         when (val r = s.request ?: return) {
             is SafetyRequest.Report -> {
+                // 신고 처리 결과는 앱에 오지 않으므로 접수됐다고만 알린다(api.md 13.1).
                 val reason = s.reason ?: return
-                send(REPORTED, SafetyDone.Reported(r.target, r.targetId), changesLists = r.target == ReportTarget.PROOF) {
+                send(AppText.get(R.string.safety_msg_reported), SafetyDone.Reported(r.target, r.targetId), changesLists = r.target == ReportTarget.PROOF) {
                     safety.report(r.target, r.targetId, reason, s.detail)
                 }
             }
-            is SafetyRequest.Block -> send("${r.name}님을 차단했어요.", SafetyDone.Blocked(r.userId), changesLists = true) { safety.block(r.userId) }
+            is SafetyRequest.Block -> send(AppText.get(R.string.safety_msg_blocked_fmt, r.name), SafetyDone.Blocked(r.userId), changesLists = true) { safety.block(r.userId) }
         }
     }
 
@@ -90,11 +93,6 @@ class SafetyViewModel(
                 is ApiResult.Failure -> _ui.update { it.copy(sending = false, message = SafetyErrorMessages.forApi(r.error), messageIsError = true) }
             }
         }
-    }
-
-    companion object {
-        /** 신고 처리 결과는 앱에 오지 않으므로 접수됐다고만 알린다(api.md 13.1). */
-        const val REPORTED = "신고가 접수됐어요."
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

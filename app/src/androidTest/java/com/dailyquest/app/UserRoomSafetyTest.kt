@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import org.junit.Before
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
@@ -37,6 +38,8 @@ class UserRoomSafetyTest {
         override fun before() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestSafetyCalls.reset() }
     }).around(compose)
 
+    @Before fun korean() = compose.startInLanguage("ko")
+
     @After fun reset() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestSafetyCalls.reset() }
 
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
@@ -72,6 +75,32 @@ class UserRoomSafetyTest {
         }
         // 신고만 하면 그 사람 방에 그대로 있다
         compose.onNodeWithTag("userRoom").assertExists()
+    }
+
+    @Test fun inEnglishReportAndBlockAreInEnglish() {
+        compose.startInLanguage("en")
+        openRoomOf(8)
+        compose.onNodeWithTag("userReport").performScrollTo().performClick()
+        waitTag("reportDialog")
+        // 사유 8개
+        listOf("Spam or ads", "Sexual content", "Violence", "Harassment", "Hate", "Illegal", "Privacy", "Other").forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNodeWithTag("reportReason_SPAM").performClick()
+        compose.onNodeWithTag("reportConfirm").performClick()
+        waitToastText("Your report was received.")
+        // 실패 안내(내 것 신고)
+        TestSafetyCalls.reportFailure = TestShopCalls.http(409, "CANNOT_REPORT_SELF")
+        compose.onNodeWithTag("userReport").performScrollTo().performClick()
+        compose.onNodeWithTag("reportReason_SPAM").performClick()
+        compose.onNodeWithTag("reportConfirm").performClick()
+        waitToastText("You can't report your own content.")
+        compose.onNodeWithTag("reportCancel").performClick()
+        compose.onNodeWithTag("userBlock").performScrollTo().performClick()
+        compose.onNodeWithTag("blockConfirm").performClick()
+        waitToastText("You blocked 서버멤버.")
+    }
+
+    private fun waitToastText(text: String) = compose.waitUntil(5_000) {
+        compose.onAllNodes(hasTestTag("dqToast") and hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }
 
     @Test fun blockAsksFirstThenLeavesTheRoom() {
