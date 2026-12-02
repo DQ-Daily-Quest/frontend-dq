@@ -63,7 +63,7 @@ class RoomThumbnailPolicyTest {
     @Test
     fun `relative file path is resolved to absolute image url`() {
         val resolved = normalizedRoomThumbnailUrl("/files/rooms/thumb-1.png")
-        assertEquals("https://54-116-59-224.sslip.io/files/rooms/thumb-1.png", resolved)
+        assertEquals("https://api.playdailyquest.com/files/rooms/thumb-1.png", resolved)
     }
 
     @Test
