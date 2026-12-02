@@ -65,9 +65,9 @@ Add images under docs/screenshots/ and reference them, for example:
 ![Home](docs/screenshots/home.png)
 -->
 
-| Home | Missions | Proof | Shop | My Page |
-|------|----------|-------|------|---------|
-| <img src="docs/screenshots/home.png" width="200" /> | <img src="docs/screenshots/missions.png" width="200" /> | _TBD_ | <img src="docs/screenshots/shop.png" width="200" /> | <img src="docs/screenshots/my-page.png" width="200" /> |
+| Home | Missions | Shop | My Page |
+|------|----------|------|---------|
+| <img src="docs/screenshots/home.png" width="200" /> | <img src="docs/screenshots/missions.png" width="200" /> | <img src="docs/screenshots/shop.png" width="200" /> | <img src="docs/screenshots/my-page.png" width="200" /> |
 
 ## 4. Tech Stack
 
