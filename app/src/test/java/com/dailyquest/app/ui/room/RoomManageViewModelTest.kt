@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.room
 
+import com.dailyquest.app.KoStrings
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.data.remote.DqApi
@@ -94,8 +95,9 @@ class RoomManageViewModelTest {
     @Test fun regenerateShowsNoticeThatOldCodeIsInvalid() = runTest {
         val vm = vm()
         vm.regenerateInviteCode(); advanceUntilIdle()
-        assertTrue(vm.ui.value.notice!!.contains("이전 코드"))
-        assertFalse(vm.ui.value.notice!!.contains("NEWCDE"))
+        assertEquals("새 코드를 알림에 적지 않는다", MANAGE_NOTICE_REGENERATED, vm.ui.value.notice)
+        val ko = KoStrings.get("room_manage_notice_regenerated")
+        assertTrue(ko.contains("이전 코드")); assertFalse("문구에 값을 끼우는 자리가 없다", ko.contains("%"))
     }
 
     @Test fun onlyOneRequestAtATime() = runTest {

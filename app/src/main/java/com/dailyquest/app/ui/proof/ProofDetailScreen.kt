@@ -84,9 +84,11 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
     // 승인/거절이 서버에서 확정되면 결과를 안내하고 이전 목록(대기 목록, 피드, 미션 등)으로 돌아간다.
     // 상세 화면은 백스택에서 빠지므로 뒤로가기에서 처리 전 상태가 다시 보이지 않는다.
     val toast = com.dailyquest.app.ui.components.LocalDqToast.current
+    // 뷰모델은 코드값을 넘긴다. 알림에도 화면과 같은 문구로 바꿔 띄운다.
+    val voteNotice = ui.voteNotice?.let { localizeProofDetailMessage(it) }
     androidx.compose.runtime.LaunchedEffect(ui.voteCompleted) {
         if (!ui.voteCompleted) return@LaunchedEffect
-        ui.voteNotice?.let { toast.show(it) }
+        voteNotice?.let { toast.show(it) }
         viewModel.consumeVoteCompleted()
         nav.backOrHome()
     }
