@@ -50,7 +50,7 @@ fun ReportDialog(
 ) {
     DqPopup(onDismiss, tag = "reportDialog") {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            DqIconBadge(R.drawable.ic_close, DQColors.Danger)
+            DqIconBadge(R.drawable.ic_alert, DQColors.Report)
             Txt(title, size = 19f, weight = Bold, color = DQColors.InkGreen, align = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
             Txt("신고 사유를 골라 주세요.", size = 14f, color = DQColors.Ink, modifier = Modifier.padding(top = 6.dp))
             // 두 줄씩: 8개를 한 화면에 담는다.
@@ -71,7 +71,7 @@ fun ReportDialog(
                 DqDialogButton("취소", Modifier.weight(1f).testTag("reportCancel"), filled = false, onClick = onDismiss)
                 DqDialogButton(
                     "신고하기", Modifier.weight(1f).testTag("reportConfirm"),
-                    color = DQColors.Danger, enabled = reason != null && !sending, onClick = onConfirm,
+                    color = DQColors.Report, enabled = reason != null && !sending, onClick = onConfirm,
                 )
             }
         }

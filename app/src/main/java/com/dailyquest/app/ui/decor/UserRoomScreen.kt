@@ -61,7 +61,7 @@ fun UserRoomScreen(userId: Long, name: String) {
                 Txt("방을 누르면 크게 볼 수 있어요.", size = 12f, color = DQColors.Muted)
                 if (!isMe) {
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Btn("신고하기", Modifier.weight(1f).height(46.dp).testTag("userReport"), style = BtnStyle.Outline, size = 14f, onClick = { safety.openReport(ReportTarget.USER, userId, "${name}님을 신고할까요?") })
+                        Btn("신고하기", Modifier.weight(1f).height(46.dp).testTag("userReport"), style = BtnStyle.Report, size = 14f, onClick = { safety.openReport(ReportTarget.USER, userId, "${name}님을 신고할까요?") })
                         Btn("차단하기", Modifier.weight(1f).height(46.dp).testTag("userBlock"), style = BtnStyle.Danger, size = 14f, onClick = { safety.openBlock(userId, name) })
                     }
                 }

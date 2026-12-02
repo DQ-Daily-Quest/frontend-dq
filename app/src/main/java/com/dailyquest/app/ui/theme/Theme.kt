@@ -35,6 +35,8 @@ object DQColors {
     val Orange = Color(0xFFE07A2F)
     /** 위험·실패 (방 삭제, 내보내기, 실패 알림) */
     val Danger = Color(0xFFD64545)
+    /** 신고 (신고하기 버튼·신고 창). 차단(빨강)과 짝을 이루는 차분한 파랑 */
+    val Report = Color(0xFF4A7FC1)
     /** 스토리 링(안 본 인증) — 기존 스토리 그림의 분홍 */
     val StoryPink = Color(0xFFED94AB)
     val Gold = Color(0xFFB07A10)

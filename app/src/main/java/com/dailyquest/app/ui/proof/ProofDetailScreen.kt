@@ -125,7 +125,7 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
                 if (d != null && safety != null && !d.isMine(ui.userId)) {
                     val author = d.proof.user
                     Row(Modifier.padding(top = 22.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Btn("신고하기", Modifier.weight(1f).height(44.dp).testTag("proofReport"), BtnStyle.Outline, size = 13f) {
+                        Btn("신고하기", Modifier.weight(1f).height(44.dp).testTag("proofReport"), BtnStyle.Report, size = 13f) {
                             safety.openReport(ReportTarget.PROOF, d.proof.proofId, "이 인증을 신고할까요?")
                         }
                         Btn("차단하기", Modifier.weight(1f).height(44.dp).testTag("proofBlockAuthor"), BtnStyle.Danger, size = 13f) {
