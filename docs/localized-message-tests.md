@@ -43,3 +43,4 @@ main(`e123245`)에서 단위 테스트 809개 중 16개가 실패했다(2026-12-
 - 카드 전체가 눌리게 고쳤다(`fillMaxWidth`).
 - 새 UI 테스트 `wholeMissionCardIsTappable`: 카드 오른쪽 끝을 누른다. 고치기 전 코드로는 실패한다.
 - 실패하던 순서(`LanguageSettingsUiTest` 다음)로 미션 관련 UI 테스트 29개 모두 통과. 단위 테스트 810개 모두 통과.
+- 전체 UI 테스트(브랜치 마지막): 254개 중 252개 통과. 실패 2개는 `Avatar3dTestScreenTest.clearingCacheDownloadsAgain`(아바타 파일 내려받기 실패)과 `FaceStudioTestScreenTest.savedFacesShowWithoutStartingThe3dStudio`("Compose busy")이다. 이 두 묶음만 두 번 다시 돌리면 10개 모두 통과한다.
