@@ -20,10 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dailyquest.app.R
 import com.dailyquest.app.data.mission.MissionState
-import com.dailyquest.app.data.mission.MissionTime
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.Routes
 import com.dailyquest.app.ui.components.Bold
@@ -56,52 +57,56 @@ fun MissionListScreen() {
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("missionList")) {
-            NavHeader("미션", divider = true, right = { SessionCoinPill("missionCoin") })
+            NavHeader(stringResource(R.string.tab_mission), divider = true, right = { SessionCoinPill("missionCoin") })
             if (ui.loaded && ui.groups.isNotEmpty()) LazyRow(
                 Modifier.fillMaxWidth().testTag("missionFilters"),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(MissionFilter.values().toList()) { f ->
-                    Chip("${f.label} ${ui.count(f, now)}", f == filter, Modifier.testTag("missionFilter-${f.name}")) { filterName = f.name }
+                    Chip(
+                        stringResource(R.string.mission_filter_chip_fmt, missionFilterLabel(f), ui.count(f, now)),
+                        f == filter,
+                        Modifier.testTag("missionFilter-${f.name}"),
+                    ) { filterName = f.name }
                 }
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Txt(
-                    "오늘 ${MissionTime.kstDateLabel(System.currentTimeMillis())}",
+                    stringResource(R.string.mission_today_fmt, missionKstDateLabel(System.currentTimeMillis())),
                     size = 12f, color = DQColors.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
                 )
                 when {
                     ui.initialLoading || (!ui.loaded && ui.error == null) ->
-                        MissionEmptyNote("미션을 불러오는 중이에요.")
+                        MissionEmptyNote(stringResource(R.string.mission_loading))
                     ui.error != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Txt(ui.error.orEmpty(), size = 12f, color = DQColors.Orange, modifier = Modifier.weight(1f).testTag("missionListError"))
-                        Btn("다시 시도", Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) {
+                        Btn(stringResource(R.string.common_retry), Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) {
                             if (ui.loaded) vm.refresh() else vm.retry()
                         }
                     }
                 }
                 if (ui.loaded) {
                     when {
-                        ui.groups.isEmpty() -> MissionEmptyNote("참여한 방이 없어요. 방에 참여하면 오늘의 미션이 보여요.", Modifier.testTag("missionListNoRooms"))
-                        ui.isEmpty -> MissionEmptyNote("진행 중인 미션이 없어요.", Modifier.testTag("missionListEmpty"))
+                        ui.groups.isEmpty() -> MissionEmptyNote(stringResource(R.string.mission_no_rooms), Modifier.testTag("missionListNoRooms"))
+                        ui.isEmpty -> MissionEmptyNote(stringResource(R.string.mission_empty_active), Modifier.testTag("missionListEmpty"))
                         filter != MissionFilter.ALL -> {
                             val items = ui.filtered(filter, now)
                             if (items.isEmpty()) MissionEmptyNote(emptyMessage(filter), Modifier.testTag("missionFilterEmpty"))
-                            else MissionSection(filter.label, items, ui.userId, now) { rm ->
+                            else MissionSection(missionFilterLabel(filter), items, ui.userId, now) { rm ->
                                 nav.navigate(Routes.missionDetail(rm.mission.missionId, rm.roomId))
                             }
                         }
                         else -> {
                             val order = listOf(
-                                MissionState.RESUBMIT_NEEDED to "재인증이 필요한 미션",
-                                MissionState.DOABLE to "수행 가능한 미션",
-                                MissionState.PENDING_REVIEW to "인증 대기 중인 미션",
-                                MissionState.DONE to "완료한 미션",
-                                MissionState.NOT_APPLICABLE to "내가 보낸 미션",
-                                MissionState.PROOF_OTHER to "인증 제출한 미션",
+                                MissionState.RESUBMIT_NEEDED to stringResource(R.string.mission_section_resubmit_needed),
+                                MissionState.DOABLE to stringResource(R.string.mission_section_doable),
+                                MissionState.PENDING_REVIEW to stringResource(R.string.mission_section_pending),
+                                MissionState.DONE to stringResource(R.string.mission_section_done),
+                                MissionState.NOT_APPLICABLE to stringResource(R.string.mission_section_sent),
+                                MissionState.PROOF_OTHER to stringResource(R.string.mission_section_proof_submitted),
                             )
                             order.forEach { (state, title) ->
                                 val items = ui.byState(state, now)
@@ -110,7 +115,7 @@ fun MissionListScreen() {
                                 }
                             }
                             Txt(
-                                "마감된 미션은 각 방의 미션 탭에서 볼 수 있어요.",
+                                stringResource(R.string.mission_closed_hint),
                                 size = 11f, color = DQColors.Muted, modifier = Modifier.padding(start = 4.dp, top = 16.dp),
                             )
                         }
@@ -120,6 +125,16 @@ fun MissionListScreen() {
             TabBar(Tab.Mission)
         }
     }
+}
+
+@Composable
+private fun missionFilterLabel(filter: MissionFilter): String = when (filter) {
+    MissionFilter.ALL -> stringResource(R.string.mission_filter_all)
+    MissionFilter.TODO -> stringResource(R.string.mission_filter_todo)
+    MissionFilter.PENDING -> stringResource(R.string.mission_filter_pending)
+    MissionFilter.DONE -> stringResource(R.string.mission_filter_done)
+    MissionFilter.REJECTED -> stringResource(R.string.mission_filter_rejected)
+    MissionFilter.SENT -> stringResource(R.string.mission_filter_sent)
 }
 
 @Composable
@@ -139,11 +154,12 @@ private fun MissionSection(
     }
 }
 
+@Composable
 private fun emptyMessage(f: MissionFilter): String = when (f) {
-    MissionFilter.ALL -> "진행 중인 미션이 없어요."
-    MissionFilter.TODO -> "아직 인증하지 않은 미션이 없어요."
-    MissionFilter.PENDING -> "승인을 기다리는 인증이 없어요."
-    MissionFilter.DONE -> "완료한 미션이 없어요."
-    MissionFilter.REJECTED -> "거절된 인증이 없어요."
-    MissionFilter.SENT -> "내가 보낸 미션이 없어요."
+    MissionFilter.ALL -> stringResource(R.string.mission_empty_active)
+    MissionFilter.TODO -> stringResource(R.string.mission_filter_empty_todo)
+    MissionFilter.PENDING -> stringResource(R.string.mission_filter_empty_pending)
+    MissionFilter.DONE -> stringResource(R.string.mission_filter_empty_done)
+    MissionFilter.REJECTED -> stringResource(R.string.mission_filter_empty_rejected)
+    MissionFilter.SENT -> stringResource(R.string.mission_filter_empty_sent)
 }

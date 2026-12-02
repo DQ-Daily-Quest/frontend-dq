@@ -3,7 +3,10 @@ package com.dailyquest.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.data.settings.AppLocaleManager
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,6 +24,13 @@ class ShopFlowTest {
             TestShopCalls.seedDefaults(); TestShopCalls.coins = 320
         }
     }).around(compose)
+
+    @Before
+    fun forceKoreanLocale() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+    }
 
     @After fun resetFakeServer() { TestRoomCalls.reset() }
 

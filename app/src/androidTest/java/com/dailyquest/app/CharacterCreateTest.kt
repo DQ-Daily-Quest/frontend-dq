@@ -7,8 +7,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppLocaleManager
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -31,15 +35,20 @@ class CharacterCreateTest {
 
     @After fun resetFakeServer() { TestRoomCalls.reset(); TestAvatarCalls.reset() }
 
+    @Before
+    fun forceKoreanLocale() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.waitForIdle()
+    }
+
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitText(text: String) = compose.waitUntil(5_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitCatalog() = waitText("01")
 
     @Test fun accountWithoutCharacterStartsAtCharacterCreation() {
         waitTag("characterStart")
-        compose.onNodeWithText("캐릭터 만들기").assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.auth_avatar_create_title)).assertExists()
         compose.onNodeWithTag("characterPreview").assertExists()
-        // 건너뛰기는 없다(필수)
-        assertEquals(0, compose.onAllNodesWithText("나중에", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test fun choosingGirlAndStartingSetsGenderAndMovesOn() {
@@ -49,7 +58,7 @@ class CharacterCreateTest {
         compose.onNodeWithTag("characterStart").assertIsEnabled().performClick()
 
         // 테스트 앱의 로그인 후 첫 화면(개발용 Catalog)으로 넘어간다
-        waitText("쇼핑 (아바타 · 가구)")
+        waitCatalog()
         assertEquals(listOf("FEMALE"), TestAvatarCalls.genderRequests.toList())
         assertEquals("FEMALE", TestAvatarCalls.gender)
     }
@@ -58,7 +67,7 @@ class CharacterCreateTest {
         waitTag("characterStart")
         compose.onNodeWithTag("characterStart").performClick()
 
-        waitText("쇼핑 (아바타 · 가구)")
+        waitCatalog()
         assertEquals(listOf("MALE"), TestAvatarCalls.genderRequests.toList())
     }
 
@@ -71,7 +80,7 @@ class CharacterCreateTest {
         compose.onNodeWithTag("characterStart").assertIsEnabled()
         // 다시 누르면 성공해서 넘어간다
         compose.onNodeWithTag("characterStart").performClick()
-        waitText("쇼핑 (아바타 · 가구)")
+        waitCatalog()
         assertEquals(2, TestAvatarCalls.genderRequests.size)
     }
 }

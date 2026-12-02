@@ -31,8 +31,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val PROOF_OUTCOME_UNKNOWN_MESSAGE =
-    "인증이 제출됐는지 확인하지 못했어요. 중복 제출을 막기 위해 자동으로 다시 보내지 않아요. " +
-        "네트워크를 확인한 뒤 다시 눌러 주세요. 먼저 서버에서 제출 여부를 확인해요."
+    "__proof_outcome_unknown__"
+const val PROOF_UPLOAD_CANCELLED = "__proof_upload_cancelled__"
+const val PROOF_MEDIA_REQUIRED = "__proof_media_required__"
+const val PROOF_NOT_SENT_RETRY = "__proof_not_sent_retry__"
 
 enum class SubmitPhase { IDLE, UPLOADING, SUBMITTING, CHECKING }
 
@@ -138,7 +140,7 @@ class ProofSubmitViewModel(
         if (_ui.value.phase != SubmitPhase.UPLOADING) return
         generation++
         job?.cancel()
-        _ui.update { it.copy(phase = SubmitPhase.IDLE, error = "업로드를 취소했어요.") }
+        _ui.update { it.copy(phase = SubmitPhase.IDLE, error = PROOF_UPLOAD_CANCELLED) }
     }
 
     /** 카메라 앱이 없는 등 선택 단계의 안내. */
@@ -151,7 +153,7 @@ class ProofSubmitViewModel(
         if (s.busy || s.done != null) return
         val media = s.media
         if (media == null) {
-            _ui.update { it.copy(mediaError = "사진이나 영상을 선택해 주세요.") }
+            _ui.update { it.copy(mediaError = PROOF_MEDIA_REQUIRED) }
             return
         }
         ProofValidation.validateText(s.text)?.let { e ->
@@ -189,7 +191,7 @@ class ProofSubmitViewModel(
                         _ui.update { it.copy(phase = SubmitPhase.CHECKING) }
                         when (val found = existingProof()) {
                             is Existing.Found -> finish(gen, found.proofId, recovered = true)
-                            Existing.None -> fail(gen, message = "인증이 전송되지 않았어요. 네트워크를 확인하고 다시 눌러 주세요.")
+                            Existing.None -> fail(gen, message = PROOF_NOT_SENT_RETRY)
                             Existing.Unknown -> fail(gen, unknown = true)
                         }
                     }

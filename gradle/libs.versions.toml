@@ -22,9 +22,11 @@ firebaseBom = "34.5.0"
 googleServices = "4.4.4"
 # 4.19.0부터 Kotlin 2.4 stdlib을 요구한다. 프로젝트 Kotlin(2.2.x)이 읽을 수 있는 마지막 버전(Kotlin 2.3.21)으로 고정.
 sceneview = "4.18.0"
+appcompat = "1.7.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }

@@ -67,6 +67,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -107,14 +108,16 @@ import com.dailyquest.app.ui.room.LocalAppContainer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.ui.theme.DQColors
 
-private val TABS = listOf("피드", "미션")
+private enum class RoomTab { Feed, Mission }
+
+private val TABS = listOf(RoomTab.Feed, RoomTab.Mission)
 
 /** 03 · 방 내부 — 서버의 방 상세·멤버 데이터만 사용한다. Mock 방은 [MockRoomScreen]에서만 열린다. */
 @Composable
 fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageViewModel, missions: RoomMissionsViewModel) {
     val nav = LocalNav.current
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    var tab by remember(roomId) { mutableStateOf("피드") }
+    var tab by remember(roomId) { mutableStateOf(RoomTab.Feed) }
     var notice by remember(roomId) { mutableStateOf<String?>(null) }
     /** 인증이 있는 멤버 얼굴을 눌렀을 때: (멤버, 열 인증). "미션 보기 / 방 보기"를 묻는다(개인 방 P-3). */
     var askMember by remember(roomId) { mutableStateOf<Pair<Member, Long>?>(null) }
@@ -136,20 +139,20 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
     if (detail == null) {
         DqScreen {
             Column(Modifier.fillMaxSize()) {
-                NavHeader("방")
+                NavHeader(stringResource(R.string.room_header_default))
                 Column(
                     Modifier.fillMaxSize().padding(24.dp).testTag("roomState"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     if (ui.failure == null) {
-                        Txt("방 정보를 불러오는 중이에요…", size = 14f, color = DQColors.Muted)
+                        Txt(stringResource(R.string.room_loading_detail), size = 14f, color = DQColors.Muted)
                     } else {
                         Txt(
                             when (ui.failure) {
-                                RoomDetailFailure.NOT_FOUND -> "방을 찾을 수 없어요."
-                                RoomDetailFailure.FORBIDDEN -> "접근 권한이 없어요."
-                                else -> "방 정보를 불러오지 못했어요."
+                                RoomDetailFailure.NOT_FOUND -> stringResource(R.string.room_error_not_found)
+                                RoomDetailFailure.FORBIDDEN -> stringResource(R.string.room_error_forbidden)
+                                else -> stringResource(R.string.room_error_generic)
                             },
                             size = 18f, weight = Bold,
                         )
@@ -158,9 +161,9 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                             modifier = Modifier.padding(top = 8.dp),
                         )
                         if (ui.failure == RoomDetailFailure.OTHER) {
-                            Btn("다시 시도", Modifier.padding(top = 20.dp).width(160.dp).height(44.dp)) { viewModel.retry() }
+                            Btn(stringResource(R.string.common_retry), Modifier.padding(top = 20.dp).width(160.dp).height(44.dp)) { viewModel.retry() }
                         }
-                        Btn("홈으로", Modifier.padding(top = 12.dp).width(160.dp).height(44.dp)) {
+                        Btn(stringResource(R.string.room_go_home), Modifier.padding(top = 12.dp).width(160.dp).height(44.dp)) {
                             nav.navigate(Routes.HOME) { popUpTo(Routes.HOME) { inclusive = false } }
                         }
                     }
@@ -189,14 +192,14 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
         // 인증을 올린 멤버: 미션(인증)을 볼지 방을 볼지 묻는다(개인 방 P-3).
         DqPopup(onDismiss = { askMember = null }, tag = "memberChoice") {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Txt("${who.name}님", size = 20f, weight = Bold, color = DQColors.InkGreen)
-                Txt("무엇을 볼까요?", size = 14f, color = DQColors.Ink, modifier = Modifier.padding(top = 6.dp))
-                DqDialogButton("미션 보기", Modifier.padding(top = 18.dp).fillMaxWidth().testTag("memberChoiceMission")) {
+                Txt(stringResource(R.string.room_member_name_fmt, who.name), size = 20f, weight = Bold, color = DQColors.InkGreen)
+                Txt(stringResource(R.string.room_member_choice_prompt), size = 14f, color = DQColors.Ink, modifier = Modifier.padding(top = 6.dp))
+                DqDialogButton(stringResource(R.string.room_member_choice_mission), Modifier.padding(top = 18.dp).fillMaxWidth().testTag("memberChoiceMission")) {
                     askMember = null
                     feedVm?.markViewed(proofId)
                     nav.navigate(Routes.proofDetail(proofId, roomId))
                 }
-                DqDialogButton("방 보기", Modifier.padding(top = 10.dp).fillMaxWidth().testTag("memberChoiceRoom"), filled = false) {
+                DqDialogButton(stringResource(R.string.room_member_choice_room), Modifier.padding(top = 10.dp).fillMaxWidth().testTag("memberChoiceRoom"), filled = false) {
                     askMember = null
                     who.id?.let { nav.navigate(Routes.userRoom(it, who.name)) }
                 }
@@ -219,7 +222,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         DqIcon(if (detail.isPublic) R.drawable.ic_globe else R.drawable.ic_lock_green, 14.dp)
-                        Txt(if (detail.isPublic) "공개" else "우리만", size = 12f, weight = Bold, color = DQColors.Green)
+                        Txt(if (detail.isPublic) stringResource(R.string.scope_public) else stringResource(R.string.room_visibility_private), size = 12f, weight = Bold, color = DQColors.Green)
                     }
                     RoomManageMenu(ui, manage, manageState, onReport = { roomSafety.openReport(ReportTarget.ROOM, roomId, "이 방을 신고할까요?") })
                     // 참여하지 않은 방은 ⋮ 메뉴가 없어 배지가 오른쪽 끝에 붙지 않게 여백을 둔다.
@@ -254,13 +257,13 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                 Column(Modifier.testTag("roomMembers")) {
                     if (ui.isMember) {
                         Txt(
-                            "함께하는 친구 ${detail.memberCount}/${detail.maxMembers}", size = 14f, weight = Bold, color = DQColors.InkGreen,
+                            stringResource(R.string.room_members_title_fmt, detail.memberCount, detail.maxMembers), size = 14f, weight = Bold, color = DQColors.InkGreen,
                             modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 10.dp).testTag("roomMemberCount"),
                         )
                     }
                     when {
                         !ui.isMember -> Txt(
-                            "참여하지 않은 공개방이에요. 멤버와 미션은 참여 후 볼 수 있어요.",
+                            stringResource(R.string.room_non_member_notice),
                             size = 11.5f, color = DQColors.Muted,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
                         )
@@ -270,12 +273,12 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                         ) {
                             Txt(ui.membersError.orEmpty(), size = 11.5f, color = DQColors.Orange, modifier = Modifier.weight(1f))
                             Txt(
-                                "멤버 다시 불러오기", size = 12f, weight = Bold, color = DQColors.Green,
+                                stringResource(R.string.room_members_retry), size = 12f, weight = Bold, color = DQColors.Green,
                                 modifier = Modifier.clickable { viewModel.retryMembers() }.padding(8.dp),
                             )
                         }
                         !ui.membersLoaded -> Txt(
-                            "멤버를 불러오는 중이에요…", size = 11.5f, color = DQColors.Muted,
+                            stringResource(R.string.room_members_loading), size = 11.5f, color = DQColors.Muted,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
                         )
                         else -> {
@@ -283,28 +286,31 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                             // 내 얼굴은 세션의 착용(방금 바꾼 옷)을 쓴다. 다른 사람은 방에 다시 들어오면 새 착용으로 바뀐다.
                             val all = ui.members.mapIndexed { i, it ->
                                 it.userId to Member(
-                                    it.nickname, badge = if (it.role == ROLE_OWNER) "방장" else null, face = faces[i], showsFace = true,
+                                    it.nickname, badge = if (it.role == ROLE_OWNER) stringResource(R.string.room_owner_badge) else null, face = faces[i], showsFace = true,
                                     id = it.userId, ring = rings[it.userId],
                                 )
                             }
                             // 내 얼굴을 맨 앞에 두고 세로선으로 다른 멤버와 나눈다(QA 디자인 2단계).
                             val inviteCode = ui.visibleInviteCode
+                            val inviteToastPublic = stringResource(R.string.room_invite_toast_public)
+                            val inviteToastCopied = inviteCode?.let { stringResource(R.string.room_invite_toast_copied_fmt, it) }
+                            val inviteToastLoadFailed = stringResource(R.string.room_invite_toast_load_failed)
                             RoomMemberStrip(
                                 me = all.firstOrNull { it.first == me?.userId }?.second,
                                 others = all.filter { it.first != me?.userId }.map { it.second },
                                 inviteState = when {
-                                    detail.isPublic -> "공개방"
-                                    inviteCode != null -> "초대코드 $inviteCode"
-                                    else -> "초대코드 없음"
+                                    detail.isPublic -> stringResource(R.string.room_invite_state_public)
+                                    inviteCode != null -> stringResource(R.string.room_invite_state_code_fmt, inviteCode)
+                                    else -> stringResource(R.string.room_invite_state_none)
                                 },
                                 onInvite = {
                                     when {
-                                        detail.isPublic -> toast.show("공개방은 초대코드 없이 누구나 참여할 수 있어요")
+                                        detail.isPublic -> toast.show(inviteToastPublic)
                                         inviteCode != null -> {
                                             clipboard.setText(AnnotatedString(inviteCode))
-                                            toast.show("초대코드($inviteCode)를 복사했어요")
+                                            toast.show(inviteToastCopied ?: inviteCode)
                                         }
-                                        else -> toast.show("초대코드를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", isError = true)
+                                        else -> toast.show(inviteToastLoadFailed, isError = true)
                                     }
                                 },
                                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp),
@@ -335,7 +341,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
             // 아래로 당기면 새로고침: 방 정보·피드·(미션 탭이면) 미션을 다시 받는다.
             val feedLoading = feedVm?.ui?.collectAsStateWithLifecycle()?.value?.loading == true
             val missionsLoading = missions.ui.collectAsStateWithLifecycle().value.loading
-            val busy by rememberUpdatedState(ui.refreshing || feedLoading || (tab == "미션" && missionsLoading))
+            val busy by rememberUpdatedState(ui.refreshing || feedLoading || (tab == RoomTab.Mission && missionsLoading))
             var pulling by remember { mutableStateOf(false) }
             LaunchedEffect(pulling) {
                 if (!pulling) return@LaunchedEffect
@@ -352,7 +358,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                     pulling = true
                     viewModel.refresh()
                     feedVm?.refresh()
-                    if (tab == "미션" && ui.isMember) missions.refresh()
+                    if (tab == RoomTab.Mission && ui.isMember) missions.refresh()
                 },
                 header = {
                     Row(
@@ -362,11 +368,15 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                     ) {
                         TABS.forEach { t ->
                             val on = t == tab
+                            val label = when (t) {
+                                RoomTab.Feed -> stringResource(R.string.room_tab_feed)
+                                RoomTab.Mission -> stringResource(R.string.room_tab_mission)
+                            }
                             Box(
-                                Modifier.weight(1f).clickable { tab = t }.padding(bottom = 10.dp),
+                                Modifier.weight(1f).clickable { tab = t }.padding(bottom = 10.dp).testTag("roomTab-${t.name}"),
                                 contentAlignment = Alignment.TopCenter,
                             ) {
-                                Txt(t, size = 15f, weight = if (on) Bold else Medium, color = if (on) Color(0xFF303A34) else Color(0xFF788078))
+                                Txt(label, size = 15f, weight = if (on) Bold else Medium, color = if (on) Color(0xFF303A34) else Color(0xFF788078))
                             }
                         }
                     }
@@ -380,17 +390,17 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
                 },
             ) {
                     when (tab) {
-                        "피드" ->
+                        RoomTab.Feed ->
                             if (ui.isMember) {
                                 Box(Modifier.fillMaxWidth().padding(16.dp)) { feedVm?.let { FeedContent(roomId, it, faceOf = { id -> faceById[id] }, showRefreshButton = false) } }
                             } else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                Txt("참여 후 방의 인증 피드를 볼 수 있어요.", size = 14f, color = DQColors.Muted)
+                                Txt(stringResource(R.string.room_non_member_feed_notice), size = 14f, color = DQColors.Muted)
                             }
-                        "미션" ->
+                        RoomTab.Mission ->
                             if (ui.isMember) RoomMissionsTab(roomId, missions) { missionId ->
                                 nav.navigate(Routes.missionDetail(missionId, roomId))
                             } else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                Txt("참여 후 방의 미션을 볼 수 있어요.", size = 14f, color = DQColors.Muted)
+                                Txt(stringResource(R.string.room_non_member_mission_notice), size = 14f, color = DQColors.Muted)
                             }
                     }
                     // 아래 "+ 미션 보내기" 버튼에 가리지 않게.
@@ -401,14 +411,15 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
 
         if (ui.isMember) {
             Btn(
-                "+ 미션 보내기",
+                stringResource(R.string.room_send_mission),
                 Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
                     .padding(end = 16.dp, bottom = 24.dp)
                     .height(50.dp)
                     .shadow(8.dp, RoundedCornerShape(25.dp), spotColor = Color.Black.copy(alpha = 0.3f))
-                    .width(148.dp),
+                    .width(148.dp)
+                    .testTag("roomSendMission"),
                 radius = 25.dp,
             ) {
                 nav.navigate(Routes.sendRoomMission(roomId))
@@ -418,7 +429,7 @@ fun RoomScreen(roomId: Long, viewModel: RoomDetailViewModel, manage: RoomManageV
         notice?.let {
             AlertDialog(
                 onDismissRequest = { notice = null },
-                confirmButton = { TextButton(onClick = { notice = null }) { Text("확인") } },
+                confirmButton = { TextButton(onClick = { notice = null }) { Text(stringResource(R.string.common_confirm)) } },
                 text = { Text(it) },
             )
         }
@@ -464,6 +475,8 @@ private fun RoomTabSheet(
     }
     if (top < 0f) return
     val shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    val collapseDesc = stringResource(R.string.room_sheet_collapse_desc)
+    val expandDesc = stringResource(R.string.room_sheet_expand_desc)
     Column(
         Modifier
             .offset { IntOffset(0, top.roundToInt()) }
@@ -495,7 +508,7 @@ private fun RoomTabSheet(
         ) {
             Box(
                 Modifier.fillMaxWidth().height(24.dp).clickable(role = Role.Button, enabled = !settling) { settle(!raised) }
-                    .semantics { contentDescription = if (raised) "시트 내리기" else "시트 올리기" }
+                    .semantics { contentDescription = if (raised) collapseDesc else expandDesc }
                     .testTag("roomSheetHandle"),
                 contentAlignment = Alignment.Center,
             ) { Box(Modifier.size(40.dp, 4.dp).background(DQColors.Handle, RoundedCornerShape(2.dp))) }
@@ -519,27 +532,35 @@ private fun RoomMissionsTab(roomId: Long, vm: RoomMissionsViewModel, onOpen: (Lo
     val nav = LocalNav.current
     Column(Modifier.fillMaxWidth().padding(16.dp).testTag("roomMissions"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            com.dailyquest.app.ui.components.Chip("진행 중", ui.scope == MissionScope.ACTIVE) { vm.selectScope(MissionScope.ACTIVE) }
-            com.dailyquest.app.ui.components.Chip("마감", ui.scope == MissionScope.EXPIRED) { vm.selectScope(MissionScope.EXPIRED) }
+            com.dailyquest.app.ui.components.Chip(
+                stringResource(R.string.room_missions_scope_active),
+                ui.scope == MissionScope.ACTIVE,
+                Modifier.testTag("roomMissionsScopeActive"),
+            ) { vm.selectScope(MissionScope.ACTIVE) }
+            com.dailyquest.app.ui.components.Chip(
+                stringResource(R.string.room_missions_scope_expired),
+                ui.scope == MissionScope.EXPIRED,
+                Modifier.testTag("roomMissionsScopeExpired"),
+            ) { vm.selectScope(MissionScope.EXPIRED) }
         }
         when {
             ui.error != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Txt(ui.error.orEmpty(), size = 12f, color = DQColors.Orange, modifier = Modifier.weight(1f).testTag("roomMissionsError"))
-                Btn("다시 시도", Modifier.width(88.dp).height(34.dp), size = 12f) { if (ui.loaded) vm.refresh() else vm.retry() }
+                Btn(stringResource(R.string.common_retry), Modifier.width(88.dp).height(34.dp), size = 12f) { if (ui.loaded) vm.refresh() else vm.retry() }
             }
-            !ui.loaded -> MissionEmptyNote("미션을 불러오는 중이에요.")
+            !ui.loaded -> MissionEmptyNote(stringResource(R.string.room_missions_loading))
             ui.missions.isEmpty() -> MissionEmptyNote(
-                if (ui.scope == MissionScope.ACTIVE) "진행 중인 미션이 없어요." else "마감된 미션이 없어요.",
+                if (ui.scope == MissionScope.ACTIVE) stringResource(R.string.room_missions_empty_active) else stringResource(R.string.room_missions_empty_expired),
                 Modifier.testTag("roomMissionsEmpty"),
             )
         }
-        Btn("인증 피드 보기", Modifier.fillMaxWidth().height(40.dp).testTag("roomFeed"), com.dailyquest.app.ui.components.BtnStyle.Soft, size = 13f) {
+        Btn(stringResource(R.string.room_view_feed), Modifier.fillMaxWidth().height(40.dp).testTag("roomFeed"), com.dailyquest.app.ui.components.BtnStyle.Soft, size = 13f) {
             nav.navigate(Routes.feed(roomId))
         }
-        Btn("승인 대기 인증 확인", Modifier.fillMaxWidth().height(40.dp).testTag("roomPendingProofs"), com.dailyquest.app.ui.components.BtnStyle.Soft, size = 13f) {
+        Btn(stringResource(R.string.room_view_pending_proofs), Modifier.fillMaxWidth().height(40.dp).testTag("roomPendingProofs"), com.dailyquest.app.ui.components.BtnStyle.Soft, size = 13f) {
             nav.navigate(Routes.pendingProofs(roomId))
         }
         ui.missions.forEach { m -> MissionCard(m, null, ui.userId, now) { onOpen(m.missionId) } }
-        if (ui.hasNext) Btn("더 보기", Modifier.fillMaxWidth().height(40.dp), size = 13f, enabled = !ui.loadingMore) { vm.loadMore() }
+        if (ui.hasNext) Btn(stringResource(R.string.common_view_more), Modifier.fillMaxWidth().height(40.dp), size = 13f, enabled = !ui.loadingMore) { vm.loadMore() }
     }
 }

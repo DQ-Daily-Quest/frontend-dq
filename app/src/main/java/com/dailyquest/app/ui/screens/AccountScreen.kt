@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dailyquest.app.data.auth.UserProfile
@@ -48,10 +49,8 @@ import com.dailyquest.app.ui.components.SessionCoinPill
 import com.dailyquest.app.ui.profile.ProfileViewModel
 import com.dailyquest.app.ui.room.LocalAppContainer
 import com.dailyquest.app.data.avatar.AvatarGender
+import com.dailyquest.app.R
 import com.dailyquest.app.ui.avatar.ProfileFace
-
-/** 서비스 슬로건(두 줄). */
-const val SPLASH_SLOGAN = "작은 하루들이 모여,\n더 특별한 우리"
 
 /** 앱 시작 화면: 저장된 세션을 확인하는 동안 표시하고, 서버 확인에 실패하면 재시도를 안내한다. */
 @Composable
@@ -65,10 +64,10 @@ fun SplashScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Txt("Daily Quest", size = 28f, weight = Black, color = DQColors.InkGreen)
+            Txt(stringResource(R.string.app_name), size = 28f, weight = Black, color = DQColors.InkGreen)
             // 홈에서 옮겨 온 슬로건. 세션 확인 중에만 보이는 이 화면에 함께 그리므로 시작이 늦어지지 않는다.
             Txt(
-                SPLASH_SLOGAN, size = 14f, weight = Medium, color = Color(0xFF335442), align = TextAlign.Center,
+                stringResource(R.string.splash_slogan), size = 14f, weight = Medium, color = Color(0xFF335442), align = TextAlign.Center,
                 lineHeight = 1.5f, modifier = Modifier.padding(top = 10.dp).testTag("splashSlogan"),
             )
             val failed = session as? SessionState.BootstrapFailed
@@ -76,12 +75,12 @@ fun SplashScreen() {
                 CircularProgressIndicator(Modifier.padding(top = 24.dp), color = DQColors.Primary)
             } else {
                 Txt(
-                    if (failed.isNetwork) "네트워크에 연결할 수 없어요.\n연결을 확인하고 다시 시도해 주세요."
-                    else "로그인 상태를 확인하지 못했어요.\n잠시 후 다시 시도해 주세요.",
+                    if (failed.isNetwork) stringResource(R.string.splash_network_error)
+                    else stringResource(R.string.splash_bootstrap_error),
                     size = 14f, color = DQColors.Muted, align = TextAlign.Center, modifier = Modifier.padding(top = 20.dp),
                 )
-                Btn("다시 시도", Modifier.padding(top = 20.dp).fillMaxWidth().height(50.dp)) { auth.retryBootstrap() }
-                Btn("로그아웃", Modifier.padding(top = 10.dp).fillMaxWidth().height(50.dp), style = BtnStyle.Outline) { auth.logout() }
+                Btn(stringResource(R.string.common_retry), Modifier.padding(top = 20.dp).fillMaxWidth().height(50.dp)) { auth.retryBootstrap() }
+                Btn(stringResource(R.string.common_logout), Modifier.padding(top = 10.dp).fillMaxWidth().height(50.dp), style = BtnStyle.Outline) { auth.logout() }
             }
         }
     }
@@ -106,19 +105,19 @@ fun AccountScreen() {
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("myScreen")) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt("마이", size = 26f, weight = Black, modifier = Modifier.weight(1f))
+                Txt(stringResource(R.string.tab_my), size = 26f, weight = Black, modifier = Modifier.weight(1f))
                 SessionCoinPill("myCoin")
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp).testTag("myScroll")) {
                 if (profile != null) {
                     ProfileCard(profile)
                     if (ui.error != null) {
                         Row(Modifier.padding(top = 10.dp).testTag("myError"), verticalAlignment = Alignment.CenterVertically) {
-                            Txt("최신 정보를 불러오지 못했어요. ${ui.error}", size = 12f, color = DQColors.Orange, modifier = Modifier.weight(1f))
-                            Btn("다시 시도", Modifier.padding(start = 8.dp).width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) { vm.refresh() }
+                            Txt(stringResource(R.string.my_refresh_failed_fmt, ui.error ?: ""), size = 12f, color = DQColors.Orange, modifier = Modifier.weight(1f))
+                            Btn(stringResource(R.string.common_retry), Modifier.padding(start = 8.dp).width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) { vm.refresh() }
                         }
                     } else if (ui.refreshing && !ui.loaded) {
-                        Txt("불러오는 중…", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
+                        Txt(stringResource(R.string.common_loading), size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
                     }
                     MyRoomSection(
                         onAvatar = { nav.switchTo(Routes.SHOP) },
@@ -126,17 +125,18 @@ fun AccountScreen() {
                     )
                     StatsRow(profile)
                     MenuGroup {
-                        MenuItem("프로필 수정", "myEditProfile") { nav.navigate(Routes.PROFILE_EDIT) { launchSingleTop = true } }
+                        MenuItem(stringResource(R.string.my_profile_edit), "myEditProfile") { nav.navigate(Routes.PROFILE_EDIT) { launchSingleTop = true } }
                         if (profile.hasPassword != false) {
-                            MenuItem("비밀번호 변경", "myChangePassword") { nav.navigate(Routes.PASSWORD_CHANGE) { launchSingleTop = true } }
+                            MenuItem(stringResource(R.string.my_change_password), "myChangePassword") { nav.navigate(Routes.PASSWORD_CHANGE) { launchSingleTop = true } }
                         }
-                        MenuItem("보유 아이템", "myInventory") { nav.navigate(Routes.INVENTORY) { launchSingleTop = true } }
-                        MenuItem("코인 이용 내역", "myCoinHistory") { nav.navigate(Routes.COIN_HISTORY) { launchSingleTop = true } }
+                        MenuItem(stringResource(R.string.my_inventory), "myInventory") { nav.navigate(Routes.INVENTORY) { launchSingleTop = true } }
+                        MenuItem(stringResource(R.string.my_coin_history), "myCoinHistory") { nav.navigate(Routes.COIN_HISTORY) { launchSingleTop = true } }
                         MenuItem("차단 관리", "myBlocks") { nav.navigate(Routes.BLOCKED_USERS) { launchSingleTop = true } }
+                        MenuItem(stringResource(R.string.language_settings_title), "myLanguage") { nav.navigate(Routes.LANGUAGE_SETTINGS) { launchSingleTop = true } }
                     }
                     MenuGroup {
-                        MenuItem("로그아웃", "myLogout") { auth.logout() }
-                        MenuItem("회원 탈퇴", "myWithdraw", color = DQColors.Orange) { nav.navigate(Routes.WITHDRAW) { launchSingleTop = true } }
+                        MenuItem(stringResource(R.string.common_logout), "myLogout") { auth.logout() }
+                        MenuItem(stringResource(R.string.my_withdraw), "myWithdraw", color = DQColors.Orange) { nav.navigate(Routes.WITHDRAW) { launchSingleTop = true } }
                     }
                 }
             }
@@ -154,14 +154,14 @@ private fun ProfileCard(profile: UserProfile) {
                 avatar = profile.avatar,
                 size = 64.dp,
                 modifier = Modifier.testTag("myProfileFace"),
-                contentDescription = "내 아바타 얼굴",
+                contentDescription = stringResource(R.string.my_avatar_face_desc),
                 genderHint = AvatarGender.parse(profile.gender),
             )
             Column(Modifier.padding(start = 16.dp).weight(1f)) {
                 Txt(profile.nickname, size = 20f, weight = Bold, maxLines = 1, modifier = Modifier.testTag("myNickname"))
-                Txt(profile.email ?: "등록된 이메일이 없어요", size = 13f, color = DQColors.Muted, maxLines = 1, modifier = Modifier.padding(top = 3.dp).testTag("myEmail"))
+                Txt(profile.email ?: stringResource(R.string.my_email_missing), size = 13f, color = DQColors.Muted, maxLines = 1, modifier = Modifier.padding(top = 3.dp).testTag("myEmail"))
                 formatJoinDate(profile.createdAt)?.let {
-                    Txt("가입일 $it", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp).testTag("myJoinedAt"))
+                    Txt(stringResource(R.string.my_joined_date_fmt, it), size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp).testTag("myJoinedAt"))
                 }
             }
         }
@@ -175,11 +175,11 @@ private fun ProfileCard(profile: UserProfile) {
 @Composable
 private fun MyRoomSection(onAvatar: () -> Unit, onRoom: () -> Unit) {
     Column(Modifier.padding(top = 16.dp).fillMaxWidth().testTag("myRoomSection")) {
-        Txt("내 방", size = 17f, weight = Bold, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+        Txt(stringResource(R.string.my_room_section_title), size = 17f, weight = Bold, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
         MyRoomCard()
         Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Btn("아바타 꾸미기", Modifier.weight(1f).height(44.dp).testTag("myAvatarDecorate"), style = BtnStyle.Outline, size = 14f, onClick = onAvatar)
-            Btn("방 꾸미기", Modifier.weight(1f).height(44.dp).testTag("myRoomDecorate"), size = 14f, onClick = onRoom)
+            Btn(stringResource(R.string.my_avatar_customize), Modifier.weight(1f).height(44.dp).testTag("myAvatarDecorate"), style = BtnStyle.Outline, size = 14f, onClick = onAvatar)
+            Btn(stringResource(R.string.my_room_customize), Modifier.weight(1f).height(44.dp).testTag("myRoomDecorate"), size = 14f, onClick = onRoom)
         }
     }
 }
@@ -187,12 +187,12 @@ private fun MyRoomSection(onAvatar: () -> Unit, onRoom: () -> Unit) {
 @Composable
 private fun StatsRow(profile: UserProfile) {
     Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatBox("연속 달성", "${profile.streakCurrent}일", "myStreak", Modifier.weight(1f))
-        StatBox("최장 연속", "${profile.streakLongest}일", "myLongestStreak", Modifier.weight(1f))
+        StatBox(stringResource(R.string.my_stat_streak_current), stringResource(R.string.days_count_fmt, profile.streakCurrent), "myStreak", Modifier.weight(1f))
+        StatBox(stringResource(R.string.my_stat_streak_longest), stringResource(R.string.days_count_fmt, profile.streakLongest), "myLongestStreak", Modifier.weight(1f))
     }
     Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatBox("참여한 방", "${profile.roomCount}개", "myRoomCount", Modifier.weight(1f))
-        StatBox("승인된 인증", "${profile.completedMissionCount}건", "myCompleted", Modifier.weight(1f))
+        StatBox(stringResource(R.string.my_stat_room_count), stringResource(R.string.rooms_count_fmt, profile.roomCount), "myRoomCount", Modifier.weight(1f))
+        StatBox(stringResource(R.string.my_stat_completed_proofs), stringResource(R.string.proofs_count_fmt, profile.completedMissionCount), "myCompleted", Modifier.weight(1f))
     }
 }
 

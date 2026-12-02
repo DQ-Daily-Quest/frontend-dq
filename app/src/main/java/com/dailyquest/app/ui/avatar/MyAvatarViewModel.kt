@@ -18,6 +18,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+const val MY_AVATAR_MSG_EQUIPPED = "__my_avatar_msg_equipped__"
+const val MY_AVATAR_MSG_HAT_ONLY_REMOVABLE = "__my_avatar_msg_hat_only_removable__"
+const val MY_AVATAR_MSG_TAKEN_OFF = "__my_avatar_msg_taken_off__"
+
 /** 입어 보는 아이템 하나. [modelUrl]이 없으면 3D로 입혀 볼 수 없다. */
 data class TryOnItem(val itemId: Long, val name: String, val part: AvatarPart, val modelUrl: String?)
 
@@ -108,7 +112,7 @@ class MyAvatarViewModel(
      * - 성공: 서버가 돌려준 착용으로 바꾸고, 그 슬롯의 입어보기는 끝낸다(이제 진짜 입은 옷이다).
      * - 실패: 그 슬롯의 입어보기를 벗겨 원래 입던 모습으로 되돌리고 이유를 알린다.
      */
-    fun equip(item: TryOnItem) = save(mapOf(item.part to item.itemId), item.part, "착용했어요")
+    fun equip(item: TryOnItem) = save(mapOf(item.part to item.itemId), item.part, MY_AVATAR_MSG_EQUIPPED)
 
     /**
      * 슬롯을 비운다. **모자만** 벗을 수 있다. 서버는 모든 슬롯 해제를 받아 주지만, 피부·눈·머리·옷이 없는 캐릭터가
@@ -116,10 +120,10 @@ class MyAvatarViewModel(
      */
     fun takeOff(part: AvatarPart) {
         if (part !in REMOVABLE_PARTS) {
-            _ui.update { it.copy(message = "모자만 벗을 수 있어요.", messageIsError = true) }
+            _ui.update { it.copy(message = MY_AVATAR_MSG_HAT_ONLY_REMOVABLE, messageIsError = true) }
             return
         }
-        save(mapOf(part to null), part, "벗었어요")
+        save(mapOf(part to null), part, MY_AVATAR_MSG_TAKEN_OFF)
     }
 
     fun consumeMessage() = _ui.update { it.copy(message = null) }

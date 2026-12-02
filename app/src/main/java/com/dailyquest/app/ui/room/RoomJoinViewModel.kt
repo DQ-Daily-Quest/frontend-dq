@@ -24,9 +24,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val JOIN_UNKNOWN_MESSAGE =
-    "참여 여부를 확인하지 못했어요. 중복 요청을 막기 위해 자동으로 다시 시도하지 않아요. 우리만 탭의 내 방 목록에서 먼저 확인해 주세요."
+    "__join_unknown_message__"
 const val ALREADY_JOINED_CODE_MESSAGE =
-    "이미 참여 중인 방이에요. 우리만 탭에서 확인할 수 있어요."
+    "__join_already_joined_code_message__"
 
 data class RoomJoinUiState(
     val code: String = "",

@@ -63,23 +63,32 @@ import com.dailyquest.app.data.remote.dto.DecorationsDto
 import com.dailyquest.app.data.remote.dto.PlacementDto
 import com.dailyquest.app.data.remote.dto.SaveDecorationsRequest
 import com.dailyquest.app.navigation.Routes
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.ui.decor.DecorImageSource
 
 /** 기존 Mock UI 테스트용: 가짜 토큰과 가짜 API로 로그인된 상태에서 시작하고 개발용 Catalog로 진입한다. */
 class TestDQApplication : DQApplication() {
     override val promptsNotificationPermission = false
 
-    override fun createContainer() = AppContainer(
-        tokenStore = InMemoryTokenStore(TokenPair("test-access", "test-refresh")),
-        apiFactory = { _, _ -> FakeApi },
-        startAfterAuth = Routes.CATALOG,
-        // 3D 아바타는 매 프레임 그려서 기존 UI 테스트의 idle 대기가 끝나지 않는다. 테스트에서는 빈 상자로 대신한다(STEP 9-7).
-        avatar3dEnabled = false,
-        // 방·가구 그림은 S3 대신 빈 그림을 준다. 인터넷 없이 돌게 하기 위해서다(STEP 10-5). 실제 그림은 debug.RoomExampleRenderTest가 확인한다.
-        decorImages = DecorImageSource { Result.success(BLANK_DECOR_IMAGE) },
-        // 상점 이미지 미리 받기도 인터넷을 쓰므로 끈다(상점 이미지 속도 3단계). 미리 받기 동작은 ShopImagePrefetchTest가 가짜로 확인한다.
-        prefetchShopImages = false,
-    )
+    override fun onCreate() {
+        // Keep instrumentation default locale deterministic regardless of previous app runs.
+        AppLocaleManager.setLocale(this, "ko")
+        super.onCreate()
+    }
+
+    override fun createContainer(): AppContainer {
+        return AppContainer(
+            tokenStore = InMemoryTokenStore(TokenPair("test-access", "test-refresh")),
+            apiFactory = { _, _ -> FakeApi },
+            startAfterAuth = Routes.CATALOG,
+            // 3D 아바타는 매 프레임 그려서 기존 UI 테스트의 idle 대기가 끝나지 않는다. 테스트에서는 빈 상자로 대신한다(STEP 9-7).
+            avatar3dEnabled = false,
+            // 방·가구 그림은 S3 대신 빈 그림을 준다. 인터넷 없이 돌게 하기 위해서다(STEP 10-5). 실제 그림은 debug.RoomExampleRenderTest가 확인한다.
+            decorImages = DecorImageSource { Result.success(BLANK_DECOR_IMAGE) },
+            // 상점 이미지 미리 받기도 인터넷을 쓰므로 끈다(상점 이미지 속도 3단계). 미리 받기 동작은 ShopImagePrefetchTest가 가짜로 확인한다.
+            prefetchShopImages = false,
+        )
+    }
 
     private object FakeApi : DqApi {
         override suspend fun signup(body: SignupRequest): SignupResponse = error("not used")

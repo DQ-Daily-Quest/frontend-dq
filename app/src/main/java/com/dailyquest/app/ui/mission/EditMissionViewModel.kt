@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val MISSION_EDIT_OUTCOME_UNKNOWN_MESSAGE =
-    "수정이 반영됐는지 확인하지 못했어요. 자동으로 다시 시도하지 않아요. 미션 상세에서 내용을 확인한 뒤 필요하면 다시 수정해 주세요."
+    "__mission_edit_outcome_unknown__"
+const val MISSION_EDIT_LOAD_FORBIDDEN = "__mission_edit_load_forbidden__"
+const val MISSION_EDIT_NO_CHANGES = "__mission_edit_no_changes__"
 
 data class EditMissionUiState(
     val loading: Boolean = true,
@@ -59,7 +61,7 @@ class EditMissionViewModel(
                 is ApiResult.Success -> {
                     val m = r.value.mission
                     if (!m.canEdit(myUserId())) {
-                        _ui.update { it.copy(loading = false, loadError = "미션을 만든 사람만 수정할 수 있어요.") }
+                        _ui.update { it.copy(loading = false, loadError = MISSION_EDIT_LOAD_FORBIDDEN) }
                     } else {
                         _ui.update { it.copy(loading = false, original = m, content = m.content) }
                     }
@@ -89,7 +91,7 @@ class EditMissionViewModel(
         val newContent = s.content.trim().takeIf { it != original.content.trim() }
         val newDue = s.due?.let { now() + it.hours * 3_600_000L }
         if (newContent == null && newDue == null) {
-            _ui.update { it.copy(serverError = "변경된 내용이 없어요.") }
+            _ui.update { it.copy(serverError = MISSION_EDIT_NO_CHANGES) }
             return
         }
         _ui.update { it.copy(submitting = true, serverError = null, outcomeUnknown = false) }

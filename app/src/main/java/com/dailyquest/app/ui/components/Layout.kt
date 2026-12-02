@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -120,17 +122,16 @@ enum class Tab { Home, Mission, Shop, My }
 
 private data class TabSpec(val tab: Tab, val label: String, @DrawableRes val icon: Int, @DrawableRes val iconActive: Int)
 
-private val TABS = listOf(
-    TabSpec(Tab.Home, "홈", R.drawable.ic_tab_home, R.drawable.ic_tab_home_active),
-    TabSpec(Tab.Mission, "미션", R.drawable.ic_tab_mission, R.drawable.ic_tab_mission),
-    TabSpec(Tab.Shop, "쇼핑", R.drawable.ic_tab_shop, R.drawable.ic_tab_shop_active),
-    TabSpec(Tab.My, "마이", R.drawable.ic_tab_my, R.drawable.ic_tab_my),
-)
-
 /** set = "a" (01~08 화면) / "b" (12~16 화면) — 탭이 이동할 화면 묶음 */
 @Composable
 fun TabBar(active: Tab, modifier: Modifier = Modifier, set: String = "a") {
     val nav = LocalNav.current
+    val tabs = listOf(
+        TabSpec(Tab.Home, stringResource(R.string.tab_home), R.drawable.ic_tab_home, R.drawable.ic_tab_home_active),
+        TabSpec(Tab.Mission, stringResource(R.string.tab_mission), R.drawable.ic_tab_mission, R.drawable.ic_tab_mission),
+        TabSpec(Tab.Shop, stringResource(R.string.tab_shop), R.drawable.ic_tab_shop, R.drawable.ic_tab_shop_active),
+        TabSpec(Tab.My, stringResource(R.string.tab_my), R.drawable.ic_tab_my, R.drawable.ic_tab_my),
+    )
     val routes = if (set == "b") {
         mapOf(Tab.Home to Routes.B1_HOME, Tab.Mission to Routes.B3_MISSION_VERIFY, Tab.Shop to Routes.B5_SHOP, Tab.My to Routes.MY)
     } else {
@@ -145,11 +146,12 @@ fun TabBar(active: Tab, modifier: Modifier = Modifier, set: String = "a") {
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 14.dp),
     ) {
-        TABS.forEach { t ->
+        tabs.forEach { t ->
             val on = t.tab == active
             Column(
                 Modifier
                     .weight(1f)
+                    .testTag("tab${t.tab.name}")
                     .clickable(role = Role.Tab) {
                         if (!on) routes[t.tab]?.let { nav.switchTo(it) }
                     },

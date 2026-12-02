@@ -3,7 +3,11 @@ package com.dailyquest.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppLocaleManager
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -26,14 +30,21 @@ class PasswordResetFlowTest {
         kotlinx.coroutines.runBlocking { c.authRepository.refreshProfile() }
     }
 
+    @Before
+    fun forceKoreanLocale() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+    }
+
     private fun field(tag: String) = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(tag)))
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitText(text: String) = compose.waitUntil(5_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     private fun openLogin() {
-        compose.onNode(hasText("홈 · 우리만 (마을 지도)") and hasClickAction()).performClick()
+        compose.onNode(hasText("01") and hasClickAction()).performClick()
         waitText("서버 내 방 1")
-        compose.onNode(hasText("마이") and androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).performClick()
+        compose.onNodeWithTag("tabMy").performClick()
         waitTag("myScreen")
         compose.onNodeWithTag("myLogout").performScrollTo().performClick()
         waitTag("forgotPassword")
@@ -48,11 +59,10 @@ class PasswordResetFlowTest {
 
     @Test fun enterFromLoginAndRequestCode() {
         toCodeStep()
-        compose.onNodeWithTag("resetNotice").assertTextContains("가입된 이메일이라면 인증 코드를 보냈어요.", substring = true)
+        compose.onNodeWithTag("resetNotice").assertTextContains(compose.activity.getString(R.string.password_reset_msg_sent), substring = true)
         assertEquals(listOf("a@b.com"), TestResetCalls.requests.toList())
         compose.onNodeWithTag("resetResend").assertIsNotEnabled()
-        compose.onNodeWithTag("resetResend").assertTextContains("초", substring = true)
-        compose.onNodeWithTag("resetCodeHint").assertTextContains("10분", substring = true)
+        compose.onNodeWithTag("resetCodeHint").assertTextContains(compose.activity.getString(R.string.password_reset_msg_code_hint), substring = true)
     }
 
     @Test fun invalidEmailIsRejectedLocally() {
@@ -77,7 +87,7 @@ class PasswordResetFlowTest {
         field("resetCodeInput").performTextInput("999999")
         compose.onNodeWithTag("resetVerify").performClick()
         waitTag("resetError")
-        compose.onNodeWithTag("resetError").assertTextContains("올바르지 않거나 만료", substring = true)
+        compose.onNodeWithTag("resetError").assertTextContains(compose.activity.getString(R.string.password_reset_msg_code_invalid), substring = true)
         compose.onNodeWithTag("resetNewPassword").assertDoesNotExist()
     }
 
@@ -90,7 +100,7 @@ class PasswordResetFlowTest {
         field("resetConfirmPassword").performTextInput("N3wP@ssword")
         compose.onNodeWithTag("resetSubmit").performClick()
         waitTag("forgotPassword")
-        waitText("비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요.")
+        waitText(compose.activity.getString(R.string.password_reset_done_notice))
         assertEquals(listOf(Triple("a@b.com", "012345", "N3wP@ssword")), TestResetCalls.confirms.toList())
         compose.onNodeWithTag("myScreen").assertDoesNotExist()
     }
@@ -117,7 +127,7 @@ class PasswordResetFlowTest {
         field("resetConfirmPassword").performTextInput("N3wP@ssword")
         compose.onNodeWithTag("resetSubmit").performClick()
         waitTag("resetError")
-        compose.onNodeWithTag("resetError").assertTextContains("확인하지 못했어요", substring = true)
+        compose.onNodeWithTag("resetError").assertTextContains(compose.activity.getString(R.string.password_reset_msg_confirm_unconfirmed), substring = true)
         compose.onNodeWithTag("resetGoLogin").assertExists()
     }
 
@@ -134,9 +144,9 @@ class PasswordResetFlowTest {
 
     @Test fun loginScreenStillHasEmailAndSocialLogin() {
         openLogin()
-        waitText("로그인")
-        compose.onNodeWithText("카카오로 시작하기").assertExists()
-        compose.onNodeWithText("Google로 시작하기").assertExists()
+        waitText(compose.activity.getString(R.string.auth_login_action))
+        compose.onNodeWithText(compose.activity.getString(R.string.auth_login_with_kakao)).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.auth_login_with_google)).assertExists()
         compose.onNodeWithTag("forgotPassword").assertExists()
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +55,7 @@ fun PasswordResetScreen() {
     val auth = LocalAuth.current
     val vm: PasswordResetViewModel = viewModel(factory = PasswordResetViewModel.Factory(LocalAppContainer.current))
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val doneNotice = stringResource(R.string.password_reset_done_notice)
 
     fun goToLogin() {
         if (!nav.popBackStack(Routes.LOGIN, false)) nav.navigate(Routes.LOGIN) { launchSingleTop = true }
@@ -71,7 +73,7 @@ fun PasswordResetScreen() {
 
     LaunchedEffect(ui.done) {
         if (ui.done) {
-            auth.showNotice(PasswordResetMessages.DONE)
+            auth.showNotice(doneNotice)
             goToLogin()
         }
     }
@@ -80,7 +82,7 @@ fun PasswordResetScreen() {
 
     DqScreen {
         Column(Modifier.fillMaxSize().imePadding().testTag("resetScreen")) {
-            NavHeader("비밀번호 찾기", divider = true, onBack = { if (!vm.back()) nav.popBackStack() })
+            NavHeader(stringResource(R.string.password_reset_title), divider = true, onBack = { if (!vm.back()) nav.popBackStack() })
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
                 when (ui.step) {
                     ResetStep.EMAIL -> EmailStep(vm, ui)
@@ -102,29 +104,50 @@ private fun Hint(text: String, tag: String? = null) =
 @Composable
 private fun Feedback(error: String?, notice: String?) {
     when {
-        error != null -> Txt(error, size = 12.5f, weight = Medium, color = DQColors.Orange, modifier = Modifier.padding(start = 4.dp, top = 12.dp).testTag("resetError"))
-        notice != null -> Txt(notice, size = 12.5f, weight = Medium, color = DQColors.Green, modifier = Modifier.padding(start = 4.dp, top = 12.dp).testTag("resetNotice"))
+        error != null -> Txt(localizeResetMessage(error), size = 12.5f, weight = Medium, color = DQColors.Orange, modifier = Modifier.padding(start = 4.dp, top = 12.dp).testTag("resetError"))
+        notice != null -> Txt(localizeResetMessage(notice), size = 12.5f, weight = Medium, color = DQColors.Green, modifier = Modifier.padding(start = 4.dp, top = 12.dp).testTag("resetNotice"))
+    }
+}
+
+@Composable
+private fun localizeResetMessage(message: String): String {
+    return when (message) {
+        PasswordResetMessages.SENT -> stringResource(R.string.password_reset_msg_sent)
+        PasswordResetMessages.RESENT -> stringResource(R.string.password_reset_msg_resent)
+        PasswordResetMessages.CODE_INVALID -> stringResource(R.string.password_reset_msg_code_invalid)
+        PasswordResetMessages.CODE_HINT -> stringResource(R.string.password_reset_msg_code_hint)
+        PasswordResetMessages.SPAM_HINT -> stringResource(R.string.password_reset_msg_spam_hint)
+        PasswordResetMessages.DONE -> stringResource(R.string.password_reset_done_notice)
+        PasswordResetMessages.SEND_UNCONFIRMED -> stringResource(R.string.password_reset_msg_send_unconfirmed)
+        PasswordResetMessages.RESEND_UNCONFIRMED -> stringResource(R.string.password_reset_msg_resend_unconfirmed)
+        PasswordResetMessages.VERIFY_UNCONFIRMED -> stringResource(R.string.password_reset_msg_verify_unconfirmed)
+        PasswordResetMessages.CONFIRM_UNCONFIRMED -> stringResource(R.string.password_reset_msg_confirm_unconfirmed)
+        PasswordResetMessages.CONFIRM_MAYBE_DONE -> stringResource(R.string.password_reset_msg_confirm_maybe_done)
+        PasswordResetMessages.CONFIRM_CODE_GONE -> stringResource(R.string.password_reset_msg_confirm_code_gone)
+        PasswordResetMessages.CODE_INPUT_INVALID -> stringResource(R.string.password_reset_msg_code_input_invalid)
+        PasswordResetMessages.PASSWORD_MISMATCH -> stringResource(R.string.password_reset_msg_password_mismatch)
+        else -> message
     }
 }
 
 @Composable
 private fun EmailStep(vm: PasswordResetViewModel, ui: com.dailyquest.app.ui.auth.PasswordResetUiState) {
-    Txt("가입한 이메일을 입력해 주세요", size = 18f, weight = Bold)
-    Hint("이메일로 6자리 인증 코드를 보내드려요.")
-    Label("이메일")
+    Txt(stringResource(R.string.password_reset_step_email_title), size = 18f, weight = Bold)
+    Hint(stringResource(R.string.password_reset_step_email_hint))
+    Label(stringResource(R.string.auth_login_email_label))
     DqTextField(
-        ui.email, vm::onEmail, "example@email.com", modifier = Modifier.testTag("resetEmailInput"), radius = 16.dp,
+        ui.email, vm::onEmail, stringResource(R.string.auth_login_email_hint), modifier = Modifier.testTag("resetEmailInput"), radius = 16.dp,
         keyboardType = KeyboardType.Email, leading = R.drawable.ic_mail, shadow = true,
     )
     Feedback(ui.error, ui.notice)
-    Hint(PasswordResetMessages.SPAM_HINT)
+    Hint(stringResource(R.string.password_reset_msg_spam_hint))
     Btn(
-        if (ui.requesting) "보내는 중…" else "인증 코드 보내기",
+        if (ui.requesting) stringResource(R.string.password_reset_send_code_loading) else stringResource(R.string.password_reset_send_code),
         Modifier.padding(top = 20.dp).fillMaxWidth().height(54.dp).testTag("resetSendCode"), size = 16f, enabled = !ui.requesting,
     ) { vm.submitEmail() }
     if (ui.codeMayBeSent) {
         Btn(
-            "인증 코드 입력하기", Modifier.padding(top = 10.dp).fillMaxWidth().height(48.dp).testTag("resetEnterCode"),
+            stringResource(R.string.password_reset_enter_code), Modifier.padding(top = 10.dp).fillMaxWidth().height(48.dp).testTag("resetEnterCode"),
             style = BtnStyle.Outline, enabled = !ui.requesting,
         ) { vm.goToCodeEntry() }
     }
@@ -132,32 +155,32 @@ private fun EmailStep(vm: PasswordResetViewModel, ui: com.dailyquest.app.ui.auth
 
 @Composable
 private fun CodeStep(vm: PasswordResetViewModel, ui: com.dailyquest.app.ui.auth.PasswordResetUiState, remaining: Int) {
-    Txt("인증 코드를 입력해 주세요", size = 18f, weight = Bold)
-    Hint("메일로 받은 숫자 6자리를 입력해 주세요.")
+    Txt(stringResource(R.string.password_reset_step_code_title), size = 18f, weight = Bold)
+    Hint(stringResource(R.string.password_reset_step_code_hint))
     DqTextField(
         ui.code, vm::onCode, "000000", modifier = Modifier.padding(top = 14.dp).testTag("resetCodeInput"), radius = 16.dp,
         keyboardType = KeyboardType.Number, maxLength = PasswordResetValidator.CODE_LENGTH, shadow = true,
     )
     Feedback(ui.error, ui.notice)
-    Hint(PasswordResetMessages.CODE_HINT, "resetCodeHint")
-    Hint(PasswordResetMessages.SPAM_HINT)
+    Hint(stringResource(R.string.password_reset_msg_code_hint), "resetCodeHint")
+    Hint(stringResource(R.string.password_reset_msg_spam_hint))
     Btn(
-        if (ui.verifying) "확인 중…" else "인증 코드 확인",
+        if (ui.verifying) stringResource(R.string.password_reset_verify_code_loading) else stringResource(R.string.password_reset_verify_code),
         Modifier.padding(top = 20.dp).fillMaxWidth().height(54.dp).testTag("resetVerify"), size = 16f, enabled = !ui.verifying,
     ) { vm.verify() }
     val canResend = remaining == 0 && !ui.busy
     Btn(
         when {
-            ui.requesting -> "보내는 중…"
-            remaining > 0 -> "다시 보내기 (${remaining}초)"
-            else -> "다시 보내기"
+            ui.requesting -> stringResource(R.string.password_reset_send_code_loading)
+            remaining > 0 -> stringResource(R.string.password_reset_resend_wait_fmt, remaining)
+            else -> stringResource(R.string.password_reset_resend)
         },
         Modifier.padding(top = 10.dp).fillMaxWidth().height(48.dp).testTag("resetResend"),
         style = BtnStyle.Outline, enabled = canResend,
     ) { vm.resend() }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center) {
         Txt(
-            "이메일 변경", size = 13f, color = DQColors.Muted,
+            stringResource(R.string.password_reset_change_email), size = 13f, color = DQColors.Muted,
             modifier = Modifier.clickable(enabled = !ui.busy) { vm.back() }.testTag("resetChangeEmail"),
         )
     }
@@ -166,27 +189,27 @@ private fun CodeStep(vm: PasswordResetViewModel, ui: com.dailyquest.app.ui.auth.
 @Composable
 private fun PasswordStep(vm: PasswordResetViewModel, ui: com.dailyquest.app.ui.auth.PasswordResetUiState, onLogin: () -> Unit) {
     var show by remember { mutableStateOf(false) }
-    Txt("새 비밀번호를 설정해 주세요", size = 18f, weight = Bold)
-    Hint("${PasswordResetValidator.PASSWORD_MIN}~${PasswordResetValidator.PASSWORD_MAX}자로 입력해 주세요.")
-    Label("새 비밀번호")
+    Txt(stringResource(R.string.password_reset_step_password_title), size = 18f, weight = Bold)
+    Hint(stringResource(R.string.password_reset_password_hint_fmt, PasswordResetValidator.PASSWORD_MIN, PasswordResetValidator.PASSWORD_MAX))
+    Label(stringResource(R.string.password_reset_new_password_label))
     DqTextField(
-        ui.newPassword, vm::onNewPassword, "새 비밀번호", modifier = Modifier.testTag("resetNewPassword"), radius = 16.dp,
+        ui.newPassword, vm::onNewPassword, stringResource(R.string.password_reset_new_password_hint), modifier = Modifier.testTag("resetNewPassword"), radius = 16.dp,
         secure = !show, keyboardType = KeyboardType.Password, shadow = true, leading = R.drawable.ic_lock_gray,
         trailing = { DqIcon(R.drawable.ic_eye, 20.dp, Modifier.clip(CircleShape).clickable { show = !show }.testTag("resetPasswordToggle")) },
     )
-    Label("새 비밀번호 확인")
+    Label(stringResource(R.string.password_reset_confirm_password_label))
     DqTextField(
-        ui.confirm, vm::onConfirm, "새 비밀번호 확인", modifier = Modifier.testTag("resetConfirmPassword"), radius = 16.dp,
+        ui.confirm, vm::onConfirm, stringResource(R.string.password_reset_confirm_password_hint), modifier = Modifier.testTag("resetConfirmPassword"), radius = 16.dp,
         secure = !show, keyboardType = KeyboardType.Password, shadow = true, leading = R.drawable.ic_lock_gray,
     )
     Feedback(ui.error, ui.notice)
     Btn(
-        if (ui.saving) "변경 중…" else "비밀번호 재설정",
+        if (ui.saving) stringResource(R.string.password_reset_submit_loading) else stringResource(R.string.password_reset_submit),
         Modifier.padding(top = 20.dp).fillMaxWidth().height(54.dp).testTag("resetSubmit"), size = 16f, enabled = !ui.saving,
     ) { vm.submitPassword() }
     if (ui.confirmUnknown) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-            Btn("로그인 화면으로", Modifier.fillMaxWidth().height(48.dp).testTag("resetGoLogin"), style = BtnStyle.Outline, enabled = !ui.saving) { onLogin() }
+            Btn(stringResource(R.string.password_reset_go_login), Modifier.fillMaxWidth().height(48.dp).testTag("resetGoLogin"), style = BtnStyle.Outline, enabled = !ui.saving) { onLogin() }
         }
     }
 }

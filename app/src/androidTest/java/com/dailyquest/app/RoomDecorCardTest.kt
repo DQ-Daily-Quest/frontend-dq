@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.data.remote.dto.DecorItemDto
 import com.dailyquest.app.data.remote.dto.DecorUserDto
 import com.dailyquest.app.data.remote.dto.DecorationsDto
@@ -31,7 +33,12 @@ import java.io.IOException
 class RoomDecorCardTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @Before fun resetDecor() = TestDecorCalls.reset()
+    @Before fun resetDecor() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+        TestDecorCalls.reset()
+    }
     @After fun resetFakeServer() { TestRoomCalls.reset(); TestDecorCalls.reset() }
 
     private fun click(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()

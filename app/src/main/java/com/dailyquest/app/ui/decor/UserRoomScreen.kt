@@ -14,10 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.ui.auth.LocalAuth
+import com.dailyquest.app.R
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.ui.avatar.ProfileFace
 import com.dailyquest.app.ui.avatar.rememberUserFaces
@@ -48,17 +50,17 @@ fun UserRoomScreen(userId: Long, name: String) {
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("userRoom")) {
-            NavHeader("${name}님의 방", onBack = { nav.popBackStack() })
+            NavHeader(stringResource(R.string.user_room_title_fmt, name), onBack = { nav.popBackStack() })
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ProfileFace(face, 48.dp, contentDescription = "$name 아바타")
+                    ProfileFace(face, 48.dp, contentDescription = stringResource(R.string.room_manage_member_avatar_desc_fmt, name))
                     Txt(name, size = 18f, weight = Bold, maxLines = 1, modifier = Modifier.testTag("userRoomName"))
                 }
                 UserRoomCard(userId, Modifier.fillMaxWidth())
-                Txt("방을 누르면 크게 볼 수 있어요.", size = 12f, color = DQColors.Muted)
+                Txt(stringResource(R.string.user_room_hint_tap_to_expand), size = 12f, color = DQColors.Muted)
                 if (!isMe) {
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Btn("신고하기", Modifier.weight(1f).height(46.dp).testTag("userReport"), style = BtnStyle.Report, size = 14f, onClick = { safety.openReport(ReportTarget.USER, userId, "${name}님을 신고할까요?") })

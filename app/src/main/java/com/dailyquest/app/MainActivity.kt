@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.dailyquest.app.data.auth.AppContainer
@@ -13,7 +14,6 @@ import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.push.PushIntents
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -52,7 +52,7 @@ import com.dailyquest.app.ui.shop.ShopViewModel
 import com.dailyquest.app.ui.theme.DQColors
 import com.dailyquest.app.ui.theme.DailyQuestTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

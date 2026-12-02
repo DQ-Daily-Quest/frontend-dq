@@ -12,6 +12,7 @@ import com.dailyquest.app.data.push.FirebaseTokenSource
 import com.dailyquest.app.data.push.PushAccountGuard
 import com.dailyquest.app.data.push.PushNotifier
 import com.dailyquest.app.data.auth.SessionState
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.kakao.sdk.common.KakaoSdk
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -25,6 +26,7 @@ open class DQApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLocaleManager.applySaved(this)
         PushNotifier.ensureChannel(this)
         container = createContainer()
         var previous: SessionState = container.session.state.value

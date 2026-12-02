@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -56,7 +57,7 @@ fun DqConfirmDialog(
     @DrawableRes icon: Int? = null,
     confirmTag: String = "dqConfirm",
     cancelTag: String = "dqConfirmCancel",
-    dismissLabel: String? = "취소",
+    dismissLabel: String? = DEFAULT_DISMISS_LABEL,
     onDismissButton: () -> Unit = onDismiss,
     confirmEnabled: Boolean = true,
     bodyTag: String? = null,
@@ -64,6 +65,10 @@ fun DqConfirmDialog(
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     val accent = if (danger) DQColors.Danger else DQColors.InkGreen
+    val dismissText = when (dismissLabel) {
+        DEFAULT_DISMISS_LABEL -> stringResource(R.string.common_cancel)
+        else -> dismissLabel
+    }
     DqPopup(onDismiss, tag = "dqConfirmDialog") {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             DqIconBadge(icon ?: if (danger) R.drawable.ic_close else R.drawable.ic_check_white, accent)
@@ -75,12 +80,14 @@ fun DqConfirmDialog(
             )
             Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, content = footer)
             Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (dismissLabel != null) DqDialogButton(dismissLabel, Modifier.weight(1f).testTag(cancelTag), filled = false, onClick = onDismissButton)
+                if (dismissText != null) DqDialogButton(dismissText, Modifier.weight(1f).testTag(cancelTag), filled = false, onClick = onDismissButton)
                 DqDialogButton(confirmLabel, Modifier.weight(1f).testTag(confirmTag), color = accent, enabled = confirmEnabled, onClick = onConfirm)
             }
         }
     }
 }
+
+private const val DEFAULT_DISMISS_LABEL = "__default_cancel__"
 
 /** 가운데 뜨는 흰 둥근 팝업 틀. 내용이 길면 스크롤한다. */
 @Composable

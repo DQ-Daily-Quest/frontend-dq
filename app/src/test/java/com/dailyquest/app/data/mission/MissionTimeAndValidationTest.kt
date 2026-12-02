@@ -22,18 +22,18 @@ class MissionTimeAndValidationTest {
         assertEquals(ms, MissionTime.parse(MissionTime.toIso(ms)))
     }
 
-    @Test fun labelsUseKst() {
+    @Test fun kstFieldsUseKst() {
         // 2025-04-16T16:30Z = KST 2025-04-17 01:30 (목요일)
         val ms = MissionTime.parse("2025-04-16T16:30:00Z")!!
-        assertEquals("4월 17일 (목)", MissionTime.kstDateLabel(ms))
-        assertEquals("4월 17일 01:30", MissionTime.kstDateTimeLabel(ms))
+        assertEquals(MissionTime.KstDate(2025, 4, 17, 3), MissionTime.kstDate(ms))
+        assertEquals(MissionTime.KstDateTime(2025, 4, 17, 1, 30), MissionTime.kstDateTime(ms))
     }
 
-    @Test fun remainingLabel() {
-        assertEquals("마감", MissionTime.remainingLabel(1000, 1000))
-        assertEquals("30분 남음", MissionTime.remainingLabel(30 * 60_000L, 0))
-        assertEquals("5시간 남음", MissionTime.remainingLabel(5 * 3_600_000L + 1, 0))
-        assertEquals("2일 남음", MissionTime.remainingLabel(2 * 86_400_000L + 1, 0))
+    @Test fun remainingBucket() {
+        assertEquals(MissionTime.Remaining(MissionTime.RemainingUnit.EXPIRED), MissionTime.remaining(1000, 1000))
+        assertEquals(MissionTime.Remaining(MissionTime.RemainingUnit.MINUTES, 30), MissionTime.remaining(30 * 60_000L, 0))
+        assertEquals(MissionTime.Remaining(MissionTime.RemainingUnit.HOURS, 5), MissionTime.remaining(5 * 3_600_000L + 1, 0))
+        assertEquals(MissionTime.Remaining(MissionTime.RemainingUnit.DAYS, 2), MissionTime.remaining(2 * 86_400_000L + 1, 0))
     }
 
     @Test fun contentLimitsAreTrimmed() {

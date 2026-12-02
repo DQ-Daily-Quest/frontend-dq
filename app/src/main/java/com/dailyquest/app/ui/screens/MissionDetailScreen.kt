@@ -25,12 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dailyquest.app.R
 import com.dailyquest.app.data.mission.MissionDetail
 import com.dailyquest.app.data.mission.MissionState
-import com.dailyquest.app.data.proof.proofStatusLabel
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.Routes
 import com.dailyquest.app.navigation.backOrHome
@@ -43,7 +43,9 @@ import com.dailyquest.app.ui.components.DqScreen
 import com.dailyquest.app.ui.components.FieldLabel
 import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Txt
+import com.dailyquest.app.ui.i18n.proofStatusLabel
 import com.dailyquest.app.ui.mission.MissionDetailViewModel
+import com.dailyquest.app.ui.mission.MISSION_DELETE_OUTCOME_UNKNOWN
 import com.dailyquest.app.ui.theme.DQColors
 
 /**
@@ -68,7 +70,7 @@ fun MissionDetailScreen(roomId: Long, viewModel: MissionDetailViewModel) {
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("missionDetail")) {
-            NavHeader("미션 상세", divider = true, right = if (ui.showMenu) {
+            NavHeader(stringResource(R.string.mission_detail_title), divider = true, right = if (ui.showMenu) {
                 {
                     Box {
                         Txt(
@@ -77,12 +79,12 @@ fun MissionDetailScreen(roomId: Long, viewModel: MissionDetailViewModel) {
                         )
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             if (ui.canEdit) DropdownMenuItem(
-                                text = { Text("수정") },
+                                text = { Text(stringResource(R.string.mission_menu_edit)) },
                                 onClick = { menuOpen = false; nav.navigate(Routes.missionEdit(ui.missionId, roomId)) },
                                 modifier = Modifier.testTag("missionMenuEdit"),
                             )
                             if (ui.canDelete) DropdownMenuItem(
-                                text = { Text("삭제") },
+                                text = { Text(stringResource(R.string.mission_menu_delete)) },
                                 onClick = { menuOpen = false; confirmDelete = true },
                                 modifier = Modifier.testTag("missionMenuDelete"),
                             )
@@ -92,16 +94,16 @@ fun MissionDetailScreen(roomId: Long, viewModel: MissionDetailViewModel) {
             } else null)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 when {
-                    detail == null && ui.error == null -> Txt("미션을 불러오는 중이에요.", size = 13f, color = DQColors.Muted)
+                    detail == null && ui.error == null -> Txt(stringResource(R.string.mission_loading), size = 13f, color = DQColors.Muted)
                     detail == null -> {
                         Txt(ui.error.orEmpty(), size = 13f, color = DQColors.Orange, modifier = Modifier.testTag("missionDetailError"))
-                        if (!ui.gone) Btn("다시 시도", Modifier.padding(top = 16.dp).width(140.dp).height(44.dp)) { viewModel.retry() }
-                        Btn("돌아가기", Modifier.padding(top = 10.dp).width(140.dp).height(44.dp)) { nav.backOrHome() }
+                        if (!ui.gone) Btn(stringResource(R.string.common_retry), Modifier.padding(top = 16.dp).width(140.dp).height(44.dp)) { viewModel.retry() }
+                        Btn(stringResource(R.string.mission_detail_back), Modifier.padding(top = 10.dp).width(140.dp).height(44.dp)) { nav.backOrHome() }
                     }
                     else -> DetailBody(detail, roomId, ui.userId, now, ui.error)
                 }
                 ui.actionError?.let {
-                    Txt(it, size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 10.dp).testTag("missionActionError"))
+                    Txt(localizeMissionActionError(it), size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 10.dp).testTag("missionActionError"))
                 }
             }
         }
@@ -110,13 +112,19 @@ fun MissionDetailScreen(roomId: Long, viewModel: MissionDetailViewModel) {
     if (confirmDelete) {
         // 앱 확인 창(QA 디자인): 인증 삭제와 같은 빨간 휴지통.
         DqConfirmDialog(
-            title = "이 미션을 삭제할까요?",
-            body = "삭제하면 되돌릴 수 없어요. 인증이 제출됐거나 승인된 미션은 삭제할 수 없어요.",
-            confirmLabel = "삭제하기", danger = true, icon = R.drawable.ic_delete,
+            title = stringResource(R.string.mission_delete_confirm_title),
+            body = stringResource(R.string.mission_delete_confirm_body),
+            confirmLabel = stringResource(R.string.mission_delete_confirm_action), danger = true, icon = R.drawable.ic_delete,
             confirmTag = "missionDeleteConfirm", cancelTag = "missionDeleteCancel", confirmEnabled = !ui.deleting,
             onConfirm = { confirmDelete = false; viewModel.delete() }, onDismiss = { confirmDelete = false },
         )
     }
+}
+
+@Composable
+private fun localizeMissionActionError(message: String): String = when (message) {
+    MISSION_DELETE_OUTCOME_UNKNOWN -> stringResource(R.string.mission_delete_outcome_unknown)
+    else -> message
 }
 
 @Composable
@@ -130,20 +138,20 @@ private fun DetailBody(d: MissionDetail, routeRoomId: Long, myUserId: Long?, now
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 DqIcon(R.drawable.ic_coin_sm, 18.dp)
-                Txt("보상 +${m.rewardCoins}코인", size = 14f, weight = Bold)
-                if (m.streakBonus > 0) Txt(" (연속 보너스 +${m.streakBonus})", size = 12f, color = DQColors.Muted)
+                Txt(stringResource(R.string.mission_reward_fmt, m.rewardCoins), size = 14f, weight = Bold)
+                if (m.streakBonus > 0) Txt(stringResource(R.string.mission_streak_bonus_fmt, m.streakBonus), size = 12f, color = DQColors.Muted)
             }
-            Txt("대상: ${m.targetLabel()}", size = 12.5f)
+            Txt(stringResource(R.string.mission_target_fmt, m.targetLabel()), size = 12.5f)
             Txt(m.dueLabel(now), size = 12.5f)
-            Txt("내 상태: ${state.label()}", size = 12.5f, weight = Bold, modifier = Modifier.testTag("missionDetailState"))
-            Txt("제출된 인증 ${m.proofCount}건", size = 12.5f, color = DQColors.Muted)
+            Txt(stringResource(R.string.mission_my_state_fmt, state.label()), size = 12.5f, weight = Bold, modifier = Modifier.testTag("missionDetailState"))
+            Txt(stringResource(R.string.mission_submitted_proofs_fmt, m.proofCount), size = 12.5f, color = DQColors.Muted)
         }
     }
     if (d.proofs.isNotEmpty()) {
-        FieldLabel("인증 현황")
+        FieldLabel(stringResource(R.string.mission_proof_status_section))
         d.proofs.forEach {
             Txt(
-                "${it.user.nickname} · ${proofStatusLabel(it.status)}", size = 12.5f,
+                stringResource(R.string.mission_proof_user_status_fmt, it.user.nickname, proofStatusLabel(it.status)), size = 12.5f,
                 modifier = Modifier.clickable { nav.navigate(Routes.proofDetail(it.proofId, m.roomId)) }.padding(start = 4.dp, bottom = 8.dp, top = 2.dp)
                     .testTag("missionProof-${it.proofId}"),
             )
@@ -153,13 +161,16 @@ private fun DetailBody(d: MissionDetail, routeRoomId: Long, myUserId: Long?, now
     when {
         state == MissionState.DOABLE || state == MissionState.RESUBMIT_NEEDED -> {
             val again = state == MissionState.RESUBMIT_NEEDED
-            if (again) Txt("이전 인증이 거절됐어요. 다시 인증할 수 있어요.", size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 16.dp).testTag("missionReproofHint"))
-            Btn(if (again) "다시 인증하기" else "인증하기", Modifier.padding(top = 16.dp).fillMaxWidth().height(50.dp).testTag("missionProofAction")) {
+            if (again) Txt(stringResource(R.string.mission_reproof_hint), size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 16.dp).testTag("missionReproofHint"))
+            Btn(
+                if (again) stringResource(R.string.mission_action_resubmit_proof) else stringResource(R.string.mission_action_submit_proof),
+                Modifier.padding(top = 16.dp).fillMaxWidth().height(50.dp).testTag("missionProofAction"),
+            ) {
                 nav.navigate(Routes.proofSubmit(m.missionId, m.roomId))
             }
         }
         (state == MissionState.PENDING_REVIEW || state == MissionState.DONE) && m.myProofId != null ->
-            Btn("내 인증 보기", Modifier.padding(top = 16.dp).fillMaxWidth().height(50.dp).testTag("missionProofAction")) {
+            Btn(stringResource(R.string.mission_action_view_my_proof), Modifier.padding(top = 16.dp).fillMaxWidth().height(50.dp).testTag("missionProofAction")) {
                 nav.navigate(Routes.proofDetail(m.myProofId, m.roomId))
             }
     }

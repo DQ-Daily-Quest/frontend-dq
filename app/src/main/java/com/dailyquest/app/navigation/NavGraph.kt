@@ -16,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.dailyquest.app.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.dailyquest.app.data.auth.SessionState
@@ -69,6 +71,7 @@ private val SERVER_BACKED_ROUTES = PUBLIC_ROUTES + setOf(
     Routes.PROOF_SUBMIT, Routes.PROOF_DETAIL, Routes.PENDING_PROOFS, Routes.FEED, Routes.NOTIFICATIONS,
     Routes.SHOP, Routes.COIN_HISTORY, Routes.INVENTORY, Routes.BLOCKED_USERS,
     Routes.PROFILE_EDIT, Routes.PASSWORD_CHANGE, Routes.WITHDRAW,
+    Routes.LANGUAGE_SETTINGS,
     Routes.ROOM_DECOR, Routes.MY_ROOM_DECOR, Routes.USER_ROOM, Routes.HOME, Routes.HOME_PUBLIC, Routes.ROOM, Routes.FEED,
 )
 
@@ -119,6 +122,7 @@ fun DQNavGraph() {
             composable(Routes.PROFILE_EDIT) { ProfileEditScreen() }
             composable(Routes.PASSWORD_CHANGE) { PasswordChangeScreen() }
             composable(Routes.WITHDRAW) { WithdrawScreen() }
+            composable(Routes.LANGUAGE_SETTINGS) { LanguageSettingsScreen() }
             composable(Routes.INVENTORY) { ShopScreen(startOwned = true) }
 
             if (devRoutes) composable(Routes.CATALOG) {
@@ -462,7 +466,7 @@ fun DQNavGraph() {
         }
         if (route != null && route !in SERVER_BACKED_ROUTES) {
             Txt(
-                "샘플 데이터 · 서버 미연동", size = 10.5f, weight = Medium, color = DQColors.White,
+                stringResource(R.string.sample_data_banner), size = 10.5f, weight = Medium, color = DQColors.White,
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 2.dp)
                     .background(DQColors.Ink.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 8.dp, vertical = 2.dp),

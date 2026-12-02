@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,12 +49,15 @@ import com.dailyquest.app.ui.components.InfoNote
 import com.dailyquest.app.ui.components.NavHeader
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.mission.CreateMissionViewModel
-import com.dailyquest.app.ui.mission.MISSION_OUTCOME_UNKNOWN_MESSAGE
 import com.dailyquest.app.ui.mission.MissionDueOption
 import com.dailyquest.app.ui.room.RoomDetailViewModel
 import com.dailyquest.app.ui.theme.DQColors
 
-private val SUGGESTIONS = listOf("산책 10분", "물 2L 마시기", "하늘 찍기")
+private val SUGGESTION_RES_IDS = listOf(
+    R.string.send_mission_suggestion_walk,
+    R.string.send_mission_suggestion_water,
+    R.string.send_mission_suggestion_sky,
+)
 
 /**
  * 07 · 미션 보내기 — 서버(POST /rooms/{id}/missions)에 생성한다. 기존 화면 구성을 유지하되
@@ -77,20 +81,20 @@ fun SendRoomMissionScreen(viewModel: CreateMissionViewModel, room: RoomDetailVie
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("sendRoomMission")) {
-            NavHeader("미션 보내기", divider = true)
+            NavHeader(stringResource(R.string.send_mission_title), divider = true)
             FormBody {
-                FieldLabel("누구에게 보낼까?", first = true)
+                FieldLabel(stringResource(R.string.send_mission_recipient_label), first = true)
                 when {
                     roomUi.membersError != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Txt(roomUi.membersError.orEmpty(), size = 12f, color = DQColors.Orange, modifier = Modifier.weight(1f))
                         Txt(
-                            "다시 불러오기", size = 12f, weight = Bold, color = DQColors.Green,
+                            stringResource(R.string.send_mission_reload_members), size = 12f, weight = Bold, color = DQColors.Green,
                             modifier = Modifier.clickable { room.retryMembers() }.padding(8.dp),
                         )
                     }
-                    !roomUi.membersLoaded -> Txt("멤버를 불러오는 중이에요…", size = 12f, color = DQColors.Muted)
+                    !roomUi.membersLoaded -> Txt(stringResource(R.string.send_mission_loading_members), size = 12f, color = DQColors.Muted)
                     else -> Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Recipient("전체", null, everyone = true, on = ui.assigneeUserId == null, modifier = Modifier.testTag("recipient-all")) { viewModel.onAssigneeChange(null) }
+                        Recipient(stringResource(R.string.send_mission_recipient_all), null, everyone = true, on = ui.assigneeUserId == null, modifier = Modifier.testTag("recipient-all")) { viewModel.onAssigneeChange(null) }
                         recipients.forEachIndexed { i, m ->
                             Recipient(m.nickname, recipientFaces.getOrNull(i), on = ui.assigneeUserId == m.userId, modifier = Modifier.testTag("recipient-${m.userId}")) {
                                 viewModel.onAssigneeChange(m.userId)
@@ -99,26 +103,31 @@ fun SendRoomMissionScreen(viewModel: CreateMissionViewModel, room: RoomDetailVie
                     }
                 }
                 if (roomUi.membersLoaded && recipients.isEmpty()) {
-                    InfoNote("방에 다른 멤버가 없어도 전체 대상으로 보낼 수 있어요. 멤버가 들어오면 알림이 가요.")
+                    InfoNote(stringResource(R.string.send_mission_no_other_members_note))
                 }
                 ui.assigneeError?.let { ErrorText(it) }
 
-                FieldLabel("미션 내용")
+                FieldLabel(stringResource(R.string.send_mission_content_label))
                 DqTextField(
-                    ui.content, viewModel::onContentChange, "2~100자로 입력해 주세요",
+                    ui.content, viewModel::onContentChange, stringResource(R.string.send_mission_content_hint),
                     height = 50.dp, fontSize = 14.5f, weight = FontWeight.Medium, maxLength = MissionValidation.CONTENT_MAX,
                 )
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SUGGESTIONS.forEach { s -> Chip(s, false) { viewModel.onContentChange(s) } }
+                    SUGGESTION_RES_IDS.forEach { id ->
+                        val suggestion = stringResource(id)
+                        Chip(suggestion, false) { viewModel.onContentChange(suggestion) }
+                    }
                 }
-                ui.contentError?.let { ErrorText(it) }
+                ui.contentError?.let { ErrorText(it, Modifier.testTag("sendMissionContentError")) }
 
-                FieldLabel("기한")
+                FieldLabel(stringResource(R.string.send_mission_due_label))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MissionDueOption.entries.forEach { o -> Chip(o.label, o == ui.due) { viewModel.onDueChange(o) } }
+                    MissionDueOption.entries.forEach { o ->
+                        Chip(dueOptionLabel(o), o == ui.due) { viewModel.onDueChange(o) }
+                    }
                 }
 
-                FieldLabel("보상 코인")
+                FieldLabel(stringResource(R.string.send_mission_reward_label))
                 CoinStepper(
                     ui.rewardText,
                     onChange = viewModel::onRewardTextChange,
@@ -127,15 +136,20 @@ fun SendRoomMissionScreen(viewModel: CreateMissionViewModel, room: RoomDetailVie
                 )
                 val rewardError = ui.rewardError
                 Txt(
-                    rewardError ?: "${MissionValidation.REWARD_MIN}~${MissionValidation.REWARD_MAX}코인, ${MissionValidation.REWARD_STEP}코인 단위",
+                    rewardError ?: stringResource(
+                        R.string.send_mission_reward_hint_fmt,
+                        MissionValidation.REWARD_MIN,
+                        MissionValidation.REWARD_MAX,
+                        MissionValidation.REWARD_STEP,
+                    ),
                     size = 11.5f, color = if (rewardError != null) DQColors.Orange else DQColors.Muted,
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp).testTag("rewardHint"),
                 )
-                InfoNote("보상은 인증이 승인되면 앱이 수행한 멤버에게 지급해요. 보내는 사람의 코인은 차감되지 않아요.")
+                InfoNote(stringResource(R.string.send_mission_reward_note))
                 ui.serverError?.let { ErrorText(it, Modifier.testTag("sendMissionError")) }
                 if (ui.outcomeUnknown) {
                     Txt(
-                        MISSION_OUTCOME_UNKNOWN_MESSAGE, size = 12.5f, color = DQColors.Orange,
+                        stringResource(R.string.send_mission_outcome_unknown), size = 12.5f, color = DQColors.Orange,
                         modifier = Modifier.padding(top = 16.dp).testTag("sendMissionOutcomeUnknown"),
                     )
                 }
@@ -143,8 +157,8 @@ fun SendRoomMissionScreen(viewModel: CreateMissionViewModel, room: RoomDetailVie
         }
         BottomCta {
             Btn(
-                if (ui.submitting) "보내는 중…" else "미션 보내기",
-                Modifier.weight(1f).height(54.dp),
+                if (ui.submitting) stringResource(R.string.send_mission_submitting) else stringResource(R.string.send_mission_submit),
+                Modifier.weight(1f).height(54.dp).testTag("sendMissionSubmit"),
                 size = 16f,
                 enabled = !ui.submitting && ui.rewardError == null,
             ) { viewModel.submit() }
@@ -164,7 +178,7 @@ private fun Recipient(name: String, face: PersonFace?, everyone: Boolean = false
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-            if (!everyone) ProfileFace(face, 56.dp, contentDescription = "$name 아바타")
+            if (!everyone) ProfileFace(face, 56.dp, contentDescription = stringResource(R.string.send_mission_recipient_avatar_desc_fmt, name))
             else Box(Modifier.size(48.dp).background(DQColors.Soft, CircleShape).border(1.dp, DQColors.Line, CircleShape), contentAlignment = Alignment.Center) {
                 DqIcon(R.drawable.ic_users_lg, 24.dp)
             }
@@ -177,6 +191,13 @@ private fun Recipient(name: String, face: PersonFace?, everyone: Boolean = false
         }
         Txt(name, size = 12f, weight = if (on) Bold else FontWeight.Normal, color = if (on) DQColors.Ink else DQColors.Muted, maxLines = 1)
     }
+}
+
+@Composable
+private fun dueOptionLabel(option: MissionDueOption): String = when (option) {
+    MissionDueOption.HOURS_24 -> stringResource(R.string.mission_due_option_24h)
+    MissionDueOption.THREE_DAYS -> stringResource(R.string.mission_due_option_3days)
+    MissionDueOption.WEEK -> stringResource(R.string.mission_due_option_week)
 }
 
 @Composable

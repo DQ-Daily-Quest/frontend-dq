@@ -27,11 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dailyquest.app.data.mission.MissionTime
 import com.dailyquest.app.data.mission.MissionType
 import com.dailyquest.app.data.proof.ProofDetail
 import com.dailyquest.app.data.proof.ProofMediaType
@@ -41,7 +40,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import com.dailyquest.app.data.proof.proofStatusLabel
 import com.dailyquest.app.data.proof.VoteChoice
 import com.dailyquest.app.navigation.LocalNav
 import com.dailyquest.app.navigation.backOrHome
@@ -59,13 +57,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
 import com.dailyquest.app.R
+import com.dailyquest.app.ui.i18n.localizedKstDateTime
+import com.dailyquest.app.ui.i18n.localizedLabel
 import com.dailyquest.app.ui.components.DqNoticeChip
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.data.safety.ReportTarget
 import com.dailyquest.app.ui.safety.rememberSafety
 import com.dailyquest.app.ui.theme.DQColors
-
-fun ProofStatus.label(): String = proofStatusLabel(this)
+import com.dailyquest.app.ui.proof.DELETE_OUTCOME_UNKNOWN_MESSAGE
+import com.dailyquest.app.ui.proof.PROOF_NOTICE_APPROVED_PREFIX
+import com.dailyquest.app.ui.proof.PROOF_NOTICE_REJECTED
+import com.dailyquest.app.ui.proof.PROOF_NOTICE_VOTED_PREFIX
+import com.dailyquest.app.ui.proof.REACTION_OUTCOME_UNKNOWN_MESSAGE
+import com.dailyquest.app.ui.proof.VOTE_OUTCOME_UNKNOWN_MESSAGE
 
 /** 인증 상세 — 서버 GET /proofs/{id}가 주는 정보만 표시하고, 승인·거절 버튼은 서버가 허용할 때만 보인다. */
 @Composable
@@ -90,36 +94,36 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("proofDetail")) {
-            NavHeader("인증 상세", divider = true)
+            NavHeader(stringResource(R.string.proof_detail_title), divider = true)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 when {
-                    d == null && ui.error == null -> Txt("인증을 불러오는 중이에요.", size = 13f, color = DQColors.Muted)
+                    d == null && ui.error == null -> Txt(stringResource(R.string.proof_loading), size = 13f, color = DQColors.Muted)
                     d == null -> {
                         Txt(ui.error.orEmpty(), size = 13f, color = DQColors.Orange, modifier = Modifier.testTag("proofDetailError"))
-                        if (!ui.gone) Btn("다시 시도", Modifier.padding(top = 16.dp).width(140.dp).height(44.dp)) { viewModel.retry() }
-                        Btn("돌아가기", Modifier.padding(top = 10.dp).width(140.dp).height(44.dp)) { nav.backOrHome() }
+                        if (!ui.gone) Btn(stringResource(R.string.common_retry), Modifier.padding(top = 16.dp).width(140.dp).height(44.dp)) { viewModel.retry() }
+                        Btn(stringResource(R.string.proof_back), Modifier.padding(top = 10.dp).width(140.dp).height(44.dp)) { nav.backOrHome() }
                     }
                     else -> {
                         Body(d, ui.userId, ui.error)
                         ReactionBar(d.reactions, enabled = !ui.reacting && !ui.deleting) { viewModel.toggleReaction(it) }
-                        ui.reactionError?.let { Txt(it, size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 8.dp).testTag("reactionError")) }
-                        if (ui.canDelete) Btn("인증 삭제", Modifier.padding(top = 14.dp).fillMaxWidth().height(44.dp).testTag("proofDelete"), BtnStyle.Outline, size = 13f) { confirmDelete = true }
-                        ui.deleteError?.let { Txt(it, size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 8.dp).testTag("proofDeleteError")) }
+                        ui.reactionError?.let { Txt(localizeProofDetailMessage(it), size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 8.dp).testTag("reactionError")) }
+                        if (ui.canDelete) Btn(stringResource(R.string.proof_delete_action), Modifier.padding(top = 14.dp).fillMaxWidth().height(44.dp).testTag("proofDelete"), BtnStyle.Outline, size = 13f) { confirmDelete = true }
+                        ui.deleteError?.let { Txt(localizeProofDetailMessage(it), size = 12f, color = DQColors.Orange, modifier = Modifier.padding(top = 8.dp).testTag("proofDeleteError")) }
                     }
                 }
                 ui.voteNotice?.let {
-                    Txt(it, size = 13f, weight = Bold, color = DQColors.PrimaryStrong, modifier = Modifier.padding(top = 14.dp).testTag("proofVoteNotice"))
+                    Txt(localizeProofDetailMessage(it), size = 13f, weight = Bold, color = DQColors.PrimaryStrong, modifier = Modifier.padding(top = 14.dp).testTag("proofVoteNotice"))
                 }
                 ui.voteError?.let {
-                    Txt(it, size = 12.5f, color = DQColors.Orange, modifier = Modifier.padding(top = 14.dp).testTag("proofVoteError"))
+                    Txt(localizeProofDetailMessage(it), size = 12.5f, color = DQColors.Orange, modifier = Modifier.padding(top = 14.dp).testTag("proofVoteError"))
                 }
                 if (d != null && ui.canVote) {
                     Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Btn("거절하기", Modifier.weight(1f).height(50.dp).testTag("proofReject"), BtnStyle.Outline, enabled = !ui.voting) { confirm = VoteChoice.REJECT }
-                        Btn("승인하기", Modifier.weight(1f).height(50.dp).testTag("proofApprove"), enabled = !ui.voting) { confirm = VoteChoice.APPROVE }
+                        Btn(stringResource(R.string.proof_vote_reject), Modifier.weight(1f).height(50.dp).testTag("proofReject"), BtnStyle.Outline, enabled = !ui.voting) { confirm = VoteChoice.REJECT }
+                        Btn(stringResource(R.string.proof_vote_approve), Modifier.weight(1f).height(50.dp).testTag("proofApprove"), enabled = !ui.voting) { confirm = VoteChoice.APPROVE }
                     }
                 } else if (d != null && ui.voting) {
-                    Txt("처리 중…", size = 12.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 14.dp))
+                    Txt(stringResource(R.string.common_processing), size = 12.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 14.dp))
                 }
                 // 다른 사람 인증: 이 인증 신고, 올린 사람 차단. 내 인증에는 두지 않는다(서버도 409).
                 if (d != null && safety != null && !d.isMine(ui.userId)) {
@@ -140,9 +144,9 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
     if (confirmDelete && d != null) {
         // 인증 삭제 확인(QA 디자인): 인증 카드(사진·미션·승인 대기), 복구 불가 안내.
         DqConfirmDialog(
-            title = "이 인증을 삭제할까요?",
-            body = "인증과 달린 리액션이 함께 삭제돼요.",
-            confirmLabel = "삭제하기", danger = true, icon = R.drawable.ic_delete, confirmTag = "proofDeleteConfirm",
+            title = stringResource(R.string.proof_delete_confirm_title),
+            body = stringResource(R.string.proof_delete_confirm_body),
+            confirmLabel = stringResource(R.string.proof_delete_confirm_action), danger = true, icon = R.drawable.ic_delete, confirmTag = "proofDeleteConfirm",
             onConfirm = { confirmDelete = false; viewModel.requestDelete() }, onDismiss = { confirmDelete = false },
             content = {
                 Row(
@@ -156,19 +160,19 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
                     Column(Modifier.weight(1f)) {
                         Txt(d.missionContent, size = 15f, weight = Bold, maxLines = 2)
                         Box(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(DQColors.Gold.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                            Txt("승인 대기", size = 11.5f, weight = Bold, color = DQColors.Gold)
+                            Txt(stringResource(R.string.proof_status_pending), size = 11.5f, weight = Bold, color = DQColors.Gold)
                         }
                     }
                 }
             },
             footer = {
-                Txt("삭제 후에는 복구할 수 없어요.", size = 14f, weight = Bold, color = DQColors.Danger, modifier = Modifier.padding(bottom = 10.dp))
+                Txt(stringResource(R.string.proof_delete_irreversible_notice), size = 14f, weight = Bold, color = DQColors.Danger, modifier = Modifier.padding(bottom = 10.dp))
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(DQColors.Bg).padding(vertical = 10.dp, horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 ) {
                     Image(painterResource(R.drawable.ic_info), null, Modifier.size(16.dp))
-                    Txt("승인 대기 중인 인증만 삭제할 수 있어요.", size = 12.5f, color = DQColors.Muted)
+                    Txt(stringResource(R.string.proof_delete_only_pending_notice), size = 12.5f, color = DQColors.Muted)
                 }
             },
         )
@@ -179,9 +183,9 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
         val approve = pick == VoteChoice.APPROVE
         // 승인·거절 확인(QA 디자인): 인증 카드(사진·영상 첫 장면, 제출자·미션), 보상/재인증 안내.
         DqConfirmDialog(
-            title = if (approve) "이 인증을 승인할까요?" else "이 인증을 거절할까요?",
-            body = if (approve) "승인하면 제출자에게\n미션 보상이 지급돼요." else "거절해도 제출자가\n다시 인증할 수 있어요.",
-            confirmLabel = if (approve) "승인하기" else "거절하기",
+            title = if (approve) stringResource(R.string.proof_vote_confirm_approve_title) else stringResource(R.string.proof_vote_confirm_reject_title),
+            body = if (approve) stringResource(R.string.proof_vote_confirm_approve_body) else stringResource(R.string.proof_vote_confirm_reject_body),
+            confirmLabel = if (approve) stringResource(R.string.proof_vote_approve) else stringResource(R.string.proof_vote_reject),
             danger = !approve,
             confirmTag = "proofVoteConfirm",
             onConfirm = { confirm = null; if (approve) viewModel.approve() else viewModel.reject() },
@@ -202,18 +206,60 @@ fun ProofDetailScreen(viewModel: ProofDetailViewModel) {
                 }
             },
             footer = {
-                if (approve) DqNoticeChip(R.drawable.ic_gift, "보상이 지급됩니다", DQColors.InkGreen)
-                else DqNoticeChip(R.drawable.ic_refresh, "재인증이 가능해요", DQColors.Danger)
+                if (approve) DqNoticeChip(R.drawable.ic_gift, stringResource(R.string.proof_vote_approve_notice), DQColors.InkGreen)
+                else DqNoticeChip(R.drawable.ic_refresh, stringResource(R.string.proof_vote_reject_notice), DQColors.Danger)
             },
         )
     }
 }
 
 @Composable
+private fun localizeProofDetailMessage(message: String): String {
+    fun parseInts(parts: List<String>): List<Int>? {
+        val out = mutableListOf<Int>()
+        for (i in parts.indices) out += parts[i].toIntOrNull() ?: return null
+        return out
+    }
+
+    return when {
+        message == REACTION_OUTCOME_UNKNOWN_MESSAGE -> stringResource(R.string.proof_reaction_outcome_unknown)
+        message == DELETE_OUTCOME_UNKNOWN_MESSAGE -> stringResource(R.string.proof_delete_outcome_unknown)
+        message == VOTE_OUTCOME_UNKNOWN_MESSAGE -> stringResource(R.string.proof_vote_outcome_unknown)
+        message == PROOF_NOTICE_REJECTED -> stringResource(R.string.proof_vote_notice_rejected)
+        message.startsWith(PROOF_NOTICE_VOTED_PREFIX) -> {
+            val payload = message.removePrefix(PROOF_NOTICE_VOTED_PREFIX).split(':')
+            val nums = parseInts(payload) ?: return message
+            stringResource(R.string.proof_vote_notice_voted_fmt, nums[0], nums[1], nums[2])
+        }
+        message.startsWith(PROOF_NOTICE_APPROVED_PREFIX) -> {
+            val payload = message.removePrefix(PROOF_NOTICE_APPROVED_PREFIX).split(':')
+            if (payload.size < 3) return message
+            val who = payload[0]
+            val reward = payload[1].toIntOrNull()
+            val streak = payload[2].toIntOrNull() ?: 0
+            val approved = stringResource(R.string.proof_vote_notice_approved)
+            if (reward == null) {
+                approved
+            } else {
+                val whoText = if (who.isBlank()) "" else stringResource(R.string.room_member_name_fmt, who)
+                val streakText = if (streak > 0) stringResource(R.string.mission_streak_bonus_fmt, streak) else ""
+                val rewardText = stringResource(R.string.proof_vote_notice_approved_reward_fmt, whoText, reward, streakText)
+                "$approved $rewardText".trim()
+            }
+        }
+        else -> message
+    }
+}
+
+@Composable
 private fun Body(d: ProofDetail, myUserId: Long?, error: String?) {
     val p = d.proof
-    val context = LocalContext.current
-    Txt("${d.roomName} · ${if (d.missionType == MissionType.APP) "앱 미션" else "친구 미션"}", size = 12f, color = DQColors.Muted)
+    val missionTypeLabel = if (d.missionType == MissionType.APP) {
+        stringResource(R.string.proof_mission_type_app)
+    } else {
+        stringResource(R.string.proof_mission_type_member)
+    }
+    Txt(stringResource(R.string.proof_room_type_fmt, d.roomName, missionTypeLabel), size = 12f, color = DQColors.Muted)
     Txt(d.missionContent, size = 18f, weight = Bold, modifier = Modifier.padding(top = 6.dp))
     // 올린 사람: 프로필 얼굴 + 이름 + 시각(QA 디자인).
     val face = rememberUserFaces(listOf(p.user.userId))[p.user.userId]
@@ -225,10 +271,15 @@ private fun Body(d: ProofDetail, myUserId: Long?, error: String?) {
             .testTag("proofAuthor"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ProfileFace(face, 40.dp, contentDescription = "${p.user.nickname} 아바타")
+        ProfileFace(face, 40.dp, contentDescription = stringResource(R.string.proof_author_avatar_desc_fmt, p.user.nickname))
         Column {
-            Txt(if (d.isMine(myUserId)) "${p.user.nickname} (나)" else p.user.nickname, size = 14.5f, weight = Bold, maxLines = 1)
-            p.createdAtMs?.let { Txt(MissionTime.kstDateTimeLabel(it), size = 12f, color = DQColors.Muted) }
+            Txt(
+                if (d.isMine(myUserId)) stringResource(R.string.proof_author_me_fmt, p.user.nickname) else p.user.nickname,
+                size = 14.5f,
+                weight = Bold,
+                maxLines = 1,
+            )
+            p.createdAtMs?.let { Txt(localizedKstDateTime(it), size = 12f, color = DQColors.Muted) }
         }
     }
 
@@ -251,24 +302,38 @@ private fun Body(d: ProofDetail, myUserId: Long?, error: String?) {
     DqCard(Modifier.padding(top = 14.dp).fillMaxWidth(), radius = 16.dp, soft = true) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (d.isAutoApproved) {
-                Txt("자동 승인 완료", size = 14f, weight = Bold, modifier = Modifier.testTag("proofStatus"))
-                Txt("혼자 참여 중인 방의 오늘의 미션은 자동으로 승인돼요.", size = 12.5f, modifier = Modifier.testTag("proofAutoApproved"))
+                Txt(stringResource(R.string.proof_auto_approved_title), size = 14f, weight = Bold, modifier = Modifier.testTag("proofStatus"))
+                Txt(stringResource(R.string.proof_auto_approved_body), size = 12.5f, modifier = Modifier.testTag("proofAutoApproved"))
             } else {
-                Txt(p.status.label(), size = 14f, weight = Bold, modifier = Modifier.testTag("proofStatus"))
+                Txt(p.status.localizedLabel(), size = 14f, weight = Bold, modifier = Modifier.testTag("proofStatus"))
                 // 필요 승인 수는 아직 투표가 진행 중일 때만 의미가 있어, 확정된 인증에서는 생략한다.
-                val needed = if (p.status == ProofStatus.PENDING) " · 필요 승인 ${p.approval.required}명" else ""
-                Txt("승인 ${p.approval.approved} · 거절 ${p.approval.rejected}$needed", size = 12.5f, modifier = Modifier.testTag("proofCounts"))
+                val needed = if (p.status == ProofStatus.PENDING) {
+                    stringResource(R.string.proof_vote_counts_needed_fmt, p.approval.required)
+                } else {
+                    ""
+                }
+                Txt(
+                    stringResource(R.string.proof_vote_counts_fmt, p.approval.approved, p.approval.rejected, needed),
+                    size = 12.5f,
+                    modifier = Modifier.testTag("proofCounts"),
+                )
             }
             p.approval.myVote?.let {
-                Txt("내 투표: ${if (it == VoteChoice.APPROVE) "승인" else "거절"} (투표 완료)", size = 12.5f, color = DQColors.Muted, modifier = Modifier.testTag("proofMyVote"))
+                val voteLabel = if (it == VoteChoice.APPROVE) stringResource(R.string.proof_vote_choice_approve) else stringResource(R.string.proof_vote_choice_reject)
+                Txt(stringResource(R.string.proof_my_vote_fmt, voteLabel), size = 12.5f, color = DQColors.Muted, modifier = Modifier.testTag("proofMyVote"))
             }
-            if (p.status == ProofStatus.REJECTED && d.isMine(myUserId)) Txt("미션이 마감 전이면 다시 인증할 수 있어요.", size = 12f, color = DQColors.Muted)
+            if (p.status == ProofStatus.REJECTED && d.isMine(myUserId)) Txt(stringResource(R.string.proof_rejected_resubmit_hint), size = 12f, color = DQColors.Muted)
         }
     }
     if (p.approval.voters.isNotEmpty()) {
-        FieldLabel("투표 현황")
+        FieldLabel(stringResource(R.string.proof_vote_status_section))
         p.approval.voters.forEach {
-            Txt("${it.nickname} · ${when (it.vote) { VoteChoice.APPROVE -> "승인"; VoteChoice.REJECT -> "거절"; null -> "대기" }}", size = 12.5f, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+            val voteLabel = when (it.vote) {
+                VoteChoice.APPROVE -> stringResource(R.string.proof_vote_choice_approve)
+                VoteChoice.REJECT -> stringResource(R.string.proof_vote_choice_reject)
+                null -> stringResource(R.string.proof_vote_choice_pending)
+            }
+            Txt(stringResource(R.string.proof_vote_status_line_fmt, it.nickname, voteLabel), size = 12.5f, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         }
     }
     if (error != null) Txt(error, size = 11.5f, color = DQColors.Orange, modifier = Modifier.padding(top = 10.dp))
@@ -276,14 +341,16 @@ private fun Body(d: ProofDetail, myUserId: Long?, error: String?) {
 
 @Composable
 private fun ReactionBar(reactions: List<Reaction>, enabled: Boolean, onToggle: (String) -> Unit) {
-    FieldLabel("리액션")
+    FieldLabel(stringResource(R.string.proof_reaction_label))
+    val selectedState = stringResource(R.string.proof_reaction_selected)
+    val notSelectedState = stringResource(R.string.proof_reaction_not_selected)
     Row(Modifier.fillMaxWidth().testTag("reactionBar"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         reactions.forEach { r ->
             val bg = if (r.reacted) DQColors.PrimaryStrong.copy(alpha = 0.18f) else DQColors.Soft
             Row(
                 Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(bg)
                     .clickable(enabled = enabled, role = Role.Button) { onToggle(r.emoji) }
-                    .semantics { stateDescription = if (r.reacted) "선택됨" else "선택 안 됨" }
+                    .semantics { stateDescription = if (r.reacted) selectedState else notSelectedState }
                     .padding(vertical = 8.dp).testTag("reaction-${r.emoji}"),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {

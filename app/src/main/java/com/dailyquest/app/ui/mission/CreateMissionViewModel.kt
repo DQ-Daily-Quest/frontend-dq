@@ -23,12 +23,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val MISSION_OUTCOME_UNKNOWN_MESSAGE =
-    "미션이 보내졌는지 확인하지 못했어요. 중복 생성을 막기 위해 자동으로 다시 시도하지 않아요. " +
-        "방의 미션 목록에서 먼저 확인한 뒤, 없을 때만 다시 보내 주세요."
+    "__mission_outcome_unknown__"
 
 /** 마감 선택지. 서버 dueAt은 임의의 미래 시각이며 기본값은 7일 뒤다. */
 enum class MissionDueOption(val label: String, val hours: Long) {
-    HOURS_24("24시간", 24), THREE_DAYS("3일", 72), WEEK("일주일", 168);
+    HOURS_24("24h", 24), THREE_DAYS("3d", 72), WEEK("1w", 168);
 }
 
 data class CreateMissionUiState(

@@ -81,6 +81,7 @@ object Routes {
     /** 마이 → 차단 관리(사용자 신고·차단 S-4). */
     const val BLOCKED_USERS = "my/blocks"
     const val INVENTORY = "inventory"
+    const val LANGUAGE_SETTINGS = "language_settings"
     const val PROFILE_EDIT = "profile_edit"
     const val PASSWORD_CHANGE = "password_change"
     const val WITHDRAW = "withdraw"

@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.dailyquest.app.R
 import com.dailyquest.app.data.assets.BundledAssets
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.theme.DQColors
@@ -106,11 +108,12 @@ private const val MAX_EDGE = 1280
 fun RemoteImage(
     url: String?,
     modifier: Modifier = Modifier,
-    placeholder: String = "미리보기를 불러올 수 없어요",
+    placeholder: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
     appUrl: String? = null,
     fallback: (@Composable BoxScope.() -> Unit)? = null,
 ) {
+    val placeholderText = placeholder ?: stringResource(R.string.remote_image_placeholder)
     val context = LocalContext.current
     var attempt by remember(url, appUrl) { mutableIntStateOf(0) }
     val initial = appUrl?.let { bitmapCache.get(it) } ?: url?.let { bitmapCache.get(it) }
@@ -135,7 +138,7 @@ fun RemoteImage(
         val b = bitmap
         if (b != null) Image(b.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = contentScale)
         else if (fallback != null) fallback()
-        else Txt(placeholder, size = 12f, color = DQColors.Muted)
+        else Txt(placeholderText, size = 12f, color = DQColors.Muted)
     }
 }
 

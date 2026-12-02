@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import io.github.sceneview.math.Position
 import androidx.compose.ui.unit.dp
+import com.dailyquest.app.R
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.Btn
 import com.dailyquest.app.ui.components.BtnStyle
@@ -72,10 +74,10 @@ fun MyAvatarPreview(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Txt(state.error, size = 13f, color = DQColors.Muted)
-                Btn("다시 시도", Modifier.testTag("myAvatarRetry"), style = BtnStyle.Outline, onClick = onRetry)
+                Btn(stringResource(R.string.common_retry), Modifier.testTag("myAvatarRetry"), style = BtnStyle.Outline, onClick = onRetry)
             }
             avatar != null && avatar.needsGender -> Txt(
-                "캐릭터를 먼저 만들어 주세요",
+                stringResource(R.string.my_avatar_needs_character),
                 size = 13f, color = DQColors.Muted,
                 modifier = Modifier.align(Alignment.Center).testTag("myAvatarNeedsGender"),
             )
@@ -95,7 +97,7 @@ fun MyAvatarPreview(
                     },
             )
             else -> Txt(
-                "3D 미리보기 (테스트 환경)",
+                stringResource(R.string.auth_avatar_preview_test),
                 size = 12f, color = DQColors.Muted,
                 modifier = Modifier.align(Alignment.Center).testTag("myAvatarPlaceholder"),
             )
@@ -119,11 +121,11 @@ fun MyAvatarPreview(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Txt(
-                    "입어보는 중: " + state.tryOn.values.joinToString { it.name },
+                    stringResource(R.string.my_avatar_trying_on_fmt, state.tryOn.values.joinToString { it.name }),
                     size = 12f, weight = Bold, maxLines = 1,
                     modifier = Modifier.weight(1f, fill = false).testTag("myAvatarTryOnLabel"),
                 )
-                Btn("원래대로", Modifier.testTag("myAvatarTryOnClear"), style = BtnStyle.Soft, onClick = onClearTryOn)
+                Btn(stringResource(R.string.my_avatar_restore_original), Modifier.testTag("myAvatarTryOnClear"), style = BtnStyle.Soft, onClick = onClearTryOn)
             }
         }
     }

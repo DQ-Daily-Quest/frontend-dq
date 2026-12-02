@@ -3,6 +3,7 @@ package com.dailyquest.app.data.safety
 import com.dailyquest.app.data.auth.InMemoryTokenStore
 import com.dailyquest.app.data.auth.SessionTokens
 import com.dailyquest.app.data.auth.TokenPair
+import com.dailyquest.app.data.mission.MissionTime
 import com.dailyquest.app.data.remote.ApiResult
 import com.dailyquest.app.data.remote.NetworkModule
 import kotlinx.coroutines.runBlocking
@@ -87,7 +88,8 @@ class UserSafetyRepositoryTest {
         val u = (repo.blocks() as ApiResult.Success).value.single()
         assertEquals(16L, u.userId)
         assertEquals(131L, u.avatar?.hat)
-        assertEquals("12월 2일 (수)", com.dailyquest.app.data.mission.MissionTime.kstDateLabel(com.dailyquest.app.data.mission.MissionTime.parse(u.blockedAt)!!))
+        val blockedAtMs = MissionTime.parse(u.blockedAt)!!
+        assertEquals(MissionTime.KstDate(2026, 12, 2, 2), MissionTime.kstDate(blockedAtMs))
         assertTrue(repo.report(ReportTarget.USER, 16, ReportReason.OTHER, "확인") is ApiResult.Success)
     }
 

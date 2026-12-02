@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -177,7 +178,7 @@ fun HomeScreen() {
                             )
                     ) {
                         // 방이 많아지면 마을이 늘어나 스크롤로 모두 본다. 개수는 서버 목록 그대로 센다.
-                        Txt("내 방 ${rooms.size}개", size = 12f, weight = Medium,
+                        Txt(stringResource(R.string.home_my_rooms_count_fmt, rooms.size), size = 12f, weight = Medium,
                             modifier = Modifier.padding(bottom = 12.dp).testTag("myRoomsCount"))
                         if (ui.pageCount > 1) {
                             Row(
@@ -186,20 +187,20 @@ fun HomeScreen() {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Btn(
-                                    "‹ 이전",
+                                    stringResource(R.string.home_prev),
                                     Modifier.width(78.dp).height(34.dp),
                                     style = BtnStyle.Outline,
                                     size = 12f,
                                     enabled = ui.hasPrev,
                                 ) { vm.prevPage() }
                                 Txt(
-                                    "${ui.currentPage + 1}/${ui.pageCount} 페이지",
+                                    stringResource(R.string.home_page_info_fmt, ui.currentPage + 1, ui.pageCount),
                                     size = 12f,
                                     weight = Medium,
                                     modifier = Modifier.testTag("myRoomsPageInfo"),
                                 )
                                 Btn(
-                                    "다음 ›",
+                                    stringResource(R.string.home_next),
                                     Modifier.width(78.dp).height(34.dp),
                                     style = BtnStyle.Outline,
                                     size = 12f,
@@ -208,7 +209,7 @@ fun HomeScreen() {
                             }
                         }
                         when {
-                            ui.initialLoading -> Txt("참여한 방을 불러오는 중이에요.", size = 12f,
+                            ui.initialLoading -> Txt(stringResource(R.string.home_loading_rooms), size = 12f,
                                 modifier = Modifier.padding(bottom = 12.dp))
                             ui.error != null -> Row(
                                 Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -216,11 +217,11 @@ fun HomeScreen() {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Txt(ui.error ?: "", size = 12f, color = DQColors.Orange, modifier = Modifier.weight(1f))
-                                Btn("다시 시도", Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) {
+                                Btn(stringResource(R.string.common_retry), Modifier.width(88.dp).height(34.dp), style = BtnStyle.Outline, size = 12f) {
                                     if (ui.loaded) vm.refresh() else vm.retry()
                                 }
                             }
-                            ui.isEmpty -> Txt("첫 번째 방을 만들거나 초대코드로 참여해 보세요.", size = 12f,
+                            ui.isEmpty -> Txt(stringResource(R.string.home_empty_rooms), size = 12f,
                                 modifier = Modifier.padding(bottom = 12.dp))
                         }
                         // 방 만들기 및 초대코드 참여 버튼
@@ -231,7 +232,7 @@ fun HomeScreen() {
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Btn(
-                                "+ 방 만들기",
+                                stringResource(R.string.home_create_room),
                                 Modifier.weight(1f).height(44.dp),
                                 size = 14f
                             ) {
@@ -239,7 +240,7 @@ fun HomeScreen() {
                             }
 
                             Btn(
-                                "초대코드 참여",
+                                stringResource(R.string.home_join_by_code),
                                 Modifier.weight(1f).height(44.dp),
                                 style = BtnStyle.Outline,
                                 size = 14f
@@ -260,7 +261,7 @@ fun HomeScreen() {
         AlertDialog(
             onDismissRequest = { notice = null },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { notice = null }) { Text("확인") } },
+            confirmButton = { TextButton(onClick = { notice = null }) { Text(stringResource(R.string.common_confirm)) } },
             containerColor = DQColors.White
         )
     }
@@ -293,7 +294,7 @@ internal fun MapRoomLabel(name: String, memberCount: Long, onClick: () -> Unit, 
         Txt(name, size = 12f, weight = Bold, color = DQColors.InkGreen, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
         Txt("·", size = 12f, color = DQColors.Muted)
         DqIcon(R.drawable.ic_users, 12.dp)
-        Txt("${memberCount}명", size = 11f, weight = Bold, color = DQColors.InkGreen, maxLines = 1, modifier = Modifier.testTag("mapRoomMembers"))
+        Txt(stringResource(R.string.members_count_fmt, memberCount), size = 11f, weight = Bold, color = DQColors.InkGreen, maxLines = 1, modifier = Modifier.testTag("mapRoomMembers"))
     }
 }
 

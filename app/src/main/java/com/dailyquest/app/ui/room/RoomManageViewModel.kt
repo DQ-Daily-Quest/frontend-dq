@@ -32,7 +32,8 @@ sealed interface RoomManageEvent {
 }
 
 const val MANAGE_UNKNOWN_MESSAGE =
-    "요청 결과를 확인하지 못했어요. 자동으로 다시 시도하지 않고 최신 방 정보를 다시 불러와요."
+    "__room_manage_unknown_outcome__"
+const val MANAGE_NOTICE_REGENERATED = "__room_manage_notice_regenerated__"
 
 data class RoomManageUiState(
     val busy: RoomAction? = null,
@@ -96,7 +97,7 @@ class RoomManageViewModel(
 
     fun regenerateInviteCode() = run(
         RoomAction.REGENERATE_CODE,
-        notice = "새 초대코드가 발급됐어요. 이전 코드는 더 이상 사용할 수 없어요.",
+        notice = MANAGE_NOTICE_REGENERATED,
     ) { repo.regenerateInviteCode(roomId).map { } }
 
     private fun <T> ApiResult<T>.map(f: (T) -> Unit): ApiResult<Unit> = when (this) {

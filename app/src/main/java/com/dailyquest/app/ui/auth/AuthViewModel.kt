@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+const val AUTH_ERROR_PASSWORD_REQUIRED = "__auth_error_password_required__"
+const val AUTH_NOTICE_SIGNUP_COMPLETE_LOGIN = "__auth_notice_signup_complete_login__"
+
 enum class SignupOutcome {
     /** 가입 후 자동 로그인까지 성공 */
     LOGGED_IN,
@@ -72,7 +75,7 @@ class AuthViewModel(private val container: AppContainer) : ViewModel() {
 
     fun login(email: String, password: String) {
         AuthValidator.email(email)?.let { return fail(it) }
-        if (password.isEmpty()) return fail("비밀번호를 입력해 주세요.")
+        if (password.isEmpty()) return fail(AUTH_ERROR_PASSWORD_REQUIRED)
         if (!beginRequest()) return
         viewModelScope.launch {
             when (val r = repo.login(AuthValidator.normalizeEmail(email), password)) {
@@ -113,7 +116,7 @@ class AuthViewModel(private val container: AppContainer) : ViewModel() {
                     is ApiResult.Failure -> _ui.update {
                         it.copy(
                             loading = false, signupOutcome = SignupOutcome.NEEDS_LOGIN,
-                            notice = "가입이 완료됐어요. 로그인해 주세요.",
+                            notice = AUTH_NOTICE_SIGNUP_COMPLETE_LOGIN,
                         )
                     }
                 }

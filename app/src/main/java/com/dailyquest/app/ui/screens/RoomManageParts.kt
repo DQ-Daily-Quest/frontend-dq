@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +56,8 @@ import com.dailyquest.app.ui.components.DqTextField
 import com.dailyquest.app.ui.components.Txt
 import com.dailyquest.app.ui.room.ROLE_OWNER
 import com.dailyquest.app.ui.room.RoomDetailUiState
+import com.dailyquest.app.ui.room.MANAGE_NOTICE_REGENERATED
+import com.dailyquest.app.ui.room.MANAGE_UNKNOWN_MESSAGE
 import com.dailyquest.app.ui.room.RoomManageViewModel
 import com.dailyquest.app.ui.theme.DQColors
 
@@ -104,11 +107,12 @@ fun RoomManageMenu(ui: RoomDetailUiState, manage: RoomManageViewModel, state: Ro
     val busy = m.busy != null
     var open by remember { mutableStateOf(false) }
     val others = ui.members.filter { it.userId != m.myUserId }
+    val menuDesc = stringResource(R.string.room_manage_menu_desc)
 
     Box {
         Box(
             Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button) { open = true }.testTag("roomMenu")
-                .semantics { contentDescription = "방 메뉴" },
+                .semantics { contentDescription = menuDesc },
             contentAlignment = Alignment.Center,
         ) { DqIcon(R.drawable.ic_more, 22.dp, Modifier.rotate(90f)) }
         DropdownMenu(
@@ -126,9 +130,9 @@ fun RoomManageMenu(ui: RoomDetailUiState, manage: RoomManageViewModel, state: Ro
                 )
             }
             if (ui.isOwner) {
-                item(R.drawable.ic_settings, "방 설정", "menuEdit", false) { RoomDialog.Edit }
-                if (ui.membersLoaded && others.isNotEmpty()) item(R.drawable.ic_users, "멤버 관리", "menuMembers", false) { RoomDialog.Members }
-                if (!detail.isPublic) item(R.drawable.ic_refresh, "코드 재발급", "menuRegenerate", false) { RoomDialog.Regenerate }
+                item(R.drawable.ic_settings, stringResource(R.string.room_manage_menu_edit), "menuEdit", false) { RoomDialog.Edit }
+                if (ui.membersLoaded && others.isNotEmpty()) item(R.drawable.ic_users, stringResource(R.string.room_manage_menu_members), "menuMembers", false) { RoomDialog.Members }
+                if (!detail.isPublic) item(R.drawable.ic_refresh, stringResource(R.string.room_manage_menu_regenerate), "menuRegenerate", false) { RoomDialog.Regenerate }
             }
             if (!ui.isOwner && onReport != null) {
                 DropdownMenuItem(
@@ -139,8 +143,8 @@ fun RoomManageMenu(ui: RoomDetailUiState, manage: RoomManageViewModel, state: Ro
                     modifier = Modifier.testTag("menuReport"),
                 )
             }
-            item(R.drawable.ic_logout, "방 나가기", "menuLeave", false) { if (ui.isOwner && detail.memberCount > 1) RoomDialog.LeaveBlocked else RoomDialog.Leave }
-            if (ui.isOwner) item(R.drawable.ic_delete, "방 삭제", "menuDelete", true) { RoomDialog.Delete }
+            item(R.drawable.ic_logout, stringResource(R.string.room_manage_menu_leave), "menuLeave", false) { if (ui.isOwner && detail.memberCount > 1) RoomDialog.LeaveBlocked else RoomDialog.Leave }
+            if (ui.isOwner) item(R.drawable.ic_delete, stringResource(R.string.room_manage_menu_delete), "menuDelete", true) { RoomDialog.Delete }
         }
     }
 }
@@ -161,8 +165,8 @@ fun RoomManageSection(
     var dialog by state::dialog
 
     Column(Modifier.padding(horizontal = 18.dp, vertical = 2.dp).testTag("roomManage")) {
-        m.error?.let { Txt(it, size = 11.5f, color = DQColors.Orange, modifier = Modifier.padding(vertical = 4.dp).testTag("manageError")) }
-        if (busy) Txt("처리 중이에요…", size = 11.5f, color = DQColors.Muted, modifier = Modifier.padding(vertical = 4.dp))
+        m.error?.let { Txt(localizeRoomManageMessage(it), size = 11.5f, color = DQColors.Orange, modifier = Modifier.padding(vertical = 4.dp).testTag("manageError")) }
+        if (busy) Txt(stringResource(R.string.room_manage_processing), size = 11.5f, color = DQColors.Muted, modifier = Modifier.padding(vertical = 4.dp))
     }
 
     val close = { dialog = null }
@@ -173,29 +177,29 @@ fun RoomManageSection(
             if (!e.isEmpty) manage.update(e.name, e.description, e.isPublic, e.maxMembers)
         }
         RoomDialog.Delete -> DqConfirmDialog(
-            title = "이 방을 삭제할까요?",
-            body = "모든 멤버가 방에서 나가게 되며,\n삭제한 방은 복구할 수 없어요.",
-            confirmLabel = "방 삭제", danger = true, icon = R.drawable.ic_delete, confirmTag = "confirmAction",
+            title = stringResource(R.string.room_manage_delete_title),
+            body = stringResource(R.string.room_manage_delete_body),
+            confirmLabel = stringResource(R.string.room_manage_delete_confirm), danger = true, icon = R.drawable.ic_delete, confirmTag = "confirmAction",
             onConfirm = { dialog = null; manage.delete() }, onDismiss = close,
             content = { DqNameChip(detail.name) },
         )
         RoomDialog.Leave -> DqConfirmDialog(
-            title = "마을에서 나갈까요?",
-            body = if (detail.memberCount <= 1) "마지막 멤버예요.\n나가면 이 마을이 삭제돼요." else "나가면 이 마을의 멤버에서 제외돼요.",
-            confirmLabel = "나가기", danger = true, icon = R.drawable.ic_logout, confirmTag = "confirmAction",
+            title = stringResource(R.string.room_manage_leave_title),
+            body = if (detail.memberCount <= 1) stringResource(R.string.room_manage_leave_body_last) else stringResource(R.string.room_manage_leave_body_member),
+            confirmLabel = stringResource(R.string.room_manage_leave_confirm), danger = true, icon = R.drawable.ic_logout, confirmTag = "confirmAction",
             onConfirm = { dialog = null; manage.leave() }, onDismiss = close,
             content = { DqNameChip(detail.name) },
         )
         RoomDialog.LeaveBlocked -> DqConfirmDialog(
-            title = "먼저 방장을 위임해 주세요",
-            body = "다른 멤버가 남아 있어 바로 나갈 수 없어요.\n멤버 관리에서 새 방장을 정해 주세요.",
-            confirmLabel = "멤버 관리", icon = R.drawable.ic_crown, dismissLabel = "닫기", confirmTag = "leaveBlockedMembers",
+            title = stringResource(R.string.room_manage_leave_blocked_title),
+            body = stringResource(R.string.room_manage_leave_blocked_body),
+            confirmLabel = stringResource(R.string.room_manage_menu_members), icon = R.drawable.ic_crown, dismissLabel = stringResource(R.string.common_close), confirmTag = "leaveBlockedMembers",
             onConfirm = { dialog = RoomDialog.Members }, onDismiss = close,
         )
         RoomDialog.Regenerate -> DqConfirmDialog(
-            title = "초대코드를 새로 발급할까요?",
-            body = "기존 코드는 즉시 사용할 수 없게 돼요.",
-            confirmLabel = "재발급", icon = R.drawable.ic_refresh, confirmTag = "confirmAction",
+            title = stringResource(R.string.room_manage_regenerate_title),
+            body = stringResource(R.string.room_manage_regenerate_body),
+            confirmLabel = stringResource(R.string.room_manage_regenerate_confirm), icon = R.drawable.ic_refresh, confirmTag = "confirmAction",
             onConfirm = { dialog = null; manage.regenerateInviteCode() }, onDismiss = close,
         )
         RoomDialog.Members -> MembersDialog(
@@ -206,16 +210,16 @@ fun RoomManageSection(
             onKick = { dialog = RoomDialog.Kick(it) },
         )
         is RoomDialog.Kick -> DqConfirmDialog(
-            title = "${d.member.nickname}님을 내보낼까요?",
-            body = "내보내면 이 마을의 멤버에서 제외돼요.",
-            confirmLabel = "내보내기", danger = true, icon = R.drawable.ic_logout, confirmTag = "confirmAction",
+            title = stringResource(R.string.room_manage_kick_title_fmt, d.member.nickname),
+            body = stringResource(R.string.room_manage_kick_body),
+            confirmLabel = stringResource(R.string.room_manage_kick_confirm), danger = true, icon = R.drawable.ic_logout, confirmTag = "confirmAction",
             onConfirm = { dialog = null; manage.kick(d.member.userId) }, onDismiss = { dialog = RoomDialog.Members },
             content = { DqNameChip(detail.name) },
         )
         is RoomDialog.Transfer -> DqConfirmDialog(
-            title = "${d.member.nickname}님에게 방장을 넘길까요?",
-            body = "나는 일반 멤버가 되고\n방장 기능을 쓸 수 없어요.",
-            confirmLabel = "위임하기", icon = R.drawable.ic_crown, confirmTag = "confirmAction",
+            title = stringResource(R.string.room_manage_transfer_title_fmt, d.member.nickname),
+            body = stringResource(R.string.room_manage_transfer_body),
+            confirmLabel = stringResource(R.string.room_manage_transfer_confirm), icon = R.drawable.ic_crown, confirmTag = "confirmAction",
             onConfirm = { dialog = null; manage.transferOwner(d.member.userId) }, onDismiss = { dialog = RoomDialog.Members },
             content = { DqNameChip(detail.name) },
         )
@@ -223,10 +227,17 @@ fun RoomManageSection(
 
     m.notice?.let {
         DqConfirmDialog(
-            title = "알림", body = it, confirmLabel = "확인", dismissLabel = null, icon = R.drawable.ic_info, bodyTag = "manageNotice",
+            title = stringResource(R.string.room_manage_notice_title), body = localizeRoomManageMessage(it), confirmLabel = stringResource(R.string.common_confirm), dismissLabel = null, icon = R.drawable.ic_info, bodyTag = "manageNotice",
             onConfirm = { manage.dismissMessages() }, onDismiss = { manage.dismissMessages() },
         )
     }
+}
+
+@Composable
+private fun localizeRoomManageMessage(message: String): String = when (message) {
+    MANAGE_UNKNOWN_MESSAGE -> stringResource(R.string.room_manage_unknown_outcome)
+    MANAGE_NOTICE_REGENERATED -> stringResource(R.string.room_manage_notice_regenerated)
+    else -> message
 }
 
 /**
@@ -239,17 +250,18 @@ private fun MembersDialog(
     faceOf: (Long) -> PersonFace?, onDismiss: () -> Unit,
     onTransfer: (RoomMemberDto) -> Unit, onKick: (RoomMemberDto) -> Unit,
 ) {
+    val closeDesc = stringResource(R.string.room_manage_members_close_desc)
     DqPopup(onDismiss, tag = "membersDialog") {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt("멤버 관리", size = 19f, weight = Bold, color = DQColors.InkGreen)
+            Txt(stringResource(R.string.room_manage_members_title), size = 19f, weight = Bold, color = DQColors.InkGreen)
             Txt("$count/$max", size = 15f, weight = Bold, color = DQColors.Green, modifier = Modifier.padding(start = 8.dp).weight(1f))
             Box(
                 Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onDismiss)
-                    .semantics { contentDescription = "닫기" }.testTag("membersClose"),
+                    .semantics { contentDescription = closeDesc }.testTag("membersClose"),
                 contentAlignment = Alignment.Center,
             ) { Image(painterResource(R.drawable.ic_close), null, Modifier.size(22.dp)) }
         }
-        Txt("함께하는 멤버와 권한을 관리해요.", size = 13f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp))
+        Txt(stringResource(R.string.room_manage_members_subtitle), size = 13f, color = DQColors.Muted, modifier = Modifier.padding(top = 2.dp))
         // 방장 → 나 → 나머지 순서.
         val sorted = members.sortedWith(compareBy({ it.role != ROLE_OWNER }, { it.userId != myUserId }))
         Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -261,7 +273,7 @@ private fun MembersDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    ProfileFace(faceOf(mem.userId), 44.dp, contentDescription = "${mem.nickname} 아바타")
+                    ProfileFace(faceOf(mem.userId), 44.dp, contentDescription = stringResource(R.string.room_manage_member_avatar_desc_fmt, mem.nickname))
                     Column(Modifier.weight(1f)) {
                         Txt(mem.nickname, size = 15f, weight = Bold, maxLines = 1)
                         if (mem.role == ROLE_OWNER || me) Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -271,15 +283,25 @@ private fun MembersDialog(
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
                                     Image(painterResource(R.drawable.ic_crown), null, Modifier.size(12.dp), colorFilter = ColorFilter.tint(DQColors.Gold))
-                                    Txt("방장", size = 11.5f, weight = Bold, color = DQColors.Gold)
+                                    Txt(stringResource(R.string.room_manage_owner_badge), size = 11.5f, weight = Bold, color = DQColors.Gold)
                                 }
                             }
-                            if (me) Txt(if (mem.role == ROLE_OWNER) " · 나" else "나", size = 11.5f, weight = Bold, color = DQColors.Muted)
+                            if (me) Txt(if (mem.role == ROLE_OWNER) stringResource(R.string.room_manage_me_badge_with_dot) else stringResource(R.string.room_manage_me_badge), size = 11.5f, weight = Bold, color = DQColors.Muted)
                         }
                     }
                     if (isOwner && !me) {
-                        SmallOutlineButton("방장 위임", DQColors.Green, enabled = !busy) { onTransfer(mem) }
-                        SmallOutlineButton("내보내기", DQColors.Danger, enabled = !busy) { onKick(mem) }
+                        SmallOutlineButton(
+                            stringResource(R.string.room_manage_transfer_confirm),
+                            DQColors.Green,
+                            enabled = !busy,
+                            tag = "memberTransfer-${mem.userId}",
+                        ) { onTransfer(mem) }
+                        SmallOutlineButton(
+                            stringResource(R.string.room_manage_kick_confirm),
+                            DQColors.Danger,
+                            enabled = !busy,
+                            tag = "memberKick-${mem.userId}",
+                        ) { onKick(mem) }
                     }
                 }
             }
@@ -288,10 +310,11 @@ private fun MembersDialog(
 }
 
 @Composable
-private fun SmallOutlineButton(label: String, color: androidx.compose.ui.graphics.Color, enabled: Boolean, onClick: () -> Unit) {
+private fun SmallOutlineButton(label: String, color: androidx.compose.ui.graphics.Color, enabled: Boolean, tag: String? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Box(
         Modifier.height(32.dp).clip(shape).border(1.dp, color.copy(alpha = 0.6f), shape)
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) { Txt(label, size = 12.5f, weight = Bold, color = color) }
@@ -311,57 +334,59 @@ private fun EditRoomDialog(detail: RoomDetailDto, onDismiss: () -> Unit, onSave:
     var descError by remember { mutableStateOf<String?>(null) }
     var capError by remember { mutableStateOf<String?>(null) }
     val minCapacity = maxOf(MIN_ROOM_CAPACITY, detail.memberCount.toInt())
+    val closeDesc = stringResource(R.string.room_manage_members_close_desc)
+    val capLimitNote = stringResource(R.string.room_manage_capacity_limit_note_fmt, detail.memberCount)
 
     DqPopup(onDismiss, tag = "editRoomDialog") {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt("방 설정", size = 19f, weight = Bold, color = DQColors.InkGreen, modifier = Modifier.weight(1f))
+            Txt(stringResource(R.string.room_manage_edit_title), size = 19f, weight = Bold, color = DQColors.InkGreen, modifier = Modifier.weight(1f))
             Box(
                 Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onDismiss)
-                    .semantics { contentDescription = "닫기" }.testTag("editRoomClose"),
+                    .semantics { contentDescription = closeDesc }.testTag("editRoomClose"),
                 contentAlignment = Alignment.Center,
             ) { Image(painterResource(R.drawable.ic_close), null, Modifier.size(22.dp)) }
         }
-        FieldTitle("방 이름")
-        DqTextField(name, { name = it; nameError = null }, "방 이름 (2~20자)", maxLength = 20)
+        FieldTitle(stringResource(R.string.room_manage_field_room_name))
+        DqTextField(name, { name = it; nameError = null }, stringResource(R.string.room_manage_hint_room_name), maxLength = 20)
         nameError?.let { Txt(it, size = 12f, color = DQColors.Danger, modifier = Modifier.padding(top = 4.dp)) }
-        FieldTitle("방 소개")
-        DqTextArea(description, { description = it; descError = null }, "방 소개 (선택)", height = 96.dp)
+        FieldTitle(stringResource(R.string.room_manage_field_description))
+        DqTextArea(description, { description = it; descError = null }, stringResource(R.string.room_manage_hint_description), height = 96.dp)
         descError?.let { Txt(it, size = 12f, color = DQColors.Danger, modifier = Modifier.padding(top = 4.dp)) }
 
-        FieldTitle("공개 설정")
+        FieldTitle(stringResource(R.string.room_manage_field_visibility))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            VisibilityCard(R.drawable.ic_globe, "공개", isPublic, Modifier.weight(1f).testTag("editPublic")) { isPublic = true }
-            VisibilityCard(R.drawable.ic_lock, "비공개", !isPublic, Modifier.weight(1f).testTag("editPrivate")) { isPublic = false }
+            VisibilityCard(R.drawable.ic_globe, stringResource(R.string.scope_public), isPublic, Modifier.weight(1f).testTag("editPublic")) { isPublic = true }
+            VisibilityCard(R.drawable.ic_lock, stringResource(R.string.scope_private), !isPublic, Modifier.weight(1f).testTag("editPrivate")) { isPublic = false }
         }
         Txt(
             when {
-                isPublic != detail.isPublic && isPublic -> "공개로 바꾸면 초대코드가 사라지고 공개 목록에 표시돼요."
-                isPublic != detail.isPublic -> "비공개로 바꾸면 새 초대코드가 발급되고 공개 목록에서 사라져요."
-                isPublic -> "누구나 마을을 찾고 참여할 수 있어요."
-                else -> "초대코드를 받은 친구만 참여할 수 있어요."
+                isPublic != detail.isPublic && isPublic -> stringResource(R.string.room_manage_visibility_public_note_change)
+                isPublic != detail.isPublic -> stringResource(R.string.room_manage_visibility_private_note_change)
+                isPublic -> stringResource(R.string.room_manage_visibility_public_note)
+                else -> stringResource(R.string.room_manage_visibility_private_note)
             },
             size = 12f, color = DQColors.Muted, modifier = Modifier.padding(top = 6.dp),
         )
 
-        FieldTitle("최대 인원")
+        FieldTitle(stringResource(R.string.room_manage_field_capacity))
         Row(
             Modifier.fillMaxWidth().height(50.dp).border(1.dp, DQColors.Line, RoundedCornerShape(14.dp)).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StepButton(R.drawable.ic_minus, "인원 줄이기", capacity > minCapacity, "capacityMinus") { capacity--; capError = null }
-            Txt("${capacity}명", size = 16f, weight = Bold, align = TextAlign.Center, modifier = Modifier.weight(1f).testTag("capacityValue"))
-            StepButton(R.drawable.ic_plus, "인원 늘리기", capacity < MAX_ROOM_CAPACITY, "capacityPlus") { capacity++; capError = null }
+            StepButton(R.drawable.ic_minus, stringResource(R.string.room_manage_decrease_capacity_desc), capacity > minCapacity, "capacityMinus") { capacity--; capError = null }
+            Txt(stringResource(R.string.room_manage_capacity_value_fmt, capacity), size = 16f, weight = Bold, align = TextAlign.Center, modifier = Modifier.weight(1f).testTag("capacityValue"))
+            StepButton(R.drawable.ic_plus, stringResource(R.string.room_manage_increase_capacity_desc), capacity < MAX_ROOM_CAPACITY, "capacityPlus") { capacity++; capError = null }
         }
         if (detail.memberCount > MIN_ROOM_CAPACITY) {
-            Txt("지금 멤버 수(${detail.memberCount}명)보다 적게 설정할 수 없어요.", size = 11.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 4.dp))
+            Txt(capLimitNote, size = 11.5f, color = DQColors.Muted, modifier = Modifier.padding(top = 4.dp))
         }
         capError?.let { Txt(it, size = 12f, color = DQColors.Danger, modifier = Modifier.padding(top = 4.dp)) }
 
-        DqDialogButton("변경사항 저장", Modifier.padding(top = 20.dp).fillMaxWidth().testTag("editRoomSave")) {
+        DqDialogButton(stringResource(R.string.room_manage_save_changes), Modifier.padding(top = 20.dp).fillMaxWidth().testTag("editRoomSave")) {
             nameError = RoomValidation.nameError(name)
             descError = RoomValidation.descriptionError(description)
             capError = RoomValidation.maxMembersError(capacity.toString())
-                ?: capacity.takeIf { it < detail.memberCount.toInt() }?.let { "현재 멤버 수(${detail.memberCount}명)보다 적게 설정할 수 없어요." }
+                ?: capacity.takeIf { it < detail.memberCount.toInt() }?.let { capLimitNote }
             if (nameError == null && descError == null && capError == null) {
                 onSave(diffRoomEdit(detail, name, description, isPublic, capacity))
             }
@@ -379,12 +404,14 @@ private fun FieldTitle(text: String) = Txt(text, size = 13.5f, weight = Bold, co
 @Composable
 private fun VisibilityCard(icon: Int, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
+    val selectedState = stringResource(R.string.room_manage_visibility_selected)
+    val unselectedState = stringResource(R.string.room_manage_visibility_not_selected)
     Box(
         modifier.height(64.dp).clip(shape)
             .background(if (selected) DQColors.Soft else DQColors.White)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) DQColors.Primary else DQColors.Line, shape)
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { stateDescription = if (selected) "선택됨" else "선택 안 됨" },
+            .semantics { stateDescription = if (selected) selectedState else unselectedState },
     ) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(icon), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(if (selected) DQColors.InkGreen else DQColors.Muted))

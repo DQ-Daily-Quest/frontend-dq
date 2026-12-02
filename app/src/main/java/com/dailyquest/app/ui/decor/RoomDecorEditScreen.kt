@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -100,11 +101,15 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
 
     val nav = LocalNav.current
     var askLeave by remember { mutableStateOf(false) }
+    val localizedMessage = ui.message?.let { localizeDecorMessage(it) }
 
     // 앱 알림(상점 등과 같은 모양). 앱 전체에 하나라서 저장 뒤 방 화면으로 돌아가도 계속 보인다.
     val toast = LocalDqToast.current
-    LaunchedEffect(ui.message) {
-        ui.message?.let { toast.show(it, isError = ui.messageIsError); vm.consumeMessage() }
+    LaunchedEffect(ui.message, localizedMessage) {
+        ui.message?.let {
+            toast.show(localizedMessage ?: it, isError = ui.messageIsError)
+            vm.consumeMessage()
+        }
     }
     LaunchedEffect(ui.saved) {
         if (ui.saved) {
@@ -128,14 +133,14 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 DqIconBadge(R.drawable.ic_refresh, DQColors.InkGreen)
                 Txt(
-                    "저장하지 않고\n나갈까요?", size = 20f, weight = Bold, color = DQColors.InkGreen, align = TextAlign.Center,
+                    stringResource(R.string.room_decor_leave_title), size = 20f, weight = Bold, color = DQColors.InkGreen, align = TextAlign.Center,
                     modifier = Modifier.padding(top = 14.dp),
                 )
                 Txt(
-                    "방금 바꾼 가구 배치는 저장되지 않아요.\n마지막으로 저장한 배치는 그대로 유지돼요.",
+                    stringResource(R.string.room_decor_leave_body),
                     size = 13.5f, color = DQColors.Ink, align = TextAlign.Center, modifier = Modifier.padding(top = 10.dp),
                 )
-                DqDialogButton("계속 꾸미기", Modifier.padding(top = 20.dp).fillMaxWidth().testTag("decorLeaveCancel")) { askLeave = false }
+                DqDialogButton(stringResource(R.string.room_decor_leave_cancel), Modifier.padding(top = 20.dp).fillMaxWidth().testTag("decorLeaveCancel")) { askLeave = false }
                 val leaveShape = RoundedCornerShape(14.dp)
                 Box(
                     Modifier.padding(top = 10.dp).fillMaxWidth().height(50.dp).clip(leaveShape).background(DQColors.White)
@@ -143,7 +148,7 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
                         .clickable(role = Role.Button) { askLeave = false; nav.popBackStack() }
                         .testTag("decorLeaveConfirm"),
                     contentAlignment = Alignment.Center,
-                ) { Txt("저장하지 않고 나가기", size = 15f, weight = Bold, color = DQColors.Danger) }
+                ) { Txt(stringResource(R.string.room_decor_leave_confirm), size = 15f, weight = Bold, color = DQColors.Danger) }
             }
         }
     }
@@ -151,11 +156,11 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
     DqScreen {
         Column(Modifier.fillMaxSize().navigationBarsPadding().testTag("decorEdit")) {
             NavHeader(
-                if (ui.myRoom) "내 방 꾸미기" else "방 꾸미기",
+                if (ui.myRoom) stringResource(R.string.room_decor_edit_title_my) else stringResource(R.string.my_room_customize),
                 onBack = leave,
                 right = {
                     Btn(
-                        if (ui.saving) "저장 중…" else "저장",
+                        if (ui.saving) stringResource(R.string.common_saving) else stringResource(R.string.common_save),
                         Modifier.width(72.dp).height(34.dp).testTag("decorSave"),
                         size = 13f, enabled = ui.canSave, onClick = { vm.save(capture) },
                     )
@@ -171,11 +176,41 @@ fun RoomDecorEditScreen(vm: RoomDecorEditViewModel) {
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Txt(ui.loadError.orEmpty(), size = 14f, align = TextAlign.Center, modifier = Modifier.testTag("decorEditError"))
-                    Btn("다시 시도", Modifier.padding(top = 16.dp).width(160.dp).height(44.dp).testTag("decorEditRetry"), onClick = vm::load)
+                    Btn(stringResource(R.string.common_retry), Modifier.padding(top = 16.dp).width(160.dp).height(44.dp).testTag("decorEditRetry"), onClick = vm::load)
                 }
                 else -> EditBody(ui, vm, images, roomController)
             }
         }
+    }
+}
+
+@Composable
+private fun localizeDecorMessage(message: String): String {
+    fun parseNameAndCount(raw: String): Pair<String, Int>? {
+        val idx = raw.lastIndexOf(':')
+        if (idx <= 0 || idx == raw.lastIndex) return null
+        return raw.substring(0, idx) to (raw.substring(idx + 1).toIntOrNull() ?: return null)
+    }
+
+    return when {
+        message == DECOR_MSG_UPDATE_REQUIRED -> stringResource(R.string.room_decor_msg_update_required)
+        message == DECOR_MSG_NO_SPACE -> stringResource(R.string.room_decor_msg_no_space)
+        message == DECOR_MSG_SAVED -> stringResource(R.string.room_decor_msg_saved)
+        message.startsWith(DECOR_MSG_LIMIT_MY_PREFIX) -> {
+            val payload = message.removePrefix(DECOR_MSG_LIMIT_MY_PREFIX)
+            val (name, count) = parseNameAndCount(payload) ?: return message
+            stringResource(R.string.room_decor_msg_limit_my_fmt, name, count)
+        }
+        message.startsWith(DECOR_MSG_LIMIT_ROOM_PREFIX) -> {
+            val payload = message.removePrefix(DECOR_MSG_LIMIT_ROOM_PREFIX)
+            val (name, count) = parseNameAndCount(payload) ?: return message
+            stringResource(R.string.room_decor_msg_limit_room_fmt, name, count)
+        }
+        message.startsWith(DECOR_MSG_PROBLEM_COUNT_PREFIX) -> {
+            val count = message.removePrefix(DECOR_MSG_PROBLEM_COUNT_PREFIX).toIntOrNull() ?: return message
+            stringResource(R.string.room_decor_msg_problem_count_fmt, count)
+        }
+        else -> message
     }
 }
 
@@ -214,15 +249,15 @@ private fun EditBody(
         ) {
             Txt(
                 buildString {
-                    append("가구 ${ui.items.size}개")
-                    if (ui.problemKeys.isNotEmpty()) append(" · 겹치거나 방 밖 ${ui.problemKeys.size}개")
+                    append(stringResource(R.string.room_decor_status_items_fmt, ui.items.size))
+                    if (ui.problemKeys.isNotEmpty()) append(stringResource(R.string.room_decor_status_problems_fmt, ui.problemKeys.size))
                 },
                 size = 12.5f,
                 color = if (ui.problemKeys.isEmpty()) DQColors.Muted else DQColors.Orange,
                 modifier = Modifier.weight(1f).testTag("decorEditStatus"),
             )
             if (roomController.isZoomed) {
-                Btn("원래 크기", Modifier.width(84.dp).height(30.dp).testTag("decorEditResetZoom"), style = BtnStyle.Outline, size = 12f) {
+                Btn(stringResource(R.string.room_decor_reset_zoom), Modifier.width(84.dp).height(30.dp).testTag("decorEditResetZoom"), style = BtnStyle.Outline, size = 12f) {
                     roomController.reset()
                 }
             }
@@ -236,22 +271,22 @@ private fun EditBody(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (selected == null) {
-                Txt("가구를 누르면 왼쪽·오른쪽으로 돌리거나 뺄 수 있어요. 잡고 끌면 옮겨져요.", size = 12f, color = DQColors.Muted)
+                Txt(stringResource(R.string.room_decor_tools_help), size = 12f, color = DQColors.Muted)
             } else {
                 Txt(selected.item.name, size = 14f, weight = Bold, maxLines = 1, modifier = Modifier.weight(1f).testTag("decorEditSelected"))
                 // 위에서 내려다볼 때 반시계(↺)·시계(↻) 방향으로 90도.
-                Btn("↺ 왼쪽", Modifier.width(72.dp).height(36.dp).testTag("decorRotateLeft"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = false) }
-                Btn("↻ 오른쪽", Modifier.width(84.dp).height(36.dp).testTag("decorRotateRight"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = true) }
-                Btn("빼기", Modifier.width(64.dp).height(36.dp).testTag("decorRemove"), style = BtnStyle.Outline, size = 13f, onClick = vm::removeSelected)
+                Btn(stringResource(R.string.room_decor_rotate_left), Modifier.width(72.dp).height(36.dp).testTag("decorRotateLeft"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = false) }
+                Btn(stringResource(R.string.room_decor_rotate_right), Modifier.width(84.dp).height(36.dp).testTag("decorRotateRight"), style = BtnStyle.Outline, size = 13f) { vm.rotateSelected(clockwise = true) }
+                Btn(stringResource(R.string.room_decor_remove), Modifier.width(64.dp).height(36.dp).testTag("decorRemove"), style = BtnStyle.Outline, size = 13f, onClick = vm::removeSelected)
             }
         }
 
-        Txt("가구 넣기", size = 14f, weight = Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 6.dp))
+        Txt(stringResource(R.string.room_decor_add_furniture), size = 14f, weight = Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 6.dp))
         val furniture = ui.choices?.furniture.orEmpty()
         if (furniture.isEmpty()) {
             Txt(
-                if (ui.myRoom) "가진 가구가 없어요. 상점의 \"가구\"에서 가구를 사 보세요."
-                else "방 멤버가 가진 가구가 없어요. 상점의 \"가구\"에서 가구를 사 보세요.",
+                if (ui.myRoom) stringResource(R.string.room_decor_empty_owned)
+                else stringResource(R.string.room_decor_empty_members),
                 size = 12.5f, color = DQColors.Muted,
                 modifier = Modifier.padding(horizontal = 16.dp).testTag("decorTrayEmpty"),
             )
@@ -293,8 +328,8 @@ private fun TrayCard(f: AvailableFurniture, remaining: Int, images: DecorImageSo
         Txt(f.item.name, size = 11.5f, maxLines = 1, align = TextAlign.Center)
         Txt(
             when {
-                f.spec == null -> "업데이트 필요"
-                else -> "남은 ${remaining}개"
+                f.spec == null -> stringResource(R.string.room_decor_update_required)
+                else -> stringResource(R.string.room_decor_remaining_fmt, remaining)
             },
             size = 11f, color = if (usable) DQColors.Green else DQColors.Muted, weight = Bold,
             modifier = Modifier.testTag("decorTrayRemaining_${f.item.itemId}"),

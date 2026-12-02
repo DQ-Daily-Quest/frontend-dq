@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dailyquest.app.data.settings.AppLocaleManager
 import com.dailyquest.app.data.remote.dto.AvailableItemDto
 import com.dailyquest.app.data.remote.dto.DecorItemDto
 import com.dailyquest.app.data.remote.dto.DecorationsDto
@@ -35,6 +37,9 @@ class MyRoomTest {
     private val desk = DecorItemDto(142, "오크 서랍 책상", "DESK", "https://example.invalid/desk_oak.png", null, "desk_oak")
 
     @Before fun seed() {
+        AppLocaleManager.setLocale(InstrumentationRegistry.getInstrumentation().targetContext, "ko")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
         TestDecorCalls.reset()
         TestDecorCalls.availableItems = listOf(
             AvailableItemDto(TestDecorCalls.defaultRoom, ownerCount = 1),

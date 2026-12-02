@@ -14,49 +14,85 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dailyquest.app.R
 import com.dailyquest.app.data.mission.Mission
-import com.dailyquest.app.data.mission.MissionState
 import com.dailyquest.app.data.mission.MissionTime
+import com.dailyquest.app.data.mission.MissionState
 import com.dailyquest.app.data.mission.MissionType
 import com.dailyquest.app.ui.components.Bold
 import com.dailyquest.app.ui.components.DqCard
 import com.dailyquest.app.ui.components.DqIcon
 import com.dailyquest.app.ui.components.Medium
 import com.dailyquest.app.ui.components.Txt
+import com.dailyquest.app.ui.i18n.localizedLabel
 import com.dailyquest.app.ui.theme.DQColors
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /** 화면 구성 시점의 현재 시각. 마감 계산에만 쓰며 composition 동안 고정한다. */
 @Composable
 fun rememberNowMs(key: Any? = null): Long = remember(key) { System.currentTimeMillis() }
 
+private val KST: TimeZone = TimeZone.getTimeZone("Asia/Seoul")
+
+@Composable
+private fun currentLocale(): Locale {
+    val config = LocalContext.current.resources.configuration
+    return config.locales.get(0) ?: Locale.getDefault()
+}
+
+private fun formatKst(epochMs: Long, locale: Locale, pattern: String): String {
+    return SimpleDateFormat(pattern, locale).apply { timeZone = KST }.format(Date(epochMs))
+}
+
+@Composable
+fun missionKstDateLabel(epochMs: Long): String =
+    formatKst(epochMs, currentLocale(), stringResource(R.string.mission_kst_date_pattern))
+
+@Composable
 fun MissionState.label(): String = when (this) {
-    MissionState.DOABLE -> "수행 가능"
-    MissionState.RESUBMIT_NEEDED -> "재인증 필요"
-    MissionState.PENDING_REVIEW -> "인증 대기 중"
-    MissionState.DONE -> "완료"
-    MissionState.EXPIRED -> "마감"
-    MissionState.NOT_APPLICABLE -> "수행 대상 아님"
-    MissionState.PROOF_OTHER -> "인증 제출됨"
+    MissionState.DOABLE -> stringResource(R.string.mission_state_doable)
+    MissionState.RESUBMIT_NEEDED -> stringResource(R.string.mission_state_resubmit_needed)
+    MissionState.PENDING_REVIEW -> stringResource(R.string.mission_state_pending_review)
+    MissionState.DONE -> stringResource(R.string.mission_state_done)
+    MissionState.EXPIRED -> stringResource(R.string.mission_state_expired)
+    MissionState.NOT_APPLICABLE -> stringResource(R.string.mission_state_not_applicable)
+    MissionState.PROOF_OTHER -> stringResource(R.string.mission_state_proof_other)
 }
 
 /** "{닉네임}님이 보낸 미션" / "오늘의 미션" / "내가 보낸 미션" */
+@Composable
 fun Mission.originLabel(myUserId: Long?): String = when {
-    type == MissionType.APP -> "오늘의 미션"
-    isCreatedBy(myUserId) -> "내가 보낸 미션"
-    else -> "${createdBy?.nickname ?: "멤버"}님이 보낸 미션"
+    type == MissionType.APP -> stringResource(R.string.mission_origin_today)
+    isCreatedBy(myUserId) -> stringResource(R.string.mission_origin_mine)
+    else -> stringResource(
+        R.string.mission_origin_from_member_fmt,
+        createdBy?.nickname ?: stringResource(R.string.mission_member_fallback),
+    )
 }
 
+@Composable
 fun Mission.targetLabel(): String = when {
-    type == MissionType.APP -> "방 전체 멤버"
-    assignee != null -> "${assignee.nickname}님 대상"
-    else -> "방 전체 멤버"
+    type == MissionType.APP -> stringResource(R.string.mission_target_all_members)
+    assignee != null -> stringResource(R.string.mission_target_assignee_fmt, assignee.nickname)
+    else -> stringResource(R.string.mission_target_all_members)
 }
 
+@Composable
+private fun remainingLabel(dueMs: Long, nowMs: Long): String {
+    return MissionTime.remaining(dueMs, nowMs).localizedLabel()
+}
+
+@Composable
 fun Mission.dueLabel(nowMs: Long): String {
-    val due = dueAtMs ?: return "마감 시간 정보 없음"
-    return "${MissionTime.kstDateTimeLabel(due)} 마감 · ${MissionTime.remainingLabel(due, nowMs)}"
+    val due = dueAtMs ?: return stringResource(R.string.mission_due_unknown)
+    val dueDate = formatKst(due, currentLocale(), stringResource(R.string.mission_kst_datetime_pattern))
+    return stringResource(R.string.mission_due_line_fmt, dueDate, remainingLabel(due, nowMs))
 }
 
 /** 방 이름·유형·내용·보상·마감·상태를 보여주는 미션 카드. 여러 방의 미션을 구분하기 위해 방 이름을 항상 표시한다. */
@@ -89,8 +125,8 @@ fun MissionCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 DqIcon(R.drawable.ic_coin_sm, 18.dp)
-                Txt("+${mission.rewardCoins}코인", size = 12f, weight = Bold)
-                Txt(" · ${state.label()}", size = 11.5f, weight = Medium, color = DQColors.Muted)
+                Txt(stringResource(R.string.mission_reward_fmt, mission.rewardCoins), size = 12f, weight = Bold)
+                Txt(stringResource(R.string.mission_state_with_dot_fmt, state.label()), size = 11.5f, weight = Medium, color = DQColors.Muted)
             }
             Txt(mission.dueLabel(nowMs), size = 11f, color = DQColors.Muted, modifier = Modifier.padding(top = 4.dp))
         }
