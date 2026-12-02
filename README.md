@@ -58,7 +58,7 @@ The following features are implemented and connected to the real backend API.
 
 ## 3. Screenshots
 
-Screenshots will be added here.
+Screenshots are captured from a running emulator build.
 
 <!--
 Add images under docs/screenshots/ and reference them, for example:
@@ -67,7 +67,7 @@ Add images under docs/screenshots/ and reference them, for example:
 
 | Home | Missions | Proof | Shop | My Page |
 |------|----------|-------|------|---------|
-| _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| <img src="docs/screenshots/home.png" width="200" /> | <img src="docs/screenshots/missions.png" width="200" /> | _TBD_ | <img src="docs/screenshots/shop.png" width="200" /> | <img src="docs/screenshots/my-page.png" width="200" /> |
 
 ## 4. Tech Stack
 
