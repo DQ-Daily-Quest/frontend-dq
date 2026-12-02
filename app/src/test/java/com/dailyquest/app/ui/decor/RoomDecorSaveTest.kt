@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.decor
 
+import com.dailyquest.app.KoStrings
 import com.dailyquest.app.data.decor.AvailableFurniture
 import com.dailyquest.app.data.decor.Cell
 import com.dailyquest.app.data.decor.DecorChoices
@@ -92,7 +93,8 @@ class RoomDecorSaveTest {
         assertFalse("저장한 뒤에는 바뀐 것이 없다", s.dirty)
         assertFalse(s.saving)
         assertEquals(defaultRoom, s.background)
-        assertEquals("방을 저장했어요.", s.message)
+        assertEquals(DECOR_MSG_SAVED, s.message)
+        assertEquals("방을 저장했어요.", KoStrings.get("room_decor_msg_saved"))
         assertFalse("성공은 초록 알림", s.messageIsError)
         assertNull(s.selectedKey)
     }
@@ -109,7 +111,8 @@ class RoomDecorSaveTest {
         advanceUntilIdle()
         assertTrue("서버로 보내지 않는다", saves.isEmpty())
         assertEquals("첫 번째 문제 가구를 선택해 보여 준다", d.key, vm.ui.value.selectedKey)
-        assertTrue(vm.ui.value.message!!.contains("2개를 먼저 옮겨"))
+        assertEquals("${DECOR_MSG_PROBLEM_COUNT_PREFIX}2", vm.ui.value.message)
+        assertTrue(KoStrings.get("room_decor_msg_problem_count_fmt").contains("%1\$d개를 먼저 옮겨"))
         assertTrue("빨간 알림", vm.ui.value.messageIsError)
     }
 

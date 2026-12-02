@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.room
 
+import com.dailyquest.app.KoStrings
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.data.remote.DqApi
@@ -162,7 +163,7 @@ class CreateRoomViewModelTest {
         assertEquals(1, api.requests.size)
         assertEquals(0, created)
         assertEquals(1, unknown) // 내 방 목록만 조회
-        assertTrue(OUTCOME_UNKNOWN_MESSAGE.contains("내 방 목록"))
+        assertTrue(KoStrings.get("create_room_outcome_unknown").contains("내 방 목록"))
     }
 
     @Test fun userCanRetryManuallyAfterUnknownOutcome() = runTest {

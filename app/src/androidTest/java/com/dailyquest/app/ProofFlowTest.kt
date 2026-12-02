@@ -77,6 +77,9 @@ class ProofFlowTest {
         compose.onNodeWithTag("proofVoteConfirm").performClick()
         // 승인이 확정되면 상세 화면을 닫고 대기 목록으로 돌아간다. 뒤로가기로 처리 전 상세가 다시 나오지 않는다.
         waitTag("pendingProofs")
+        // 알림에는 코드값(__proof_notice_…)이 아니라 문구가 뜬다.
+        val notice = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.proof_vote_notice_approved)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("dqToast") and hasText(notice, substring = true)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(listOf("approve:7001"), TestProofCalls.calls.filter { it.startsWith("approve") })
         compose.onNodeWithTag("proofDetail").assertDoesNotExist()
     }

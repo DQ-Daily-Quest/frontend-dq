@@ -151,6 +151,19 @@ class ReactionDeleteViewModelTest {
         assertTrue(v.ui.value.deleted); assertEquals(1, api.calls.count { it == "delete" }); assertEquals(1, changed)
     }
 
+    @Test fun deletedProofIsNotReloadedByItsOwnChangeSignal() = runTest {
+        // 앱과 같이 이어 둔다: 삭제 성공 → 변경 신호 → 상세가 신호를 받음
+        val signal = MutableStateFlow(0)
+        val v = ProofDetailViewModel(5, ProofRepository(api), MissionRepository(unused), session, refreshSignal = signal, onChanged = { signal.value++ })
+        advanceUntilIdle()
+        signal.value++; advanceUntilIdle()
+        assertEquals("지우기 전에는 신호를 받으면 다시 받는다", 2, api.detailCalls)
+        v.requestDelete(); advanceUntilIdle()
+        assertTrue(v.ui.value.deleted)
+        assertEquals("지운 인증은 다시 받지 않는다(404가 와서 두 번 뒤로 가던 버그)", 2, api.detailCalls)
+        assertFalse(v.ui.value.proofNotFound)
+    }
+
     @Test fun deleteForbiddenShowsMessageAndNotDeleted() = runTest {
         api.delete = { throw http(409, "PROOF_ALREADY_FINALIZED") }
         val v = vm(); advanceUntilIdle()

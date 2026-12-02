@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.shop
 
+import com.dailyquest.app.KoStrings
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.data.remote.DqApi
@@ -164,7 +165,7 @@ class ShopViewModelsTest {
         assertEquals(200, coins())
         assertTrue(vm.ui.value.isOwned(vm.ui.value.items.first { it.itemId == 2L }))
         assertEquals(1, vm.purchaseVersion.value); assertEquals(1, profileRefreshes)
-        assertEquals("'민트 상의' 구매가 완료됐어요.", vm.ui.value.message)
+        assertEquals("${SHOP_MSG_PURCHASE_COMPLETED_PREFIX}민트 상의", vm.ui.value.message)
         assertFalse("구매 완료는 초록 알림", vm.ui.value.messageIsError)
         assertNull(vm.ui.value.purchasingId)
     }
@@ -172,7 +173,7 @@ class ShopViewModelsTest {
     @Test fun purchaseMessageIsShownOnceAndClearedAfterConsume() = runTest {
         val vm = shopVm(); advanceUntilIdle()
         vm.purchase(vm.ui.value.items[1]); advanceUntilIdle()
-        assertEquals("'민트 상의' 구매가 완료됐어요.", vm.ui.value.message)
+        assertEquals("${SHOP_MSG_PURCHASE_COMPLETED_PREFIX}민트 상의", vm.ui.value.message)
         vm.consumeMessage()
         assertNull(vm.ui.value.message)
         // 탭을 벗어났다 돌아오거나(재구독) 목록을 새로 불러와도 지난 메시지는 다시 생기지 않는다.
@@ -187,7 +188,8 @@ class ShopViewModelsTest {
         vm.purchase(vm.ui.value.items[1]); advanceUntilIdle()
         assertEquals(200, coins()) // 구매 응답의 서버 잔액은 반영된다
         assertTrue(2L in vm.ui.value.ownedIds); assertEquals(1, vm.purchaseVersion.value)
-        assertTrue(vm.ui.value.message!!.contains("완료"))
+        assertEquals("${SHOP_MSG_PURCHASE_COMPLETED_PREFIX}민트 상의", vm.ui.value.message)
+        assertTrue(KoStrings.get("shop_msg_purchase_completed_fmt").contains("%1\$s 구매가 완료"))
     }
 
     @Test fun duplicateTapsSendSingleRequest() = runTest {

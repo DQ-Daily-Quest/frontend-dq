@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.avatar
 
+import com.dailyquest.app.KoStrings
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.data.avatar.AvatarGender
@@ -203,7 +204,8 @@ class MyAvatarViewModelTest {
         assertEquals(afterSave, vm.ui.value.avatar)
         assertFalse(vm.ui.value.isTryingOn)
         assertEquals("u/hoodie", vm.ui.value.previewParts[AvatarPart.TOP])
-        assertEquals("착용했어요", vm.ui.value.message)
+        assertEquals(MY_AVATAR_MSG_EQUIPPED, vm.ui.value.message)
+        assertEquals("착용했어요", KoStrings.get("my_avatar_message_equipped"))
         assertFalse("착용 성공은 초록 알림", vm.ui.value.messageIsError)
     }
 
@@ -246,7 +248,8 @@ class MyAvatarViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(mapOf<AvatarPart, Long?>(AvatarPart.HAT to null)), sent)
-        assertEquals("벗었어요", vm.ui.value.message)
+        assertEquals(MY_AVATAR_MSG_TAKEN_OFF, vm.ui.value.message)
+        assertEquals("벗었어요", KoStrings.get("my_avatar_message_taken_off"))
         assertFalse(vm.ui.value.messageIsError)
     }
 
@@ -259,7 +262,8 @@ class MyAvatarViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, calls)
-        assertEquals("모자만 벗을 수 있어요.", vm.ui.value.message)
+        assertEquals(MY_AVATAR_MSG_HAT_ONLY_REMOVABLE, vm.ui.value.message)
+        assertEquals("모자만 벗을 수 있어요.", KoStrings.get("my_avatar_message_hat_only_removable"))
         assertTrue(vm.ui.value.messageIsError)
     }
 

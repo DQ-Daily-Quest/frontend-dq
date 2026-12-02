@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
@@ -87,6 +88,16 @@ class MissionFlowTest {
         Espresso.pressBack()
         waitTag("mapRoomLabel")
         compose.onNodeWithTag("missionList").assertDoesNotExist()
+    }
+
+    @Test fun wholeMissionCardIsTappable() {
+        // 글이 짧아도(한국어) 카드 오른쪽 끝까지 눌린다. 예전에는 글자 너비만 눌렸다.
+        openHome()
+        compose.onNodeWithTag("tabMission").performClick()
+        waitTag("missionList")
+        waitMission(APP_MISSION_9101)
+        compose.onNodeWithTag("mission-$APP_MISSION_9101").performTouchInput { click(Offset(width - 12f, centerY)) }
+        waitTag("missionDetail")
     }
 
     @Test fun roomMissionTabShowsOnlyThatRoomsMissionsAndExpiredScope() {

@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.proof
 
+import com.dailyquest.app.KoStrings
 import com.dailyquest.app.data.auth.SessionState
 import com.dailyquest.app.data.auth.UserProfile
 import com.dailyquest.app.data.mission.MissionRepository
@@ -251,10 +252,17 @@ class ProofViewModelsTest {
         val vm = detailVm(); advanceUntilIdle()
         assertTrue(vm.ui.value.canVote)
         vm.approve(); advanceUntilIdle()
-        assertFalse(vm.ui.value.voteNotice!!.contains("보상"))
+        // 아직 확정 전: 표 수만 알린다("승인:거절:필요"). 보상 이야기가 없다.
+        assertEquals("${PROOF_NOTICE_VOTED_PREFIX}1:0:1", vm.ui.value.voteNotice)
+        assertFalse(KoStrings.get("proof_vote_notice_voted_fmt").contains("보상"))
+        // 확정됐지만 서버가 보상을 주지 않음: 보상 칸("올린 사람:보상:연속 보너스")이 비어 있다.
+        api.vote = { voteDto("APPROVED") }
+        vm.approve(); advanceUntilIdle()
+        assertEquals("${PROOF_NOTICE_APPROVED_PREFIX}n::0", vm.ui.value.voteNotice)
         api.vote = { voteDto("APPROVED", reward = 50) }
         vm.approve(); advanceUntilIdle()
-        assertTrue(vm.ui.value.voteNotice!!.contains("+50"))
+        assertEquals("${PROOF_NOTICE_APPROVED_PREFIX}n:50:0", vm.ui.value.voteNotice)
+        assertTrue(KoStrings.get("proof_vote_notice_approved_reward_fmt").contains("보상 +%2\$d코인"))
     }
 
     @Test fun successfulVoteRaisesOneShotCompletionAndFailureDoesNot() = runTest {
@@ -265,7 +273,8 @@ class ProofViewModelsTest {
         api.vote = { voteDto("REJECTED") }
         vm.reject(); advanceUntilIdle()
         assertTrue(vm.ui.value.voteCompleted)
-        assertTrue(vm.ui.value.voteNotice!!.contains("거절"))
+        assertEquals(PROOF_NOTICE_REJECTED, vm.ui.value.voteNotice)
+        assertTrue(KoStrings.get("proof_vote_notice_rejected").contains("거절"))
         vm.consumeVoteCompleted()
         assertFalse(vm.ui.value.voteCompleted); assertNull(vm.ui.value.voteNotice)
     }

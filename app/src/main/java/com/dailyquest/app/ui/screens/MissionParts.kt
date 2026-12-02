@@ -110,7 +110,8 @@ fun MissionCard(
         modifier.fillMaxWidth().testTag("mission-${mission.missionId}"),
         radius = 16.dp, soft = true,
     ) {
-        Column(Modifier.clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        // 글자 너비만이 아니라 카드 전체가 눌린다.
+        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (roomName != null) {
                     Box(Modifier.background(DQColors.Soft, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {

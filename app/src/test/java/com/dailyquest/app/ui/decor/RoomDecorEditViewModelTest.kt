@@ -1,5 +1,6 @@
 package com.dailyquest.app.ui.decor
 
+import com.dailyquest.app.KoStrings
 import com.dailyquest.app.data.decor.AvailableFurniture
 import com.dailyquest.app.data.decor.Cell
 import com.dailyquest.app.data.decor.DecorChoices
@@ -98,7 +99,8 @@ class RoomDecorEditViewModelTest {
         vm.add(chair)
         vm.add(chair)
         assertEquals(1, vm.ui.value.items.size)
-        assertEquals("의자는 멤버 1명만 가져서 1개까지", true, vm.ui.value.message?.contains("1개까지만"))
+        assertEquals("의자는 멤버 1명만 가져서 1개까지", "$DECOR_MSG_LIMIT_ROOM_PREFIX${chair.item.name}:1", vm.ui.value.message)
+        assertEquals("%1\$s은(는) 방 멤버가 가진 %2\$d개까지만 놓을 수 있어요.", KoStrings.get("room_decor_msg_limit_room_fmt"))
         assertEquals(0, vm.ui.value.remaining(chair))
     }
 
@@ -117,7 +119,8 @@ class RoomDecorEditViewModelTest {
         advanceUntilIdle()
         vm.add(unknown)
         assertTrue(vm.ui.value.items.isEmpty())
-        assertTrue(vm.ui.value.message!!.contains("업데이트"))
+        assertEquals(DECOR_MSG_UPDATE_REQUIRED, vm.ui.value.message)
+        assertTrue(KoStrings.get("room_decor_msg_update_required").contains("업데이트"))
     }
 
     @Test fun movingOntoAnotherFurnitureMarksBothThenMovingAwayClears() = runTest(dispatcher) {
@@ -177,7 +180,8 @@ class RoomDecorEditViewModelTest {
         assertTrue(vm.ui.value.myRoom)
         vm.add(chair)
         vm.add(chair)
-        assertEquals("내 방은 '방 멤버' 대신 내가 가진 개수", "${chair.item.name}은(는) 가진 1개까지만 놓을 수 있어요.", vm.ui.value.message)
+        assertEquals("내 방은 '방 멤버' 대신 내가 가진 개수", "$DECOR_MSG_LIMIT_MY_PREFIX${chair.item.name}:1", vm.ui.value.message)
+        assertEquals("%1\$s은(는) 가진 %2\$d개까지만 놓을 수 있어요.", KoStrings.get("room_decor_msg_limit_my_fmt"))
         assertTrue("빨간 알림", vm.ui.value.messageIsError)
         vm.save()
         advanceUntilIdle()
