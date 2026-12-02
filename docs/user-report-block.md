@@ -9,7 +9,7 @@
 | S-2 | 사람 신고·차단을 서버에 연결, 사유 8개, 차단 버튼 빨간색 | 완료 |
 | S-3 | 인증 신고·올린 사람 차단(인증 상세·피드, 목록 새로 받기), 방 신고(방 화면 ⋮ 메뉴) | 완료 |
 | S-4 | 마이 화면 "차단 관리"(목록·차단 풀기) | 완료 |
-| S-5 | 미션 보내기 `CANNOT_SEND_MISSION` 문구, 실서버 확인, 전체 UI 테스트 | |
+| S-5 | 미션 보내기 `CANNOT_SEND_MISSION` 문구, 실서버 확인, 전체 UI 테스트 | 완료 |
 
 ### API (v0.21, 13장)
 
@@ -116,3 +116,41 @@ main(#30 홈 지도 분홍 테두리)을 먼저 합쳤다(`ce082c7`, 충돌 없�
 - 새 UI 테스트 `BlockedUsersTest` (4개, 가짜 서버): 빈 목록 안내, 목록과 날짜·차단 풀기(`unblock:7`, 남은 사람 그대로), 다른 데서 차단한 사람이 다시 들어오면 보임, 풀기 실패면 줄 유지·빨간 알림. `MyRoomTest` 3개도 통과(마이 화면).
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 804개 모두 통과.
 - 에뮬레이터 화면 확인: 마이 메뉴의 "차단 관리", 차단 관리 화면(안내, 두 사람, 날짜, 차단 풀기).
+
+## S-5. 미션 보내기 문구, 실서버 확인, 전체 UI 테스트 (2026-12-02)
+
+### 미션 보내기
+
+- [MissionErrorMessages.kt](../app/src/main/java/com/dailyquest/app/data/mission/MissionErrorMessages.kt): `403 CANNOT_SEND_MISSION`(나를 차단한 멤버를 지정)이면 서버 문구를 그대로 보여 준다(없으면 "이 멤버에게는 미션을 보낼 수 없습니다."). 일반 403 문구("이 방의 멤버만 …")보다 먼저 본다. 미션 보내기 화면은 그대로라 다른 사람에게 다시 보낼 수 있다.
+- 단위 테스트 `MissionManageApiTest.cannotSendMissionShowsTheServerMessage`, UI 테스트 `MissionFlowTest.sendMissionToAMemberWhoBlockedMeShowsTheServerMessage` 추가. `MissionFlowTest` 10개 통과.
+
+### 실서버 확인 (검증용 계정 s9app, userId 45)
+
+사용자 승인(차단·풀기와 신고 1건, 신고 메일은 백엔드에 미리 알림). 상대는 사용자가 고른 test101(userId 16).
+
+PC에서 앱과 같은 요청:
+
+| 요청 | 결과 |
+|---|---|
+| 차단 목록(처음) | 200 `[]` |
+| `PUT /users/me/blocks/16` | 204 |
+| 차단 목록 | 200, `userId 16, nickname test101, avatar(착용 7칸), blockedAt "…T05:08:34.716759Z"`(소수점 6자리) |
+| 같은 사람 다시 차단 | 204 (문서대로) |
+| `DELETE /users/me/blocks/16` | 204 → 목록 `[]` |
+| 나(45) 차단 | 409 `CANNOT_BLOCK_SELF` |
+| 나(45) 사람 신고 | 409 `CANNOT_REPORT_SELF` |
+| test101 사람 신고(사유 `OTHER`, 설명 "앱 신고 기능 실서버 확인용 테스트입니다…") | 201 `reportId 1` |
+
+- 실서버 응답을 그대로 넣은 단위 테스트(`UserSafetyRepositoryTest`의 "실서버 응답 모양을 읽는다")를 더했다. 앱의 날짜 해석은 소수점 자리 수와 관계없이 읽는다("12월 2일 (수)").
+
+앱 화면(에뮬레이터, s9app 로그인):
+
+- API로 test101을 다시 차단해 두고 마이 → 차단 관리를 열면 test101(실제 아바타 얼굴), "12월 2일 (수) 차단", "차단 풀기"가 보인다.
+- 앱에서 "차단 풀기"를 누르면 초록 알림 "test101님 차단을 풀었어요.", "차단한 사람이 없어요.", 서버 목록도 `[]`. 확인을 마친 뒤 차단은 남아 있지 않다.
+- 신고는 1건(reportId 1)만 보냈다. 취소 API가 없어 서버에 기록이 남는다.
+- 인증·방 신고와 인증 화면의 차단은 실서버에서 하지 않았다(s9app은 혼자 있는 방뿐이라 다른 사람 인증이 없다). 가짜 서버 UI 테스트로 확인했다.
+
+### 전체 UI 테스트
+
+- 246개 중 243개 통과. 실패 3개는 이 브랜치 전부터 가끔 실패하던 것: `Avatar3dTestScreenTest` 2개(인터넷에서 아바타 파일 받기 지연), `FaceStudioTestScreenTest` 1개("Compose busy"). 두 묶음만 다시 돌리면 10개 모두 통과.
+- 단위 테스트 806개 모두 통과.

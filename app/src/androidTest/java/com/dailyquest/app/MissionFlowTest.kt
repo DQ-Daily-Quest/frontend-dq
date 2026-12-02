@@ -9,6 +9,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
@@ -128,6 +130,24 @@ class MissionFlowTest {
         click("미션 보내기")
         waitTag("sendMissionOutcomeUnknown")
         assertEquals(1, TestMissionCalls.createRequests.size)
+        compose.onNodeWithTag("sendRoomMission").assertExists()
+    }
+
+    @Test fun sendMissionToAMemberWhoBlockedMeShowsTheServerMessage() {
+        // 나를 차단한 멤버에게 보내면 서버가 403 CANNOT_SEND_MISSION(api.md 13.2). 서버 문구를 그대로 보여 준다.
+        TestMissionCalls.createFailure = retrofit2.HttpException(
+            retrofit2.Response.error<Any>(
+                403,
+                """{"code":"CANNOT_SEND_MISSION","message":"이 멤버에게는 미션을 보낼 수 없습니다."}""".toResponseBody("application/json".toMediaType()),
+            ),
+        )
+        openRoomMissions()
+        click("+ 미션 보내기")
+        waitTag("sendRoomMission")
+        compose.onNode(contentField).performTextInput("차단된 미션")
+        Espresso.closeSoftKeyboard()
+        click("미션 보내기")
+        waitText("이 멤버에게는 미션을 보낼 수 없습니다.")
         compose.onNodeWithTag("sendRoomMission").assertExists()
     }
 

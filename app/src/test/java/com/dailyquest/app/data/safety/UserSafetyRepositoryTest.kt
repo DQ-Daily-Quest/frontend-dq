@@ -80,6 +80,17 @@ class UserSafetyRepositoryTest {
         assertEquals(1L, list.single().avatar?.skin)
     }
 
+    @Test fun `실서버 응답 모양을 읽는다`() = runBlocking {
+        // 2026-12-02 실서버(v0.21) 응답 그대로: 착용 7칸, 소수점 6자리 시각
+        server.enqueue(json("""[{"userId":16,"nickname":"test101","avatar":{"hair":98,"eyes":87,"skin":84,"top":109,"bottom":115,"shoes":129,"hat":131},"blockedAt":"2026-12-02T05:08:34.716759Z"}]"""))
+        server.enqueue(json("""{"reportId":1,"targetType":"USER","targetId":16,"reason":"OTHER","createdAt":"2026-12-02T05:08:38.111347747Z"}""").setResponseCode(201))
+        val u = (repo.blocks() as ApiResult.Success).value.single()
+        assertEquals(16L, u.userId)
+        assertEquals(131L, u.avatar?.hat)
+        assertEquals("12월 2일 (수)", com.dailyquest.app.data.mission.MissionTime.kstDateLabel(com.dailyquest.app.data.mission.MissionTime.parse(u.blockedAt)!!))
+        assertTrue(repo.report(ReportTarget.USER, 16, ReportReason.OTHER, "확인") is ApiResult.Success)
+    }
+
     @Test fun `오류 안내`() = runBlocking {
         server.enqueue(json("""{"code":"CANNOT_REPORT_SELF","message":"x"}""").setResponseCode(409))
         server.enqueue(json("""{"code":"CANNOT_BLOCK_SELF","message":"x"}""").setResponseCode(409))
