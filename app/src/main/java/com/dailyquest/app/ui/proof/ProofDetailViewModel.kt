@@ -94,7 +94,8 @@ class ProofDetailViewModel(
     private var generation = 0
 
     init {
-        viewModelScope.launch { refreshSignal.drop(1).collect { if (_ui.value.userId != null && !_ui.value.voting) load() } }
+        // 삭제가 끝난 인증은 다시 받지 않는다. 삭제 성공 신호로 다시 받으면 404가 와서 화면이 두 번 뒤로 가고 실패 알림이 뜬다.
+        viewModelScope.launch { refreshSignal.drop(1).collect { if (_ui.value.userId != null && !_ui.value.voting && !_ui.value.deleted) load() } }
         viewModelScope.launch {
             session
                 .filter { it is SessionState.Authenticated || it is SessionState.Unauthenticated }

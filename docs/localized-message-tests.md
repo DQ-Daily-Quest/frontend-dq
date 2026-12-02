@@ -19,4 +19,18 @@ main(`e123245`)에서 단위 테스트 809개 중 16개가 실패했다(2026-12-
 - 뷰모델 테스트는 코드값을 확인하고, 사용자에게 보이는 한국어 문구는 새 도우미 `KoStrings`로 `strings.xml`에서 확인한다. 문구 검사를 없애지 않았다.
 - `ProofFlowTest`: 승인한 뒤 알림에 문구가 뜨는지 확인을 더했다. 고치기 전 코드로는 실패하고 고친 뒤에는 통과한다.
 - `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin`: 통과. 단위 테스트 809개 모두 통과.
-- UI 테스트는 `ProofFlowTest` 4개만 돌렸다(모두 통과). 전체 UI 테스트는 돌리지 않았다.
+- UI 테스트 `ProofFlowTest` 4개 통과.
+
+## 전체 UI 테스트에서 나온 것
+
+전체 UI 테스트 253개 중 7개가 실패했다. 계속 실패하는 5개는 이 브랜치의 앱 수정을 빼도 똑같이 실패했다.
+
+| 테스트 | 원인 | 고친 것 |
+|---|---|---|
+| `BlockedUsersTest` 4개 | 영어 에뮬레이터에서 앱이 영어로 떠 "마이" 탭이 "My" | 다른 테스트처럼 한국어로 시작 |
+| `SocialFeedUiTest.ownPendingProofCanBeDeletedAfterConfirmation` | **앱 버그**: 내 인증을 지우면 화면이 두 번 뒤로 가고 실패 알림이 뜸 | `ProofDetailViewModel` |
+| `MissionFlowTest` 1개, `FaceStudioTestScreenTest` 1개 | 다시 돌리면 통과 | 없음 |
+
+- 삭제 버그: 삭제에 성공하면 목록을 다시 받으라는 신호가 가는데, 인증 상세도 그 신호로 지운 인증을 다시 받아 404가 왔다. 404 처리(`f127f0d`)가 한 번 더 뒤로 보냈다. 미션 상세처럼 이미 삭제했으면 신호를 무시한다.
+- 새 단위 테스트 `deletedProofIsNotReloadedByItsOwnChangeSignal`: 고치기 전 코드로는 실패한다. `SocialFeedUiTest`는 바꾸지 않았다.
+- 고친 뒤 단위 테스트 810개 모두 통과. `BlockedUsersTest`·`SocialFeedUiTest`·`ProofFlowTest`·`SocialNotificationUiTest`·`ProofRoomSafetyTest` 32개 모두 통과.
