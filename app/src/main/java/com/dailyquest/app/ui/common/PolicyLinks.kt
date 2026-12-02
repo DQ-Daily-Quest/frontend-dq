@@ -5,9 +5,9 @@ import android.content.Intent
 import android.net.Uri
 
 object PolicyLinks {
-    const val TERMS = "https://54-116-59-224.sslip.io/terms"
-    const val PRIVACY = "https://54-116-59-224.sslip.io/privacy"
-    const val ACCOUNT_DELETION = "https://54-116-59-224.sslip.io/account-deletion"
+    const val TERMS = "https://playdailyquest.com/terms"
+    const val PRIVACY = "https://playdailyquest.com/privacy"
+    const val ACCOUNT_DELETION = "https://playdailyquest.com/account-deletion"
 }
 
 fun openExternalLink(context: Context, url: String): Boolean {
