@@ -63,6 +63,10 @@ object ApiErrorCode {
     const val NO_PASSWORD_SET = "NO_PASSWORD_SET"
     const val OWNER_MUST_TRANSFER = "OWNER_MUST_TRANSFER"
     const val USER_NOT_FOUND = "USER_NOT_FOUND"
+    // 신고·차단 (api.md 13장)
+    const val CANNOT_REPORT_SELF = "CANNOT_REPORT_SELF"
+    const val CANNOT_BLOCK_SELF = "CANNOT_BLOCK_SELF"
+    const val CANNOT_SEND_MISSION = "CANNOT_SEND_MISSION"
 }
 
 sealed class ApiException(message: String?, cause: Throwable? = null) : Exception(message, cause) {

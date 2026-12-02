@@ -92,11 +92,12 @@ internal fun diffRoomEdit(d: RoomDetailDto, name: String, description: String, i
 )
 
 /**
- * 방 헤더의 ⋮ 메뉴 (QA 디자인): 아이콘 + 방 설정 · 멤버 관리 · (코드 재발급) · 방 나가기 · 방 삭제(빨강).
+ * 방 헤더의 ⋮ 메뉴 (QA 디자인): 아이콘 + 방 설정 · 멤버 관리 · (코드 재발급) · 방 신고하기 · 방 나가기 · 방 삭제(빨강).
  * 표시 여부는 서버가 준 myRole 기준이며 최종 검사는 서버가 한다. 멤버가 아니면 메뉴가 없다.
+ * "방 신고하기"(api.md 13장)는 방장이 아닐 때만([onReport]). 방장이 자기 방을 신고하면 서버가 막는다(409).
  */
 @Composable
-fun RoomManageMenu(ui: RoomDetailUiState, manage: RoomManageViewModel, state: RoomManageState) {
+fun RoomManageMenu(ui: RoomDetailUiState, manage: RoomManageViewModel, state: RoomManageState, onReport: (() -> Unit)? = null) {
     val detail = ui.detail ?: return
     if (!ui.isMember) return
     val m by manage.ui.collectAsStateWithLifecycle()
@@ -128,6 +129,15 @@ fun RoomManageMenu(ui: RoomDetailUiState, manage: RoomManageViewModel, state: Ro
                 item(R.drawable.ic_settings, "방 설정", "menuEdit", false) { RoomDialog.Edit }
                 if (ui.membersLoaded && others.isNotEmpty()) item(R.drawable.ic_users, "멤버 관리", "menuMembers", false) { RoomDialog.Members }
                 if (!detail.isPublic) item(R.drawable.ic_refresh, "코드 재발급", "menuRegenerate", false) { RoomDialog.Regenerate }
+            }
+            if (!ui.isOwner && onReport != null) {
+                DropdownMenuItem(
+                    text = { Txt("방 신고하기", size = 14.5f, weight = Bold, color = DQColors.Ink) },
+                    leadingIcon = { Image(painterResource(R.drawable.ic_alert), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(DQColors.InkGreen)) },
+                    onClick = { open = false; onReport() },
+                    enabled = !busy,
+                    modifier = Modifier.testTag("menuReport"),
+                )
             }
             item(R.drawable.ic_logout, "방 나가기", "menuLeave", false) { if (ui.isOwner && detail.memberCount > 1) RoomDialog.LeaveBlocked else RoomDialog.Leave }
             if (ui.isOwner) item(R.drawable.ic_delete, "방 삭제", "menuDelete", true) { RoomDialog.Delete }

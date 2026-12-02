@@ -123,7 +123,8 @@ fun Modifier.dashedBorder(color: Color, width: Dp, radius: Dp, dash: Float = 10f
 }
 
 /* ---------- 버튼 ---------- */
-enum class BtnStyle { Primary, Soft, Outline, Flow }
+/** [Danger]: 빨간 채움(차단 등 되돌리기 어려운 동작). [Report]: 주황 채움(신고). */
+enum class BtnStyle { Primary, Soft, Outline, Flow, Danger, Report }
 
 @Composable
 fun Btn(
@@ -141,6 +142,8 @@ fun Btn(
         BtnStyle.Flow -> DQColors.Flow to DQColors.White
         BtnStyle.Soft -> DQColors.Soft to DQColors.InkGreen
         BtnStyle.Outline -> DQColors.White to DQColors.InkGreen
+        BtnStyle.Danger -> DQColors.Danger to DQColors.White
+        BtnStyle.Report -> DQColors.Report to DQColors.White
     }
     Box(
         modifier = modifier

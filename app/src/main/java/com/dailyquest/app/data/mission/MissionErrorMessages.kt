@@ -26,6 +26,8 @@ object MissionErrorMessages {
             ApiErrorCode.MISSION_NOT_FOUND -> "존재하지 않거나 삭제된 미션이에요."
             ApiErrorCode.ROOM_NOT_FOUND -> "존재하지 않거나 삭제된 방이에요."
             ApiErrorCode.NOT_A_MEMBER -> "선택한 대상이 이 방의 멤버가 아니에요."
+            // 나를 차단한 멤버를 지정했을 때(api.md 13.2). 서버 문구를 그대로 보여 준다(차단이라는 말은 없다).
+            ApiErrorCode.CANNOT_SEND_MISSION -> e.serverMessage ?: "이 멤버에게는 미션을 보낼 수 없습니다."
             ApiErrorCode.FORBIDDEN -> "이 방의 멤버만 미션을 보거나 보낼 수 있어요."
             ApiErrorCode.MISSION_EXPIRED -> "이미 마감된 미션이에요."
             ApiErrorCode.NO_ACTIVE_TEMPLATE -> "오늘의 미션이 아직 준비되지 않았어요. 잠시 후 다시 확인해 주세요."

@@ -78,6 +78,8 @@ object Routes {
     fun userRoom(userId: Long, name: String): String = "user/$userId/room?name=${android.net.Uri.encode(name)}"
     const val SHOP = "shop"
     const val COIN_HISTORY = "coin_history"
+    /** 마이 → 차단 관리(사용자 신고·차단 S-4). */
+    const val BLOCKED_USERS = "my/blocks"
     const val INVENTORY = "inventory"
     const val PROFILE_EDIT = "profile_edit"
     const val PASSWORD_CHANGE = "password_change"

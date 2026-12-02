@@ -20,6 +20,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.dailyquest.app.R
+import com.dailyquest.app.data.safety.ReportTarget
+import com.dailyquest.app.ui.components.DqIcon
+import com.dailyquest.app.ui.safety.rememberSafety
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,6 +83,8 @@ fun FeedContent(roomId: Long, viewModel: FeedViewModel, faceOf: (Long) -> Person
     val nav = LocalNav.current
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val open = { p: PendingProof -> nav.navigate(Routes.proofDetail(p.proofId, roomId)) }
+    // 다른 사람 인증 카드의 ⋮: 인증 신고, 올린 사람 차단(api.md 13장). 받아 주면 목록을 다시 받는다(신고·차단한 인증은 빠진다).
+    val safety = rememberSafety("feed-$roomId")
     Column(Modifier.fillMaxWidth().testTag("feedContent"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when {
             ui.error != null -> {
@@ -81,7 +96,13 @@ fun FeedContent(roomId: Long, viewModel: FeedViewModel, faceOf: (Long) -> Person
             ui.items.isEmpty() -> Txt("최근 24시간 동안 올라온 인증이 없어요.", size = 13f, color = FeedColors.Sub, modifier = Modifier.testTag("feedEmpty"))
         }
         // 위의 동그라미 줄("최근 24시간 인증")은 뺐다. 방 화면에서는 멤버 얼굴 테두리가 같은 역할을 한다(QA 디자인 4단계).
-        ui.items.forEach { p -> FeedRow(p, faceOf(p.user.userId)) { open(p) } }
+        ui.items.forEach { p ->
+            val actions = if (ui.userId != null && p.user.userId != ui.userId) FeedActions(
+                report = { safety.openReport(ReportTarget.PROOF, p.proofId, "이 인증을 신고할까요?") },
+                block = { safety.openBlock(p.user.userId, p.user.nickname) },
+            ) else null
+            FeedRow(p, faceOf(p.user.userId), actions) { open(p) }
+        }
         if (ui.hasNext) Btn("더 보기", Modifier.fillMaxWidth().height(40.dp).testTag("feedMore"), size = 13f, enabled = !ui.loadingMore) { viewModel.loadMore() }
         if (showRefreshButton && ui.loaded && !ui.gone) Btn("새로고침", Modifier.fillMaxWidth().height(40.dp).testTag("feedRefresh"), BtnStyle.Outline, size = 13f, enabled = !ui.loading) { viewModel.refresh() }
     }
@@ -101,8 +122,11 @@ private object FeedColors {
     val Sub = Color(0xFF788078)
 }
 
+/** 피드 카드 ⋮ 메뉴의 동작. 내 인증이면 null(메뉴 없음). */
+private class FeedActions(val report: () -> Unit, val block: () -> Unit)
+
 @Composable
-private fun FeedRow(p: PendingProof, face: PersonFace?, onClick: () -> Unit) {
+private fun FeedRow(p: PendingProof, face: PersonFace?, actions: FeedActions?, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(FeedColors.CardBg).border(1.dp, FeedColors.CardLine, shape)
@@ -115,7 +139,10 @@ private fun FeedRow(p: PendingProof, face: PersonFace?, onClick: () -> Unit) {
             Txt(p.missionContent, size = 13f, color = FeedColors.Body, maxLines = 2)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            p.createdAtMs?.let { Txt(MissionTime.kstDateTimeLabel(it), size = 11f, color = FeedColors.Sub) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                p.createdAtMs?.let { Txt(MissionTime.kstDateTimeLabel(it), size = 11f, color = FeedColors.Sub) }
+                if (actions != null) FeedMenu(p, actions)
+            }
             if (p.mediaType != ProofMediaType.TEXT) {
                 Box(contentAlignment = Alignment.Center) {
                     RemoteImage(
@@ -129,6 +156,34 @@ private fun FeedRow(p: PendingProof, face: PersonFace?, onClick: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** 피드 카드 오른쪽 위 ⋮: 신고하기 · 차단하기(빨강). */
+@Composable
+private fun FeedMenu(p: PendingProof, actions: FeedActions) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier.size(28.dp).clip(CircleShape).clickable(role = Role.Button) { open = true }
+                .testTag("feedMenu-${p.proofId}").semantics { contentDescription = "인증 메뉴" },
+            contentAlignment = Alignment.Center,
+        ) { DqIcon(R.drawable.ic_more, 18.dp, Modifier.rotate(90f)) }
+        DropdownMenu(
+            expanded = open, onDismissRequest = { open = false },
+            containerColor = DQColors.White, shape = RoundedCornerShape(16.dp),
+        ) {
+            DropdownMenuItem(
+                text = { Txt("신고하기", size = 14.5f, weight = Bold, color = DQColors.Ink) },
+                onClick = { open = false; actions.report() },
+                modifier = Modifier.testTag("feedReport-${p.proofId}"),
+            )
+            DropdownMenuItem(
+                text = { Txt("${p.user.nickname}님 차단하기", size = 14.5f, weight = Bold, color = DQColors.Danger, maxLines = 1) },
+                onClick = { open = false; actions.block() },
+                modifier = Modifier.testTag("feedBlock-${p.proofId}"),
+            )
         }
     }
 }

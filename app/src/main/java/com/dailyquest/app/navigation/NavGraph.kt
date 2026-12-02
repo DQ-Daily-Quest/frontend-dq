@@ -67,7 +67,7 @@ private val SERVER_BACKED_ROUTES = PUBLIC_ROUTES + setOf(
     Routes.SIGNUP_AVATAR, Routes.MY, Routes.JOIN_ROOM, Routes.CREATE_ROOM_ROUTE,
     Routes.MISSIONS, Routes.MISSION_DETAIL, Routes.SEND_ROOM_MISSION,
     Routes.PROOF_SUBMIT, Routes.PROOF_DETAIL, Routes.PENDING_PROOFS, Routes.FEED, Routes.NOTIFICATIONS,
-    Routes.SHOP, Routes.COIN_HISTORY, Routes.INVENTORY,
+    Routes.SHOP, Routes.COIN_HISTORY, Routes.INVENTORY, Routes.BLOCKED_USERS,
     Routes.PROFILE_EDIT, Routes.PASSWORD_CHANGE, Routes.WITHDRAW,
     Routes.ROOM_DECOR, Routes.MY_ROOM_DECOR, Routes.USER_ROOM, Routes.HOME, Routes.HOME_PUBLIC, Routes.ROOM, Routes.FEED,
 )
@@ -405,6 +405,10 @@ fun DQNavGraph() {
 
             composable(Routes.COIN_HISTORY) {
                 CoinHistoryScreen()
+            }
+
+            composable(Routes.BLOCKED_USERS) {
+                com.dailyquest.app.ui.safety.BlockedUsersScreen()
             }
 
             composable(Routes.LOGIN) {

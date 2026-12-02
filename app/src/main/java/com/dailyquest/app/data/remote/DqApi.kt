@@ -1,5 +1,8 @@
 package com.dailyquest.app.data.remote
 
+import com.dailyquest.app.data.remote.dto.BlockedUserDto
+import com.dailyquest.app.data.remote.dto.ReportDto
+import com.dailyquest.app.data.remote.dto.ReportRequest
 import com.dailyquest.app.data.remote.dto.CoinTransactionDto
 import com.dailyquest.app.data.remote.dto.CreateMissionRequest
 import com.dailyquest.app.data.remote.dto.ItemDto
@@ -380,4 +383,21 @@ interface DqApi {
     /** 다른 사람 방 보기(읽기만). */
     @GET("users/{userId}/decorations")
     suspend fun getUserDecorations(@Path("userId") userId: Long): DecorationsDto
+
+    // ---- 신고·차단 (api.md 13장, v0.21) ----
+    // 같은 대상을 다시 신고·차단·해제해도 결과가 같아(한 건, 204) 자동 재전송을 막지 않는다.
+
+    @POST("reports")
+    suspend fun report(@Body body: ReportRequest): ReportDto
+
+    @GET("users/me/blocks")
+    suspend fun listBlocks(): List<BlockedUserDto>
+
+    /** 성공 204. */
+    @PUT("users/me/blocks/{userId}")
+    suspend fun block(@Path("userId") userId: Long)
+
+    /** 성공 204. */
+    @DELETE("users/me/blocks/{userId}")
+    suspend fun unblock(@Path("userId") userId: Long)
 }
