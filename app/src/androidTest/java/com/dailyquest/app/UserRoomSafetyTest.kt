@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import org.junit.Before
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
@@ -37,7 +38,10 @@ class UserRoomSafetyTest {
         override fun before() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestSafetyCalls.reset() }
     }).around(compose)
 
-    @After fun reset() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestSafetyCalls.reset() }
+    @Before fun korean() = compose.startInLanguage("ko")
+
+    /** 영어 테스트가 앱 언어를 영어로 남기면 뒤에 도는 다른 테스트가 한국어 글을 못 찾는다. 끝나면 한국어로 돌려놓는다. */
+    @After fun reset() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestSafetyCalls.reset(); compose.startInLanguage("ko") }
 
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitGone(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
@@ -72,6 +76,37 @@ class UserRoomSafetyTest {
         }
         // 신고만 하면 그 사람 방에 그대로 있다
         compose.onNodeWithTag("userRoom").assertExists()
+    }
+
+    @Test fun inEnglishReportAndBlockAreInEnglish() {
+        compose.startInLanguage("en")
+        openRoomOf(8)
+        compose.onNodeWithTag("userReport").performScrollTo().performClick()
+        waitTag("reportDialog")
+        // 사유 8개
+        listOf("Spam or ads", "Sexual content", "Violence", "Harassment", "Hate", "Illegal", "Privacy", "Other").forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNodeWithTag("reportReason_SPAM").performClick()
+        compose.onNodeWithTag("reportConfirm").performClick()
+        waitToastText("Your report was received.")
+        // 실패 안내(내 것 신고)
+        TestSafetyCalls.reportFailure = TestShopCalls.http(409, "CANNOT_REPORT_SELF")
+        compose.onNodeWithTag("userReport").performScrollTo().performClick()
+        compose.onNodeWithTag("reportReason_SPAM").performClick()
+        compose.onNodeWithTag("reportConfirm").performClick()
+        waitToastText("You can't report your own content.")
+        compose.onNodeWithTag("reportCancel").performClick()
+        // 공통 네트워크 오류
+        TestSafetyCalls.blockFailure = IOException("offline")
+        compose.onNodeWithTag("userBlock").performScrollTo().performClick()
+        compose.onNodeWithTag("blockConfirm").performClick()
+        waitToastText("Can't connect to the network. Check your connection and try again.")
+        TestSafetyCalls.blockFailure = null
+        compose.onNodeWithTag("blockConfirm").performClick()
+        waitToastText("You blocked 서버멤버.")
+    }
+
+    private fun waitToastText(text: String) = compose.waitUntil(5_000) {
+        compose.onAllNodes(hasTestTag("dqToast") and hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }
 
     @Test fun blockAsksFirstThenLeavesTheRoom() {

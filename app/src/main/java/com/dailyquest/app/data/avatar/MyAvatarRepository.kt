@@ -1,5 +1,7 @@
 package com.dailyquest.app.data.avatar
 
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import com.dailyquest.app.data.auth.AuthErrorMessages
 import com.dailyquest.app.data.auth.SessionManager
 import com.dailyquest.app.data.auth.toProfile
@@ -162,10 +164,10 @@ object AvatarErrorMessages {
     fun forApi(e: ApiException): String {
         if (e !is ApiException.Http) return AuthErrorMessages.forApi(e)
         return when (e.code) {
-            ApiErrorCode.ITEM_NOT_OWNED -> "보유하지 않은 아이템이에요. 상점에서 먼저 구매해 주세요."
-            ApiErrorCode.ITEM_GENDER_MISMATCH -> "내 캐릭터가 입을 수 없는 아이템이에요."
-            ApiErrorCode.ITEM_NOT_FOUND -> "판매가 종료되었거나 존재하지 않는 아이템이에요."
-            ApiErrorCode.GENDER_ALREADY_SET -> "캐릭터 성별은 한 번 정하면 바꿀 수 없어요."
+            ApiErrorCode.ITEM_NOT_OWNED -> AppText.get(R.string.error_avatar_not_owned)
+            ApiErrorCode.ITEM_GENDER_MISMATCH -> AppText.get(R.string.error_avatar_mismatch)
+            ApiErrorCode.ITEM_NOT_FOUND -> AppText.get(R.string.error_item_not_found)
+            ApiErrorCode.GENDER_ALREADY_SET -> AppText.get(R.string.error_gender_already_set)
             else -> AuthErrorMessages.forApi(e)
         }
     }

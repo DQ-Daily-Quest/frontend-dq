@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import org.junit.Before
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -51,6 +52,8 @@ class HomeMapFacesTest {
             TestRoomCalls.extraMembers += RoomMemberDto(userId = 1, nickname = "uitest", role = "MEMBER")
         }
     }).around(compose)
+
+    @Before fun korean() = compose.startInLanguage("ko")
 
     @After fun resetFakeServer() {
         TestRoomCalls.reset()

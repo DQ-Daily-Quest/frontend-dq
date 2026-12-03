@@ -1,5 +1,6 @@
 package com.dailyquest.app.data.push
 
+import com.dailyquest.app.data.settings.AppText
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,7 +21,7 @@ object PushNotifier {
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(CHANNEL_ID, "Daily Quest 알림", NotificationManager.IMPORTANCE_DEFAULT)
+        val channel = NotificationChannel(CHANNEL_ID, AppText.get(R.string.push_channel_name), NotificationManager.IMPORTANCE_DEFAULT)
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }
 

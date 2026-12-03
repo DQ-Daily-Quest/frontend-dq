@@ -1,5 +1,7 @@
 package com.dailyquest.app.data.proof
 
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -45,7 +47,7 @@ class AndroidProofMediaPreparer(context: Context) : ProofMediaPreparer {
     override suspend fun prepare(source: String): PrepareResult = withContext(Dispatchers.IO) {
         val tmp = File(dir, "${UUID.randomUUID()}.tmp")
         try {
-            val total = copy(Uri.parse(source), tmp) ?: return@withContext PrepareResult.Rejected("파일을 열 수 없어요. 다시 선택해 주세요.")
+            val total = copy(Uri.parse(source), tmp) ?: return@withContext PrepareResult.Rejected(AppText.get(R.string.validation_file_open))
             val mime = tmp.inputStream().use { ins -> ByteArray(16).let { b -> b.copyOf(ins.read(b).coerceAtLeast(0)) } }
                 .let(ProofValidation::sniffMime)
             val type = ProofValidation.mediaTypeOf(mime)
@@ -57,7 +59,7 @@ class AndroidProofMediaPreparer(context: Context) : ProofMediaPreparer {
             val final = File(dir, "${UUID.randomUUID()}.${ProofValidation.extensionOf(mime!!)}")
             if (!tmp.renameTo(final)) {
                 tmp.delete()
-                return@withContext PrepareResult.Rejected("파일을 준비하지 못했어요. 다시 선택해 주세요.")
+                return@withContext PrepareResult.Rejected(AppText.get(R.string.validation_file_prepare))
             }
             PrepareResult.Ready(PreparedMedia(final, mime, type!!, total, duration))
         } catch (e: CancellationException) {
@@ -65,13 +67,13 @@ class AndroidProofMediaPreparer(context: Context) : ProofMediaPreparer {
             throw e
         } catch (e: TooLarge) {
             tmp.delete()
-            PrepareResult.Rejected("파일 용량이 너무 커요. 사진·영상은 10MB 이하만 올릴 수 있어요.")
+            PrepareResult.Rejected(AppText.get(R.string.validation_file_size))
         } catch (e: IOException) {
             tmp.delete()
-            PrepareResult.Rejected("파일을 읽지 못했어요. 다시 선택해 주세요.")
+            PrepareResult.Rejected(AppText.get(R.string.validation_file_read))
         } catch (e: SecurityException) {
             tmp.delete()
-            PrepareResult.Rejected("파일에 접근할 수 없어요. 다시 선택해 주세요.")
+            PrepareResult.Rejected(AppText.get(R.string.validation_file_access))
         }
     }
 

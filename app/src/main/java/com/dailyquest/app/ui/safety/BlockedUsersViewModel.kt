@@ -1,5 +1,7 @@
 package com.dailyquest.app.ui.safety
 
+import com.dailyquest.app.R
+import com.dailyquest.app.data.settings.AppText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -59,7 +61,7 @@ class BlockedUsersViewModel(
                     _ui.update {
                         it.copy(
                             items = it.items.filterNot { u -> u.userId == user.userId }, unblocking = it.unblocking - user.userId,
-                            message = "${user.nickname}님 차단을 풀었어요.", messageIsError = false,
+                            message = AppText.get(R.string.safety_msg_unblocked_fmt, user.nickname), messageIsError = false,
                         )
                     }
                     onChanged()

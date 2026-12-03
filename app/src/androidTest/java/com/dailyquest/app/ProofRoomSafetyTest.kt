@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import org.junit.Before
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
@@ -34,6 +35,8 @@ class ProofRoomSafetyTest {
             TestProofCalls.seedPending(7302, 9101, 8001, user = RoomOwnerDto(1, "uitest"), status = "APPROVED")
         }
     }).around(compose)
+
+    @Before fun korean() = compose.startInLanguage("ko")
 
     @After fun reset() { TestRoomCalls.reset(); TestMissionCalls.reset(); TestProofCalls.reset(); TestSafetyCalls.reset() }
 

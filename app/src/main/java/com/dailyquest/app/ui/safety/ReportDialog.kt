@@ -98,6 +98,6 @@ private fun ReasonCell(reason: ReportReason, selected: Boolean, modifier: Modifi
         ) {
             if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(DQColors.InkGreen))
         }
-        Txt(reason.label, size = 13.5f, weight = if (selected) Bold else FontWeight.Normal, color = DQColors.Ink, maxLines = 1)
+        Txt(stringResource(reason.labelRes), size = 13.5f, weight = if (selected) Bold else FontWeight.Normal, color = DQColors.Ink, maxLines = 1)
     }
 }

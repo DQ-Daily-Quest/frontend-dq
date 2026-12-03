@@ -99,9 +99,6 @@ internal fun rememberMyProfile(): com.dailyquest.app.data.auth.UserProfile? {
 /** 새 인증을 올린 사람의 분홍 테두리 (기존 핀 그림 `img_avatar_story_*`과 같은 색·두께). */
 private val PinRing = Color(0xFFED94AB)
 
-/** 분홍 테두리가 있는 얼굴의 상태 설명(방 화면 멤버 얼굴의 "새 인증"과 같은 말). */
-internal const val MAP_FACE_NEW = "새 인증"
-
 /**
  * 지도 핀의 얼굴 줄: 첫 사람은 44dp, 다음 사람들은 32dp로 조금씩 겹치고, 남은 인원은 "+N".
  * 내가 아직 안 본 인증을 올린 사람([MapMember.hasNewProof])만 분홍 테두리. 그런 사람은 [pickMapFaces]가 맨 앞에 둔다.
@@ -124,7 +121,8 @@ fun MapRoomFaces(
             val face = member?.let { personFaces[it.userId] }
             val description = member?.let { stringResource(R.string.home_friend_avatar_desc_fmt, it.nickname) }
             val isNew = member?.hasNewProof == true
-            val state = Modifier.semantics { if (isNew) stateDescription = MAP_FACE_NEW }
+            val newLabel = stringResource(R.string.room_member_ring_new)
+            val state = Modifier.semantics { if (isNew) stateDescription = newLabel }
             if (i == 0) {
                 Box(Modifier.size(44.dp).then(if (isNew) Modifier.border(3.dp, PinRing, CircleShape) else Modifier).padding(3.dp)) {
                     ProfileFace(face, 38.dp, state, contentDescription = description)
