@@ -120,6 +120,38 @@ class LanguageSettingsUiTest {
         compose.onNodeWithTag("myLanguage").assertTextContains(compose.activity.getString(R.string.language_settings_title))
     }
 
+    /**
+     * 앱 언어를 고른 적이 없으면 화면은 휴대폰 언어를 따른다. 메뉴도 같은 언어를 지금 언어로 보고, 다른 언어를 누르면 바뀐다.
+     * (예전에는 영어 폰에서 메뉴가 "한국어"로 보여 한국어를 눌러도 바뀌지 않았다.)
+     */
+    @Test
+    fun withNoChosenLanguageTheMenuFollowsThePhoneLanguageAndCanSwitch() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val phone = if (android.content.res.Resources.getSystem().configuration.locales[0].language == "en") "en" else "ko"
+        val other = if (phone == "en") "ko" else "en"
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
+        }
+        compose.waitUntil(10_000) {
+            runCatching {
+                var ready = false
+                compose.activityRule.scenario.onActivity {
+                    ready = it.resources.configuration.locales[0].language == phone && it.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED
+                }
+                ready
+            }.getOrDefault(false)
+        }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(phone, AppLocaleManager.currentLocaleTag(compose.activity))
+
+        openMyScreenFromCatalog()
+        compose.onNodeWithTag("quickLanguageButton").performClick()
+        compose.onNodeWithTag(if (other == "ko") "quickLanguageKo" else "quickLanguageEn").performClick()
+        compose.waitUntil(10_000) { AppLocaleManager.currentLocaleTag(context) == other }
+        ensureOnMyScreenAfterLocaleApply()
+        compose.onNodeWithTag("myLanguage").assertTextContains(if (other == "en") "Language" else "언어 설정")
+    }
+
     private fun openMyScreenFromCatalog() {
         // Test app usually starts on Catalog route, but may already be on the main tab shell.
         if (compose.onAllNodesWithText("01").fetchSemanticsNodes().isNotEmpty()) {
