@@ -9,6 +9,8 @@ class KoTextSource : TextSource {
         return if (args.isEmpty()) text else text.format(*args)
     }
 
+    override fun language(): String = "ko"
+
     private companion object {
         val NAMES: Map<Int, String> = R.string::class.java.fields.associate { it.getInt(null) to it.name }
     }

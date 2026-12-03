@@ -70,3 +70,7 @@ data class PublicUserDto(
     /** 그 사람의 개인 방 사진(v0.19, 3.3). 없으면 null. 아직 화면에서 쓰지 않는다(3D 방을 그림). */
     val roomThumbnailUrl: String? = null,
 )
+
+/** PUT /users/me/language (api.md 3.8). "ko" | "en". */
+@Serializable
+data class LanguageRequest(val language: String)

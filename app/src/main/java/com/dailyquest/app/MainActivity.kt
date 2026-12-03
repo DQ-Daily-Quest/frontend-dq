@@ -1,5 +1,6 @@
 package com.dailyquest.app
 
+import com.dailyquest.app.data.settings.AppText
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -72,6 +73,14 @@ class MainActivity : AppCompatActivity() {
             override fun onResume(owner: LifecycleOwner) {
                 container.unreadTracker.refresh()
                 container.pushRegistrar.sync()
+                // 언어를 바꾸면 화면이 다시 열려 여기로 온다.
+                container.languageRegistrar.sync()
+                // 서버는 화면 언어로 오늘의 미션 내용과 상품 이름을 준다. 언어가 바뀌었으면 받아 둔 목록을 다시 받는다.
+                if (container.languageChange.changed(AppText.language())) {
+                    container.proofSync.notifyChanged(refreshCoins = false)
+                    shop.refresh()
+                    inventory.refresh()
+                }
                 if (resumedOnce) container.proofSync.notifyChanged() else resumedOnce = true
             }
         })

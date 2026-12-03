@@ -25,13 +25,16 @@ object AppLocaleManager {
         apply(tag)
     }
 
+    /**
+     * 지금 화면 언어("ko"/"en"). 언어 메뉴의 체크 표시와 "이미 그 언어인지" 판단에 쓴다.
+     * 앱 언어를 고른 적이 없으면 화면은 휴대폰 언어를 따른다(Android 13 이상에서는 앱이 시작할 때 [applySaved]가 적용되지 않는다).
+     * 이때 저장된 기본값(ko)을 돌려주면 영어 폰에서 화면은 영어인데 메뉴는 한국어로 보이고 한국어를 눌러도 바뀌지 않으므로, 실제 화면 언어를 돌려준다.
+     * 영어 글은 values-en에만 있으므로 영어가 아니면(일본어 폰 등) 화면은 한국어다.
+     */
     fun currentLocaleTag(context: Context): String {
         val app = AppCompatDelegate.getApplicationLocales()
-        if (!app.isEmpty) {
-            val tag = normalize(app[0]?.toLanguageTag())
-            return tag
-        }
-        return normalize(loadSavedTag(context))
+        if (!app.isEmpty) return normalize(app[0]?.toLanguageTag())
+        return if (context.resources.configuration.locales[0]?.language == EN) EN else KO
     }
 
     private fun loadSavedTag(context: Context): String? =
