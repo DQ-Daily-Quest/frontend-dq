@@ -83,9 +83,9 @@ class MissionManageApiTest {
         MissionErrorMessages.forManage((r as ApiResult.Failure).error as ApiException, deleting)
     }
 
-    @Test fun cannotSendMissionShowsTheServerMessage() {
-        // 나를 차단한 멤버에게 미션을 보내면(api.md 13.2) 서버 문구를 그대로
-        val http = ApiException.Http(403, "CANNOT_SEND_MISSION", "이 멤버에게는 미션을 보낼 수 없습니다.", "")
+    @Test fun cannotSendMissionShowsTheAppMessage() {
+        // 나를 차단한 멤버에게 미션을 보내면(api.md 13.2). 서버 문구는 한국어로만 오므로 앱 문구를 쓴다.
+        val http = ApiException.Http(403, "CANNOT_SEND_MISSION", "서버 문구", "")
         assertEquals("이 멤버에게는 미션을 보낼 수 없습니다.", MissionErrorMessages.forApi(http))
         val noMessage = ApiException.Http(403, "CANNOT_SEND_MISSION", null, "")
         assertEquals("문구가 없어도 같은 안내", "이 멤버에게는 미션을 보낼 수 없습니다.", MissionErrorMessages.forApi(noMessage))

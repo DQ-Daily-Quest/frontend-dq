@@ -306,6 +306,10 @@ class DecorRepositoryTest {
         val e = repo.saveFront(FrontRoomDecor(10, null, listOf(placed(142, "desk_oak", 0, 0), placed(142, "desk_oak", 3, 3))), catalog, null).err()
         assertEquals(ApiErrorCode.ITEM_NOT_OWNED_IN_ROOM, e.httpCode)
         assertEquals(msg, DecorErrorMessages.forApi(e))
+        // 서버 문구는 한국어로만 오므로 영어 화면에서는 앱 문구를 쓴다.
+        assertEquals("방 멤버가 가진 개수보다 많이 놓을 수 없어요.", DecorErrorMessages.forApi(e, language = "en"))
+        val mine = ApiException.Http(403, ApiErrorCode.ITEM_NOT_OWNED, "테스트 러그을(를) 보유하고 있지 않습니다.", "")
+        assertEquals("가지고 있지 않은 가구가 있어요. 그 가구를 빼고 다시 저장해 주세요.", DecorErrorMessages.forApi(mine, language = "en"))
     }
 
     @Test fun otherErrorsHaveFriendlyMessages() = runBlocking {

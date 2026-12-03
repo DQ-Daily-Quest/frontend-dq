@@ -27,8 +27,8 @@ object MissionErrorMessages {
             ApiErrorCode.MISSION_NOT_FOUND -> AppText.get(R.string.error_mission_not_found)
             ApiErrorCode.ROOM_NOT_FOUND -> AppText.get(R.string.error_room_not_found)
             ApiErrorCode.NOT_A_MEMBER -> AppText.get(R.string.error_mission_not_member)
-            // 나를 차단한 멤버를 지정했을 때(api.md 13.2). 서버 문구를 그대로 보여 준다(차단이라는 말은 없다).
-            ApiErrorCode.CANNOT_SEND_MISSION -> e.serverMessage ?: AppText.get(R.string.error_cannot_send_mission)
+            // 나를 차단한 멤버를 지정했을 때(api.md 13.2). 서버 문구와 같은 앱 문구(차단이라는 말은 없다). 서버 문구는 한국어로만 온다.
+            ApiErrorCode.CANNOT_SEND_MISSION -> AppText.get(R.string.error_cannot_send_mission)
             ApiErrorCode.FORBIDDEN -> AppText.get(R.string.error_mission_members_only)
             ApiErrorCode.MISSION_EXPIRED -> AppText.get(R.string.error_mission_expired)
             ApiErrorCode.NO_ACTIVE_TEMPLATE -> AppText.get(R.string.error_no_template)

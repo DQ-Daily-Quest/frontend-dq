@@ -162,16 +162,18 @@ internal fun List<AvailableItemDto>.toChoices(catalog: FrontRoomCatalog): DecorC
 
 /** 방 꾸미기 오류 안내 문구. */
 object DecorErrorMessages {
-    fun forApi(e: ApiException): String {
+    /** [language]: 지금 화면 언어("ko"/"en"). 테스트에서 영어를 확인할 때만 넘긴다. */
+    fun forApi(e: ApiException, language: String = AppText.language()): String {
         if (e !is ApiException.Http) return AuthErrorMessages.forApi(e)
+        // 서버 문구에는 가구 이름과 개수가 들어 있지만 한국어로만 온다. 영어 화면이면 앱 문구를 쓴다.
+        val detail = e.serverMessage.takeIf { language == "ko" }
         return when (e.code) {
-            // 서버 문구에 가구 이름과 개수가 들어 있어 그대로 보여준다.
-            ApiErrorCode.ITEM_NOT_OWNED_IN_ROOM -> e.serverMessage ?: AppText.get(R.string.error_decor_over_room_owned)
+            ApiErrorCode.ITEM_NOT_OWNED_IN_ROOM -> detail ?: AppText.get(R.string.error_decor_over_room_owned)
             ApiErrorCode.ITEM_NOT_FOUND -> AppText.get(R.string.error_decor_item_gone)
             ApiErrorCode.FORBIDDEN -> AppText.get(R.string.error_decor_members_only)
             ApiErrorCode.ROOM_NOT_FOUND -> AppText.get(R.string.error_decor_room_not_found)
             ApiErrorCode.USER_NOT_FOUND -> AppText.get(R.string.safety_error_user_not_found)
-            ApiErrorCode.ITEM_NOT_OWNED -> e.serverMessage ?: AppText.get(R.string.error_decor_not_owned)
+            ApiErrorCode.ITEM_NOT_OWNED -> detail ?: AppText.get(R.string.error_decor_not_owned)
             else -> AuthErrorMessages.forApi(e)
         }
     }

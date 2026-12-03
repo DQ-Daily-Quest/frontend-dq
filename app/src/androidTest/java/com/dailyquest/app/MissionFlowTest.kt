@@ -35,7 +35,8 @@ class MissionFlowTest {
         override fun before() { TestRoomCalls.reset(); TestMissionCalls.seeded = true }
     }).around(compose)
 
-    @After fun resetFakeServer() { TestRoomCalls.reset() }
+    /** 영어 테스트가 앱 언어를 영어로 남기면 뒤에 도는 다른 테스트가 한국어 글을 못 찾는다. 끝나면 한국어로 돌려놓는다. */
+    @After fun resetFakeServer() { TestRoomCalls.reset(); compose.startInLanguage("ko") }
 
     private fun waitText(text: String) = compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
@@ -164,8 +165,8 @@ class MissionFlowTest {
         compose.onNodeWithTag("sendRoomMission").assertExists()
     }
 
-    @Test fun sendMissionToAMemberWhoBlockedMeShowsTheServerMessage() {
-        // 나를 차단한 멤버에게 보내면 서버가 403 CANNOT_SEND_MISSION(api.md 13.2). 서버 문구를 그대로 보여 준다.
+    /** 나를 차단한 멤버에게 보내면 서버가 403 CANNOT_SEND_MISSION(api.md 13.2). 서버 문구는 한국어로만 오므로 앱 문구를 보여 준다. */
+    private fun sendMissionToAMemberWhoBlockedMe(expected: String) {
         TestMissionCalls.createFailure = retrofit2.HttpException(
             retrofit2.Response.error<Any>(
                 403,
@@ -178,8 +179,15 @@ class MissionFlowTest {
         compose.onNode(contentField).performTextInput("차단된 미션")
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag("sendMissionSubmit").performClick()
-        waitText("이 멤버에게는 미션을 보낼 수 없습니다.")
+        waitText(expected)
         compose.onNodeWithTag("sendRoomMission").assertExists()
+    }
+
+    @Test fun sendMissionToAMemberWhoBlockedMeShowsAMessage() = sendMissionToAMemberWhoBlockedMe("이 멤버에게는 미션을 보낼 수 없습니다.")
+
+    @Test fun inEnglishSendMissionToAMemberWhoBlockedMeIsInEnglish() {
+        compose.startInLanguage("en")
+        sendMissionToAMemberWhoBlockedMe("You can't send a mission to this member.")
     }
 
     @Test fun rewardCanBeTypedValidatedAndSyncedWithButtons() {
