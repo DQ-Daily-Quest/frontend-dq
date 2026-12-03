@@ -390,6 +390,10 @@ class TestDQApplication : DQApplication() {
             TestNotificationCalls.fcmTokens.add(body.token)
         }
 
+        override suspend fun updateLanguage(body: com.dailyquest.app.data.remote.dto.LanguageRequest) {
+            TestNotificationCalls.languages.add(body.language)
+        }
+
         override suspend fun listFeed(roomId: Long, page: Int, size: Int): PageDto<PendingProofDto> {
             TestProofCalls.calls.add("feed:$roomId")
             TestProofCalls.feedFailure?.let { throw it }
@@ -840,11 +844,13 @@ object TestResetCalls {
 object TestNotificationCalls {
     val calls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
     val fcmTokens: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    /** 서버에 저장한 앱 언어(PUT /users/me/language). */
+    val languages: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
     val items: MutableList<com.dailyquest.app.data.remote.dto.NotificationDto> = java.util.Collections.synchronizedList(mutableListOf())
     @Volatile var listFailure: Throwable? = null
     @Volatile var readFailure: Throwable? = null
 
     fun reset() {
-        calls.clear(); fcmTokens.clear(); items.clear(); listFailure = null; readFailure = null
+        calls.clear(); fcmTokens.clear(); languages.clear(); items.clear(); listFailure = null; readFailure = null
     }
 }

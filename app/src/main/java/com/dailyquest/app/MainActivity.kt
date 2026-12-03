@@ -72,6 +72,8 @@ class MainActivity : AppCompatActivity() {
             override fun onResume(owner: LifecycleOwner) {
                 container.unreadTracker.refresh()
                 container.pushRegistrar.sync()
+                // 언어를 바꾸면 화면이 다시 열려 여기로 온다.
+                container.languageRegistrar.sync()
                 if (resumedOnce) container.proofSync.notifyChanged() else resumedOnce = true
             }
         })

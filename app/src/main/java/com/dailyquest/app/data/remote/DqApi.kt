@@ -1,5 +1,6 @@
 package com.dailyquest.app.data.remote
 
+import com.dailyquest.app.data.remote.dto.LanguageRequest
 import com.dailyquest.app.data.remote.dto.BlockedUserDto
 import com.dailyquest.app.data.remote.dto.ReportDto
 import com.dailyquest.app.data.remote.dto.ReportRequest
@@ -321,6 +322,10 @@ interface DqApi {
     /** 204. 사용자당 토큰 하나를 덮어쓰는 멱등 요청이다. 서버에는 삭제 API가 없다. */
     @PUT("users/me/fcm-token")
     suspend fun updateFcmToken(@Body body: FcmTokenRequest)
+
+    /** 204. 앱 언어 저장(api.md 3.8). 서버가 푸시·알림 글을 이 언어로 만든다. 멱등. */
+    @PUT("users/me/language")
+    suspend fun updateLanguage(@Body body: LanguageRequest)
 
     // ---- 상점·인벤토리·코인 내역 ----
 

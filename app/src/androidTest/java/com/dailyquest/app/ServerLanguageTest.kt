@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** 서버 요청 헤더에 쓰는 언어([AppText.language])가 화면 언어와 같다. */
+/** 서버 요청 헤더에 쓰는 언어([AppText.language])가 화면 언어와 같고, 언어를 바꾸면 서버에 저장한다. */
 class ServerLanguageTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -21,5 +21,16 @@ class ServerLanguageTest {
         compose.startInLanguage("ko")
         assertEquals("ko", AppText.language())
         assertEquals("로그인", compose.activity.getString(R.string.auth_login_action))
+    }
+
+    /** 언어를 바꾸면 로그인한 계정에 저장한다(PUT /users/me/language, 푸시·알림 글 언어). */
+    @Test fun changingTheLanguageSavesItOnTheServer() {
+        compose.startInLanguage("ko")
+        compose.waitUntil(5_000) { TestNotificationCalls.languages.lastOrNull() == "ko" }
+        TestNotificationCalls.languages.clear()
+        compose.startInLanguage("en")
+        compose.waitUntil(5_000) { TestNotificationCalls.languages.toList() == listOf("en") }
+        compose.startInLanguage("ko")
+        compose.waitUntil(5_000) { TestNotificationCalls.languages.toList() == listOf("en", "ko") }
     }
 }

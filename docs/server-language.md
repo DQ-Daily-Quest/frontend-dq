@@ -7,9 +7,10 @@
 |---|---|---|
 | L-1 | 모든 서버 요청에 `Accept-Language` 헤더 | 완료 |
 | L-2 | 서버 글을 그대로 보여 주던 오류 2개(미션 보내기 불가, 가구 개수 제한)를 앱 문구로 | 완료 |
-| L-3 | 로그인·언어 변경 때 서버에 언어 저장(푸시용) | 백엔드 API를 기다림 |
+| L-3 | 로그인·언어 변경 때 서버에 언어 저장(푸시용) | 완료 |
 
 백엔드에 부탁한 것: 요청 언어 읽기, `users.language` 저장, 푸시·알림 목록·오늘의 미션·상품 이름·메일을 언어별로.
+백엔드 반영(api.md v0.22~v0.24, 2026-12-03 실서버): `Accept-Language: en`이면 상품 이름(`name`)과 오늘의 미션 내용(`content`)이 영어, `PUT /users/me/language`로 저장한 언어로 푸시·알림 글을 만듦(만들 때 언어로 저장, 예전 알림은 그대로), 비밀번호 찾기 메일도 영어. 오류 `message`는 한국어 그대로.
 지원 언어는 `ko`, `en`이고 그 밖의 값이나 값이 없으면 `ko`.
 
 ## L-1 (2026-12-03)
@@ -45,3 +46,23 @@
 - 단위 테스트 816개 모두 통과(미션 오류 테스트를 앱 문구 기준으로 고침, 가구 오류의 영어 화면 확인을 더함).
 - 새 UI 테스트 `MissionFlowTest.inEnglishSendMissionToAMemberWhoBlockedMeIsInEnglish`. `MissionFlowTest` 전체와 토스트 테스트 13개 모두 통과.
 - `MissionFlowTest`도 끝날 때 한국어로 돌려놓는다(영어 테스트가 뒤 테스트에 영향을 주지 않게).
+
+## L-3 (2026-12-03)
+
+- `LanguageRegistrar`: 지금 화면 언어를 로그인한 계정에 저장한다(`PUT /users/me/language`, api.md 3.8). 푸시 토큰 등록(`PushTokenRegistrar`)과 같은 방식이다.
+  - 로그인·계정 변경 때, 그리고 앱으로 돌아올 때(`MainActivity`의 onResume) 보낸다.
+  - 앱 안이나 휴대폰 설정에서 언어를 바꾸면 화면이 다시 열리며 onResume을 거치므로 따로 부르지 않는다.
+  - 같은 계정에 같은 언어를 이미 보냈으면 보내지 않는다. 실패하면 다음 때 다시 보낸다. 로그아웃하면 기록을 비운다.
+- UI 테스트의 가짜 서버(`TestDQApplication`)에 언어 저장을 더했다(`TestNotificationCalls.languages`).
+
+### 테스트
+
+- 새 단위 테스트 `LanguageRegistrarTest` 4개. 단위 테스트 820개 모두 통과.
+- `ServerLanguageTest.changingTheLanguageSavesItOnTheServer`: 영어·한국어로 바꾸면 차례로 서버에 저장. `ServerLanguageTest`와 토스트 테스트 3개 모두 통과.
+- 실서버(확인용 계정): 영어 화면에서 오늘의 미션이 영어("Snap today's outfit (OOTD)"), 서버에 저장된 언어가 `en`. 확인 뒤 `ko`로 되돌렸다.
+
+### 찾은 버그 (이번 작업 전부터 있음)
+
+- 영어 휴대폰에서 처음 켜면 화면은 영어인데 언어 메뉴(홈의 지구 모양)에 "한국어 ✓"가 표시되고, 한국어를 눌러도 바뀌지 않는다.
+- 원인: `AppLocaleManager.currentLocaleTag()`가 앱 언어를 고르지 않았을 때 실제 화면 언어가 아니라 저장된 기본값 `ko`를 돌려준다. 언어 메뉴는 "이미 한국어"라고 보고 아무것도 하지 않는다.
+- 설정 화면(My → 언어)은 이 확인 없이 바로 바꾸므로 바뀌지만, 체크 표시는 똑같이 틀린다.

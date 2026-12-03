@@ -1,5 +1,9 @@
 package com.dailyquest.app.data.auth
 
+import com.dailyquest.app.data.settings.AppText
+import com.dailyquest.app.data.settings.LanguageRegistrar
+import com.dailyquest.app.data.remote.dto.LanguageRequest
+import com.dailyquest.app.data.remote.apiCall
 import com.dailyquest.app.data.safety.UserSafetyRepository
 import com.dailyquest.app.data.safety.UserSafety
 import com.dailyquest.app.data.auth.social.SocialAuthClient
@@ -92,6 +96,8 @@ class AppContainer(
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val unreadTracker = UnreadCountTracker(notificationRepository, session.state, appScope)
     val pushRegistrar = PushTokenRegistrar(notificationRepository, session.state, pushTokenSource, appScope)
+    /** 화면 언어를 서버에 저장한다(푸시·알림 글 언어, api.md 3.8). */
+    val languageRegistrar = LanguageRegistrar({ apiCall { api.updateLanguage(LanguageRequest(it)) } }, session.state, AppText::language, appScope)
     val pendingPushTarget = PendingPushTarget()
     val proofSync = ProofSync(appScope) {
         if (session.state.value is SessionState.Authenticated) authRepository.refreshProfile()
