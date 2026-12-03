@@ -127,19 +127,26 @@ class LanguageSettingsUiTest {
     @Test
     fun withNoChosenLanguageTheMenuFollowsThePhoneLanguageAndCanSwitch() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val phone = if (android.content.res.Resources.getSystem().configuration.locales[0].language == "en") "en" else "ko"
+        // 휴대폰 언어. Resources.getSystem()은 앞 테스트가 고른 앱 언어의 영향을 받을 수 있어 쓰지 않는다.
+        val phone = if (androidx.core.app.LocaleManagerCompat.getSystemLocales(context)[0]?.language == "en") "en" else "ko"
         val other = if (phone == "en") "ko" else "en"
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
         }
-        compose.waitUntil(10_000) {
-            runCatching {
-                var ready = false
-                compose.activityRule.scenario.onActivity {
-                    ready = it.resources.configuration.locales[0].language == phone && it.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED
-                }
-                ready
-            }.getOrDefault(false)
+        var seen = ""
+        try {
+            compose.waitUntil(10_000) {
+                runCatching {
+                    var ready = false
+                    compose.activityRule.scenario.onActivity {
+                        seen = "${it.resources.configuration.locales[0].language} ${it.lifecycle.currentState} app=${androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags()}"
+                        ready = it.resources.configuration.locales[0].language == phone && it.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED
+                    }
+                    ready
+                }.getOrElse { e -> seen = "error ${e.javaClass.simpleName}: ${e.message}"; false }
+            }
+        } catch (e: Throwable) {
+            throw AssertionError("phone=$phone seen=$seen", e)
         }
         compose.waitForIdle()
         org.junit.Assert.assertEquals(phone, AppLocaleManager.currentLocaleTag(compose.activity))
