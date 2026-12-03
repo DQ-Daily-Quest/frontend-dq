@@ -23,7 +23,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.dailyquest.app"
+        // 스토어·Firebase·구글·카카오에 등록하는 앱 ID. com.dailyquest.app은 다른 키로 이미 등록돼 있어 바꿨다(docs/app-id.md).
+        // 코드 패키지(namespace)는 com.dailyquest.app 그대로 둔다.
+        applicationId = "com.playdailyquest.app"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
