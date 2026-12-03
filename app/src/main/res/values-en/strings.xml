@@ -807,4 +807,37 @@ the submitter can submit proof again.</string>
     <string name="error_mission_has_proofs_edit">A mission with submitted or approved proof can\'t be edited.</string>
     <string name="error_app_mission_delete">Today\'s mission can\'t be deleted.</string>
     <string name="error_app_mission_edit">Today\'s mission can\'t be edited.</string>
+
+    <!-- 입력 검사 안내 (AppText) -->
+    <string name="validation_password_label">The password</string>
+    <string name="validation_new_password_label">The new password</string>
+    <string name="validation_password_length_fmt">%1$s must be %2$d–%3$d characters.</string>
+    <string name="validation_password_bytes_fmt">%1$s is too long. Use up to 64 letters and numbers, or 24 Korean characters.</string>
+    <string name="validation_nickname_reserved">This nickname can\'t be used.</string>
+    <string name="validation_nickname_same">This is your current nickname.</string>
+    <string name="validation_current_password">Enter your current password.</string>
+    <string name="validation_new_password_same">The new password must be different from the current one.</string>
+    <string name="validation_new_password_mismatch">The new passwords don\'t match.</string>
+    <string name="validation_mission_content">Enter the mission.</string>
+    <string name="validation_mission_content_length_fmt">The mission must be %1$d–%2$d characters.</string>
+    <string name="validation_mission_reward_fmt">The reward must be %1$d–%2$d coins, in steps of %3$d.</string>
+    <string name="validation_mission_due_past">The due time must be in the future.</string>
+    <string name="validation_mission_due_max_fmt">The due time must be within %1$d days.</string>
+    <string name="validation_mission_self">You can\'t send a mission to yourself.</string>
+    <string name="validation_room_name">Enter a room name.</string>
+    <string name="validation_room_name_length_fmt">The room name must be %1$d–%2$d characters.</string>
+    <string name="validation_room_description_fmt">The room description can be up to %1$d characters.</string>
+    <string name="validation_room_members_fmt">The maximum must be %1$d–%2$d members.</string>
+    <string name="validation_invite_code">Enter an invite code.</string>
+    <string name="validation_invite_code_length_fmt">The invite code is %1$d letters and numbers.</string>
+    <string name="validation_photo_size">Photos can be up to 10MB.</string>
+    <string name="validation_video_size">Videos can be up to 10MB.</string>
+    <string name="validation_video_unknown_length">Couldn\'t check the video length. Please choose another video.</string>
+    <string name="validation_video_length">Videos can be up to 5 seconds.</string>
+    <string name="validation_proof_text_fmt">Proof text can be up to %1$d characters.</string>
+    <string name="validation_file_open">Couldn\'t open the file. Please choose it again.</string>
+    <string name="validation_file_prepare">Couldn\'t prepare the file. Please choose it again.</string>
+    <string name="validation_file_size">The file is too large. Photos and videos must be 10MB or less.</string>
+    <string name="validation_file_read">Couldn\'t read the file. Please choose it again.</string>
+    <string name="validation_file_access">Couldn\'t access the file. Please choose it again.</string>
 </resources>

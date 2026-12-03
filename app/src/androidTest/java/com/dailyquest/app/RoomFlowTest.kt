@@ -36,7 +36,8 @@ class RoomFlowTest {
     private fun assertInvite(state: String) = compose.onNodeWithTag("roomInvite")
         .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state))
     private fun hasInvite(state: String) = hasTestTag("roomInvite") and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state)
-    @After fun resetFakeServer() { TestRoomCalls.reset() }
+    /** 영어 테스트가 앱 언어를 영어로 남기면 뒤에 도는 다른 테스트가 한국어 글을 못 찾는다. 끝나면 한국어로 돌려놓는다. */
+    @After fun resetFakeServer() { TestRoomCalls.reset(); compose.startInLanguage("ko") }
 
     private fun back() { Espresso.pressBack(); compose.waitForIdle() }
 
@@ -278,6 +279,25 @@ class RoomFlowTest {
         click("방 만들기")
         compose.onNodeWithText("방 이름을 입력해 주세요.").assertExists()
         assertEquals(0, TestRoomCalls.createCalls)
+    }
+
+    @Test
+    fun inEnglishInputChecksAreInEnglish() {
+        compose.startInLanguage("en")
+        click("홈 · 우리만 (마을 지도)")
+        click("+ Create Room")
+        click("Create Room")
+        compose.onNodeWithText("Enter a room name.").assertExists()
+        assertEquals(0, TestRoomCalls.createCalls)
+        back()
+        click("Join by Code")
+        click("Join")
+        compose.onNodeWithText("Enter an invite code.").assertExists()
+        compose.onNode(hasSetTextAction()).performTextInput("WRONG")
+        Espresso.closeSoftKeyboard()
+        click("Join")
+        compose.onNodeWithText("The invite code is 6 letters and numbers.").assertExists()
+        assertTrue(TestRoomCalls.calls.none { it.startsWith("joinCode") })
     }
 
     @Test

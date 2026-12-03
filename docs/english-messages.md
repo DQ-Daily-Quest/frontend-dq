@@ -7,7 +7,7 @@
 |---|---|---|
 | E-1 | 공통 부분(`AppText`), 신고·차단, 화면 읽기용 글 2개, 알림 채널 이름 | 완료 |
 | E-2 | 서버·네트워크 오류 안내 | 완료 |
-| E-3 | 입력 검사 안내 | |
+| E-3 | 입력 검사 안내 | 완료 |
 
 `fix/localized-message-tests`(PR #37) 위에서 시작했고, E-2 전에 main(`1a98a35`, 정식 도메인 포함)을 합쳤다.
 
@@ -45,3 +45,30 @@
 - 단위 테스트 813개 모두 통과(`EnglishStringsTest`가 새 문구의 짝과 값 자리도 확인).
 - `UserRoomSafetyTest`의 영어 테스트에 네트워크 오류 확인을 더했다.
 - 오류 글을 쓰는 화면의 UI 테스트 103개 모두 통과.
+
+## E-3 (2026-12-03)
+
+입력 검사 안내와 파일 안내를 `strings.xml`로 옮기고 영어를 넣었다(새 문구 31개, 같은 글 4개는 E-2 문구를 함께 쓴다). 한국어 글은 바꾸지 않았다.
+
+| 기능 | 파일 |
+|---|---|
+| 이메일, 비밀번호, 닉네임 | `AuthValidation.kt`의 `AuthValidator` |
+| 닉네임·비밀번호 변경 | `ProfileValidation.kt` |
+| 미션, 방, 인증 | `MissionValidation.kt`, `RoomValidation.kt`, `ProofValidation.kt` |
+| 사진·영상 파일 | `ProofMedia.kt` |
+
+- "탈퇴회원"은 화면 글이 아니라 서버의 닉네임 규칙이라 그대로 둔다.
+- 코드에 남은 한국어: 개발용 시안 화면, 사용자에게 보이지 않는 내부 오류 글, 화면에서 따로 번역하는 비밀번호 찾기 안내.
+
+### 테스트
+
+- 단위 테스트 813개 모두 통과.
+- 새 UI 테스트 `RoomFlowTest.inEnglishInputChecksAreInEnglish`: 방 이름과 초대코드 안내가 영어.
+- 관련 UI 테스트 22개 모두 통과.
+
+### 전체 UI 테스트 (2026-12-03)
+
+- 256개 중 254개 통과.
+- `DqToastTest` 실패: 영어 테스트가 앱 언어를 영어로 남긴 채 끝나서, 뒤에 돈 토스트 테스트가 "성공" 대신 "Success"를 봤다.
+  `RoomFlowTest`·`UserRoomSafetyTest`가 끝날 때 한국어로 돌려놓게 고쳤다. 고친 뒤 영어 테스트 바로 다음에 토스트 테스트를 돌려 통과했고, 두 테스트 묶음과 토스트 테스트 23개도 모두 통과했다.
+- `FaceStudioTestScreenTest.savedFacesShowWithoutStartingThe3dStudio` 실패: 전부터 전체 실행 때만 실패하던 테스트(따로 돌리면 통과). 이번 작업과 관계없다.

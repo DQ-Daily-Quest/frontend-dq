@@ -807,4 +807,37 @@
     <string name="error_mission_has_proofs_edit">이미 인증이 제출됐거나 승인된 미션은 수정 할 수 없어요.</string>
     <string name="error_app_mission_delete">오늘의 미션은 삭제 할 수 없어요.</string>
     <string name="error_app_mission_edit">오늘의 미션은 수정 할 수 없어요.</string>
+
+    <!-- 입력 검사 안내 (AppText) -->
+    <string name="validation_password_label">비밀번호</string>
+    <string name="validation_new_password_label">새 비밀번호</string>
+    <string name="validation_password_length_fmt">%1$s는 %2$d~%3$d자로 입력해 주세요.</string>
+    <string name="validation_password_bytes_fmt">%1$s가 너무 길어요. 영문·숫자는 64자, 한글은 24자까지 쓸 수 있어요.</string>
+    <string name="validation_nickname_reserved">사용할 수 없는 닉네임이에요.</string>
+    <string name="validation_nickname_same">현재 닉네임과 같아요.</string>
+    <string name="validation_current_password">현재 비밀번호를 입력해 주세요.</string>
+    <string name="validation_new_password_same">새 비밀번호는 현재 비밀번호와 달라야 해요.</string>
+    <string name="validation_new_password_mismatch">새 비밀번호가 서로 일치하지 않아요.</string>
+    <string name="validation_mission_content">미션 내용을 입력해 주세요.</string>
+    <string name="validation_mission_content_length_fmt">미션 내용은 %1$d~%2$d자로 입력해 주세요.</string>
+    <string name="validation_mission_reward_fmt">보상 코인은 %1$d~%2$d코인, %3$d코인 단위로 정해 주세요.</string>
+    <string name="validation_mission_due_past">마감 시간은 현재보다 이후여야 해요.</string>
+    <string name="validation_mission_due_max_fmt">마감 시간은 %1$d일 이내로 정해 주세요.</string>
+    <string name="validation_mission_self">본인을 대상으로 미션을 보낼 수 없어요.</string>
+    <string name="validation_room_name">방 이름을 입력해 주세요.</string>
+    <string name="validation_room_name_length_fmt">방 이름은 %1$d~%2$d자로 입력해 주세요.</string>
+    <string name="validation_room_description_fmt">방 설명은 최대 %1$d자까지 입력할 수 있어요.</string>
+    <string name="validation_room_members_fmt">최대 인원은 %1$d~%2$d명으로 입력해 주세요.</string>
+    <string name="validation_invite_code">초대코드를 입력해 주세요.</string>
+    <string name="validation_invite_code_length_fmt">초대코드는 영문·숫자 %1$d자리예요.</string>
+    <string name="validation_photo_size">사진은 최대 10MB까지 올릴 수 있어요.</string>
+    <string name="validation_video_size">영상은 최대 10MB까지 올릴 수 있어요.</string>
+    <string name="validation_video_unknown_length">영상 길이를 확인할 수 없어요. 다른 영상을 선택해 주세요.</string>
+    <string name="validation_video_length">영상은 5초 이내만 올릴 수 있어요.</string>
+    <string name="validation_proof_text_fmt">인증 문구는 최대 %1$d자예요.</string>
+    <string name="validation_file_open">파일을 열 수 없어요. 다시 선택해 주세요.</string>
+    <string name="validation_file_prepare">파일을 준비하지 못했어요. 다시 선택해 주세요.</string>
+    <string name="validation_file_size">파일 용량이 너무 커요. 사진·영상은 10MB 이하만 올릴 수 있어요.</string>
+    <string name="validation_file_read">파일을 읽지 못했어요. 다시 선택해 주세요.</string>
+    <string name="validation_file_access">파일에 접근할 수 없어요. 다시 선택해 주세요.</string>
 </resources>

@@ -13,7 +13,7 @@ object AuthValidator {
     private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
     fun email(value: String): String? =
-        if (EMAIL.matches(value.trim())) null else "올바른 이메일 형식이 아니에요."
+        if (EMAIL.matches(value.trim())) null else AppText.get(R.string.error_email_format)
 
     /** 서버가 저장·조회에 쓰는 형태. 이메일은 대소문자를 구분하지 않고 서버가 소문자로 저장한다. */
     fun normalizeEmail(value: String): String = value.trim().lowercase(Locale.ROOT)
@@ -24,9 +24,9 @@ object AuthValidator {
     const val PASSWORD_MAX_BYTES = 72
 
     /** 서버 규칙: 8~64자이면서 UTF-8로 72바이트 이하. */
-    fun passwordError(value: String, label: String = "비밀번호"): String? = when {
-        value.length !in PASSWORD_MIN..PASSWORD_MAX -> "${label}는 ${PASSWORD_MIN}~${PASSWORD_MAX}자로 입력해 주세요."
-        value.toByteArray(Charsets.UTF_8).size > PASSWORD_MAX_BYTES -> "${label}가 너무 길어요. 영문·숫자는 64자, 한글은 24자까지 쓸 수 있어요."
+    fun passwordError(value: String, label: String = AppText.get(R.string.validation_password_label)): String? = when {
+        value.length !in PASSWORD_MIN..PASSWORD_MAX -> AppText.get(R.string.validation_password_length_fmt, label, PASSWORD_MIN, PASSWORD_MAX)
+        value.toByteArray(Charsets.UTF_8).size > PASSWORD_MAX_BYTES -> AppText.get(R.string.validation_password_bytes_fmt, label)
         else -> null
     }
 
@@ -38,8 +38,8 @@ object AuthValidator {
     fun nickname(value: String): String? {
         val v = value.trim()
         return when {
-            v.length !in 2..12 -> "닉네임은 2~12자로 입력해 주세요."
-            v.startsWith(WITHDRAWN_NICKNAME_PREFIX) -> "사용할 수 없는 닉네임이에요."
+            v.length !in 2..12 -> AppText.get(R.string.error_nickname_length)
+            v.startsWith(WITHDRAWN_NICKNAME_PREFIX) -> AppText.get(R.string.validation_nickname_reserved)
             else -> null
         }
     }

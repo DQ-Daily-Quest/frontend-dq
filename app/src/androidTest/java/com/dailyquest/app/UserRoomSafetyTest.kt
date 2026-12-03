@@ -40,7 +40,8 @@ class UserRoomSafetyTest {
 
     @Before fun korean() = compose.startInLanguage("ko")
 
-    @After fun reset() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestSafetyCalls.reset() }
+    /** 영어 테스트가 앱 언어를 영어로 남기면 뒤에 도는 다른 테스트가 한국어 글을 못 찾는다. 끝나면 한국어로 돌려놓는다. */
+    @After fun reset() { TestRoomCalls.reset(); TestDecorCalls.reset(); TestSafetyCalls.reset(); compose.startInLanguage("ko") }
 
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitGone(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
