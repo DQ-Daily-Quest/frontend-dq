@@ -104,3 +104,9 @@ L-3에서 찾은 언어 메뉴 버그를 고쳤다.
 - `LanguageSettingsUiTest.withNoChosenLanguage…`(L-4)가 `ServerLanguageTest` 뒤에 돌면 실패했다. 앱이 아니라 테스트가 휴대폰 언어를 잘못 읽은 것이었다(`Resources.getSystem()`이 앞 테스트가 고른 앱 언어의 영향을 받음). `LocaleManagerCompat.getSystemLocales()`로 고치고, 실패하면 화면 언어·상태가 보이게 했다.
   - 같은 조합(언어 테스트 2묶음 + 토스트 테스트 10개)을 두 번, `LanguageSettingsUiTest`만 한 번 돌려 모두 통과.
 - 실서버(확인용 계정): 영어 → 한국어로 바꾸자 홈의 오늘의 미션이 바로 "오늘의 OOTD 찍기"로 바뀜. 영어로 바꾼 뒤 상점 상품 이름이 영어("Ivory Skin", "Basic Hair"). 확인 뒤 서버 언어를 `ko`로 되돌렸다.
+
+## 전체 UI 테스트 (2026-12-03)
+
+- 261개 중 259개 통과.
+- 실패 2개는 `Avatar3dTestScreenTest`(`puttingOnHatFetchesOnlyHat`, `reselectedOutfitComesFromCache`): 실제 인터넷에서 3D 모델을 받는 테스트로, 받기가 늦거나 실패했다("불러오는 중…", "실패: hair, top"). 전부터 가끔 실패하던 테스트이고 이번 작업과 관계없다.
+  - 그 묶음만 다시 돌려 8개 모두 통과.
