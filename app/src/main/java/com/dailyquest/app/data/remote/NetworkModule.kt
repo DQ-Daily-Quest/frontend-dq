@@ -4,6 +4,7 @@ import com.dailyquest.app.data.auth.AuthInterceptor
 import com.dailyquest.app.data.auth.SessionGuardInterceptor
 import com.dailyquest.app.data.auth.SessionTokens
 import com.dailyquest.app.data.auth.TokenAuthenticator
+import com.dailyquest.app.data.settings.AppText
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Call
@@ -26,6 +27,8 @@ object NetworkModule {
         .writeTimeout(ApiConfig.WRITE_TIMEOUT_SEC, TimeUnit.SECONDS)
         // 기본 TLS 인증서 검증을 그대로 사용한다(TrustManager/HostnameVerifier 커스터마이징 금지).
         // 요청·응답 본문에 토큰과 비밀번호가 있으므로 HttpLoggingInterceptor는 사용하지 않는다.
+        // 토큰 갱신 요청을 포함한 모든 요청에 화면 언어를 붙인다.
+        .addInterceptor(LanguageInterceptor(AppText::language))
 
     /** 이 헤더가 붙은 요청만 OkHttp의 연결 실패 자동 재시도를 끈다(방 생성처럼 멱등하지 않은 요청). 서버로는 전송되지 않는다. */
     const val NO_RETRY_HEADER = "X-DQ-No-Retry"
