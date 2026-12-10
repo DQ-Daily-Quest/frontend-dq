@@ -47,6 +47,7 @@ class PasswordResetFlowTest {
         compose.onNodeWithTag("tabMy").performClick()
         waitTag("myScreen")
         compose.onNodeWithTag("myLogout").performScrollTo().performClick()
+        waitTag("logoutConfirm"); compose.onNodeWithTag("logoutConfirm").performClick()
         waitTag("forgotPassword")
     }
     private fun openReset() { openLogin(); compose.onNodeWithTag("forgotPassword").performClick(); waitTag("resetScreen") }

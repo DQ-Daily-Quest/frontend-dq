@@ -54,6 +54,10 @@ import com.dailyquest.app.R
 import com.dailyquest.app.ui.common.PolicyLinks
 import com.dailyquest.app.ui.common.openExternalLink
 import com.dailyquest.app.ui.avatar.ProfileFace
+import com.dailyquest.app.ui.components.DqConfirmDialog
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 /** 앱 시작 화면: 저장된 세션을 확인하는 동안 표시하고, 서버 확인에 실패하면 재시도를 안내한다. */
 @Composable
@@ -105,6 +109,7 @@ fun AccountScreen() {
     val userId = profile?.userId
     // 화면에 들어올 때와 계정이 바뀔 때마다 서버 값을 다시 읽는다(다른 계정에서 승인된 보상 등 반영).
     LaunchedEffect(userId) { if (userId != null) vm.refresh() }
+    var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
 
     DqScreen {
         Column(Modifier.fillMaxSize().testTag("myScreen")) {
@@ -141,7 +146,7 @@ fun AccountScreen() {
                         MenuItem(stringResource(R.string.policy_privacy), "myPrivacy") { openExternalLink(context, PolicyLinks.PRIVACY) }
                     }
                     MenuGroup {
-                        MenuItem(stringResource(R.string.common_logout), "myLogout") { auth.logout() }
+                        MenuItem(stringResource(R.string.common_logout), "myLogout") { showLogoutConfirm = true }
                         MenuItem(stringResource(R.string.account_deletion_guide), "myAccountDeletionGuide") { openExternalLink(context, PolicyLinks.ACCOUNT_DELETION) }
                         MenuItem(stringResource(R.string.my_withdraw), "myWithdraw", color = DQColors.Orange) { nav.navigate(Routes.WITHDRAW) { launchSingleTop = true } }
                     }
@@ -149,6 +154,17 @@ fun AccountScreen() {
             }
             TabBar(Tab.My)
         }
+    }
+    if (showLogoutConfirm) {
+        // 메뉴를 실수로 눌러 바로 로그아웃되지 않도록 한 번 더 묻는다(QA).
+        DqConfirmDialog(
+            title = stringResource(R.string.logout_confirm_title),
+            body = stringResource(R.string.logout_confirm_body),
+            confirmLabel = stringResource(R.string.common_logout), icon = R.drawable.ic_logout,
+            confirmTag = "logoutConfirm", cancelTag = "logoutCancel",
+            onConfirm = { showLogoutConfirm = false; auth.logout() },
+            onDismiss = { showLogoutConfirm = false },
+        )
     }
 }
 

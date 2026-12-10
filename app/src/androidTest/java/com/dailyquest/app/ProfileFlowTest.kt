@@ -226,6 +226,14 @@ class ProfileFlowTest {
 
     @Test fun logoutFromMyPageReturnsToLogin() {
         openMy(); menu("myLogout")
-        waitText("로그인")
+        waitTag("logoutConfirm"); compose.onNodeWithTag("logoutConfirm").performClick()
+        waitTag("forgotPassword")
+    }
+
+    @Test fun logoutCancelKeepsMyPage() {
+        openMy(); menu("myLogout")
+        waitTag("logoutCancel"); compose.onNodeWithTag("logoutCancel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("logoutConfirm").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("myScreen").assertExists()
     }
 }
