@@ -61,13 +61,19 @@ fun HomeHeader(scope: Scope, variantB: Boolean = false) {
             Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, top = 10.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 오른쪽(알림·언어·코인)이 먼저 자리를 잡고 로고·제목이 남은 폭을 쓴다.
+            // 좁은 화면이나 큰 글자 설정에서는 제목 글자가 16sp까지 줄어 앱 이름을 끝까지 보여 주고(그래도 넘치면 말줄임),
+            // 코인 숫자는 세로로 꺾이지 않는다(갤럭시 QA).
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 if (variantB) DqIcon(R.drawable.ic_logo_mark_sm, 30.dp, width = 34.dp, height = 30.dp)
                 else DqIcon(R.drawable.ic_logo_mark, 34.dp, width = 38.dp, height = 34.dp)
-                Txt(stringResource(R.string.app_name), size = 24f, weight = Black, modifier = Modifier.offset(y = (-3).dp))
+                Txt(stringResource(R.string.app_name), size = 24f, weight = Black, maxLines = 1, minSize = 12f, modifier = Modifier.weight(1f, fill = false).offset(y = (-3).dp))
             }
-            Box(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 8.dp, top = 2.dp)) {
                 Box(Modifier.size(38.dp)) {
                     Box(
                         Modifier.fillMaxSize().shadow(3.dp, CircleShape, spotColor = Color.Black.copy(alpha = 0.12f))

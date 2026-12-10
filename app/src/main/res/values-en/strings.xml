@@ -84,6 +84,8 @@ Please try again in a moment.</string>
     <string name="withdraw_confirm_title">Delete your account?</string>
     <string name="withdraw_confirm_body">This action cannot be undone.</string>
     <string name="withdraw_confirm_action">Delete</string>
+    <string name="logout_confirm_title">Log out?</string>
+    <string name="logout_confirm_body">You can pick up where you left off when you log back in.</string>
 
     <string name="language_settings_title">Language</string>
     <string name="language_settings_description">Choose the language for this app.</string>

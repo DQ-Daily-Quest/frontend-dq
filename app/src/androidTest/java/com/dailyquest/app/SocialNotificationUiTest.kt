@@ -98,6 +98,29 @@ class SocialNotificationUiTest {
         compose.onNodeWithTag("notification-31").assertExists()
     }
 
+    /**
+     * 버튼식 하단 바(갤럭시 기본)에서 목록 끝의 새로고침 버튼이 바 뒤에 가려지지 않는다(QA).
+     * 앱은 하단 바 아래까지 그리므로(edge-to-edge), 스크롤 끝에서 버튼 아래쪽이 하단 바 위에 있어야 한다.
+     */
+    @Test fun refreshButtonStaysAboveNavigationBarAtListEnd() {
+        TestNotificationCalls.items += (101L..130L).map { n(it) }
+        openInbox()
+        waitTag("notificationsRefresh")
+        // 사용자가 끝까지 스크롤한 상태로 만든다(performScrollTo는 버튼이 보일 만큼만 내려 끝 여백을 확인하지 못한다).
+        repeat(8) { compose.onNodeWithTag("notifications").performTouchInput { swipeUp() } }
+        compose.waitForIdle()
+
+        var navBarTop = 0
+        compose.activityRule.scenario.onActivity { activity ->
+            val decor = activity.window.decorView
+            val insets = androidx.core.view.ViewCompat.getRootWindowInsets(decor)!!
+                .getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            navBarTop = decor.height - insets.bottom
+        }
+        val buttonBottom = compose.onNodeWithTag("notificationsRefresh").fetchSemanticsNode().boundsInWindow.bottom
+        assertTrue("refresh button bottom $buttonBottom is under the navigation bar (top $navBarTop)", buttonBottom <= navBarTop)
+    }
+
     @Test fun listFailureShowsRetryAndRecovers() {
         TestNotificationCalls.items += n(41)
         TestNotificationCalls.listFailure = java.io.IOException("offline")

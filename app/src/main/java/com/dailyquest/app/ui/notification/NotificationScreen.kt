@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -70,7 +71,8 @@ fun NotificationScreen(viewModel: NotificationViewModel) {
                     modifier = Modifier.clickable(enabled = !ui.markingAll && ui.items.any { !it.isRead }) { viewModel.markAllRead() }.padding(8.dp).testTag("notificationsReadAll"),
                 )
             })
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 앱이 하단 바 아래까지 그리므로, 스크롤 끝에 하단 바 높이만큼 여백을 둬 마지막 버튼이 가려지지 않게 한다(갤럭시 버튼식 바 QA).
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip(stringResource(R.string.notifications_filter_all), !ui.unreadOnly, Modifier.testTag("notificationsAll")) { viewModel.setUnreadOnly(false) }
                     Chip(stringResource(R.string.notifications_filter_unread), ui.unreadOnly, Modifier.testTag("notificationsUnread")) { viewModel.setUnreadOnly(true) }

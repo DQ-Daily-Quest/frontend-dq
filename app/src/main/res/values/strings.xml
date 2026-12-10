@@ -84,6 +84,8 @@
     <string name="withdraw_confirm_title">정말 탈퇴할까요?</string>
     <string name="withdraw_confirm_body">탈퇴하면 되돌릴 수 없어요.</string>
     <string name="withdraw_confirm_action">탈퇴</string>
+    <string name="logout_confirm_title">로그아웃할까요?</string>
+    <string name="logout_confirm_body">다시 로그인하면 이어서 이용할 수 있어요.</string>
 
     <string name="language_settings_title">언어 설정</string>
     <string name="language_settings_description">앱에서 사용할 언어를 선택해 주세요.</string>

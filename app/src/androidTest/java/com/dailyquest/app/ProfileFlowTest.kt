@@ -135,7 +135,7 @@ class ProfileFlowTest {
     @Test fun passwordMismatchBlocksRequest() {
         openMy(); menu("myChangePassword"); waitTag("passwordScreen")
         fillPasswords("oldpass12", "newpass12", "different12")
-        compose.onNodeWithTag("passwordSubmit").performClick()
+        compose.onNodeWithTag("passwordSubmit").performScrollTo().performClick()
         waitTag("passwordError")
         assertTrue(TestProfileCalls.passwordCalls.isEmpty())
     }
@@ -143,7 +143,7 @@ class ProfileFlowTest {
     @Test fun passwordChangeSuccessReturnsToLoginWithNotice() {
         openMy(); menu("myChangePassword"); waitTag("passwordScreen")
         fillPasswords("oldpass12", "newpass12", "newpass12")
-        compose.onNodeWithTag("passwordSubmit").performClick()
+        compose.onNodeWithTag("passwordSubmit").performScrollTo().performClick()
         waitText("비밀번호가 변경되었어요")
         assertEquals(listOf("newpass12"), TestProfileCalls.passwordCalls)
     }
@@ -186,7 +186,7 @@ class ProfileFlowTest {
         TestProfileCalls.passwordFailure = TestShopCalls.http(409, "NO_PASSWORD_SET")
         openMy(); menu("myChangePassword"); waitTag("passwordScreen")
         fillPasswords("oldpass12", "newpass12", "newpass12")
-        compose.onNodeWithTag("passwordSubmit").performClick()
+        compose.onNodeWithTag("passwordSubmit").performScrollTo().performClick()
         waitTag("passwordUnsupported")
     }
 
@@ -226,6 +226,14 @@ class ProfileFlowTest {
 
     @Test fun logoutFromMyPageReturnsToLogin() {
         openMy(); menu("myLogout")
-        waitText("로그인")
+        waitTag("logoutConfirm"); compose.onNodeWithTag("logoutConfirm").performClick()
+        waitTag("forgotPassword")
+    }
+
+    @Test fun logoutCancelKeepsMyPage() {
+        openMy(); menu("myLogout")
+        waitTag("logoutCancel"); compose.onNodeWithTag("logoutCancel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("logoutConfirm").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("myScreen").assertExists()
     }
 }
