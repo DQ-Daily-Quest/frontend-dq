@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.TextAutoSize
 import com.dailyquest.app.R
 import com.dailyquest.app.ui.theme.DQColors
 import com.dailyquest.app.ui.theme.NotoSansKr
@@ -64,12 +65,15 @@ fun Txt(
     align: TextAlign? = null,
     lineHeight: Float? = null,
     maxLines: Int = Int.MAX_VALUE,
+    /** 값을 주면 자리가 모자랄 때 이 크기(sp)까지 글자를 줄인다. 그래도 넘치면 말줄임. maxLines와 함께 쓴다. */
+    minSize: Float? = null,
 ) {
     Text(
         text = text,
         modifier = modifier,
         maxLines = maxLines,
         overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
+        autoSize = minSize?.let { TextAutoSize.StepBased(minFontSize = it.sp, maxFontSize = size.sp, stepSize = 1.sp) },
         style = TextStyle(
             fontFamily = NotoSansKr,
             fontSize = size.sp,
@@ -204,7 +208,7 @@ fun CoinPill(amount: Int = 320, modifier: Modifier = Modifier, onPlus: () -> Uni
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         DqIcon(R.drawable.ic_coin, 22.dp)
-        Txt("$amount", size = 15f, weight = Bold, color = DQColors.InkDark)
+        Txt("$amount", size = 15f, weight = Bold, color = DQColors.InkDark, maxLines = 1)
         DqIcon(R.drawable.ic_plus_circle, 22.dp, Modifier.clip(CircleShape).clickable(onClick = onPlus))
     }
 }

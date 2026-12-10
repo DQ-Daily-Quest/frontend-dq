@@ -87,6 +87,39 @@ class HomeHeaderUiTest {
         compose.onNodeWithTag("homeCoin").assertExists()
     }
 
+    /**
+     * 좁은 화면·큰 글자 설정(갤럭시 QA)에서도 코인 숫자가 한 줄로 보이고 헤더 오른쪽 끝을 넘지 않으며,
+     * 앱 이름은 글자가 줄어들어 끝까지 보인다.
+     * 기기 설정에 따라 결과가 달라지므로, 360dp 폭·글자 크기 1.3 에뮬레이터에서 재현을 확인했다.
+     */
+    @Test fun coinAmountStaysOnOneLineInHeader() {
+        openCatalogItem("01")
+        waitText("서버 내 방 1")
+        val amount = compose.onNode(
+            hasAnyAncestor(hasTestTag("homeCoin")) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text),
+            useUnmergedTree = true,
+        )
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        amount.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertEquals("코인 숫자 줄 수", 1, layout.lineCount)
+        // 숫자 전체 폭만큼 자리를 받아야 한다(글자 폭 소수점 반올림 1px은 허용).
+        val needed = layout.multiParagraph.intrinsics.maxIntrinsicWidth
+        assertTrue("코인 숫자 폭 ${layout.size.width}px < 필요 ${needed}px", layout.size.width >= needed - 1f)
+        // + 버튼도 눌릴 만큼의 폭이 있어야 한다.
+        val plus = compose.onAllNodes(hasAnyAncestor(hasTestTag("homeCoin")) and hasClickAction(), useUnmergedTree = true)[0].getBoundsInRoot()
+        assertTrue("+ 버튼 폭 ${plus.width}", plus.width >= 20.dp)
+        val coin = compose.onNodeWithTag("homeCoin").getBoundsInRoot()
+        val root = compose.onRoot().getBoundsInRoot()
+        assertTrue("코인이 화면 오른쪽 안에 있어야 한다: $coin / $root", coin.right <= root.right)
+        // 앱 이름은 글자가 줄어들어 말줄임 없이 끝까지 보인다.
+        val titleLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText(compose.activity.getString(R.string.app_name)).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(titleLayouts)
+        val t = titleLayouts.single()
+        assertTrue("앱 이름이 말줄임되지 않아야 한다: fontSize=${t.layoutInput.style.fontSize} width=${t.size.width}", !t.isLineEllipsized(0))
+    }
+
     @Test fun tabsSwitchBetweenPublicAndPrivateAndLabelOpensRoom() {
         val splashFirstLine = compose.activity.getString(R.string.splash_slogan).lineSequence().first()
         val privateLabel = compose.activity.getString(R.string.scope_private)
