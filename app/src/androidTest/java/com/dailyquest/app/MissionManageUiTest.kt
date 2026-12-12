@@ -82,6 +82,16 @@ class MissionManageUiTest {
         waitText("바뀐 미션 내용")
     }
 
+    /** 미션 수정 화면도 서버와 연결된 화면이라 "샘플 데이터 · 서버 미연동" 배지가 없어야 한다(1.0.2 QA). */
+    @Test fun editMissionScreenHidesSampleBanner() {
+        openMission(9102L, "서버 내 방 2", "서버 설명 9102", "내 미션 9102")
+        waitTag("missionMenu")
+        compose.onNodeWithTag("missionMenu").performClick()
+        compose.onNodeWithTag("missionMenuEdit").performClick()
+        waitTag("editMission")
+        compose.onNodeWithText(compose.activity.getString(R.string.sample_data_banner)).assertDoesNotExist()
+    }
+
     @Test fun creatorDeleteAsksConfirmationThenReturns() {
         openMission(9102L, "서버 내 방 2", "서버 설명 9102", "내 미션 9102")
         waitTag("missionMenu")
