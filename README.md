@@ -1,262 +1,177 @@
-# Daily Quest - Android Client
+<div align="center">
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.02.01-4285F4?logo=jetpackcompose&logoColor=white)
-![Material 3](https://img.shields.io/badge/Material%203-Compose-6750A4)
-![Retrofit](https://img.shields.io/badge/Retrofit-3.0.0-48B983)
-![OkHttp](https://img.shields.io/badge/OkHttp-4.12.0-3E4348)
-![Media3](https://img.shields.io/badge/Media3%20ExoPlayer-1.4.1-FF6F00)
-![Android](https://img.shields.io/badge/Android-minSdk%2024%20%7C%20targetSdk%2037-3DDC84?logo=android&logoColor=white)
+<img alt="Daily Quest 아이콘" src="docs/images/app-icon.png" width="160" />
 
-## 1. Project Overview
+# Daily Quest — Android
 
-Daily Quest is a gamified Android service for building daily habits with friends. Users create or join rooms, complete everyday missions, prove them with photos or videos, and earn coins when their proofs are approved. Coins can be spent in a shop on items for a character and a personal space.
+**친구들과 방을 만들고, 매일 미션을 인증하고, 보상으로 내 방과 아바타를 꾸미는 소셜 습관 앱**
 
-This repository contains the Android client. It communicates with the Daily Quest REST backend (see [Related Repository](#12-related-repository)).
+Team JJJ
 
-## 2. Key Features
+</div>
 
-The following features are implemented and connected to the real backend API.
+> [!NOTE]
+> 2026년 2학기 모바일 앱 프로젝트로 개발해 Google Play에 출시(2026-12-03, 최종 버전 1.0.3)했고, 학기를 마치며 2026-12-31에 서비스를 종료했습니다.
+> 운영 서버와 스토어 페이지는 내려갔으며, 이 저장소는 코드 기록으로 남겨 둡니다.
 
-**Accounts and security**
-- Email sign-up and login
-- Google login (Credential Manager) and Kakao login
-- JWT authentication with automatic access-token refresh
-- Tokens stored encrypted with an Android Keystore key
-- Password recovery by emailed 6-digit code (request, verify, reset) for email-registered accounts
+## 📌 프로젝트 개요
 
-**Rooms**
-- Public and private room creation, public room search, and joining by invite code
-- Room membership and owner-only management (permissions enforced by the server)
+**Daily Quest**는 친구들과 함께 방(Room)에 모여 매일 미션을 수행하고, 사진·영상으로 인증하면 방 멤버가 승인해 주는 습관 형성 앱입니다.
+승인된 인증으로 코인과 연속 달성(스트릭) 보너스를 받고, 상점에서 아이템을 사서 3D 아바타와 방을 꾸밀 수 있습니다.
 
-**Missions and proofs**
-- Daily (app-generated) missions and member-assigned missions
-- Photo and video proof submission with upload
-- Approval, rejection and resubmission of proofs by room members
-- Automatic approval for single-member rooms (applied by the server)
-- In-app video playback with thumbnails (Media3 ExoPlayer)
-- Mission list filtered by status, with Korean status labels
+이 레포지토리는 Daily Quest의 **Android 클라이언트(Kotlin + Jetpack Compose)** 입니다.
+백엔드 REST API([backend-dq](https://github.com/DQ-Daily-Quest/backend-dq))와 연동해 모든 기능이 실제 서버 데이터로 동작합니다.
 
-**Economy**
-- Coin rewards for approved missions and streak tracking
-- Shop with category filters, item details and purchases
-- User inventory
-- Coin transaction history
-- A single session-backed coin balance shown on the Home, Mission, Shop and My pages
+## ✨ 주요 기능
 
-**Social and notifications**
-- Room proof feed covering the last 24 hours (newest first, pagination, refresh), with a story-style preview strip built from the same feed data
-- Proof reactions (five emojis: ❤️ 🔥 👏 😂 😮; several per proof, add and remove) and deletion of your own pending proofs
-- In-app notification inbox with unread filter, per-item and bulk read, and a server-synced unread badge on the Home bell
-- FCM push notifications with Android 13+ permission handling; tapping a notification opens the related mission, proof or room using the same routing as the inbox
+| 기능 | 설명 |
+|------|------|
+| **계정** | 이메일 회원가입·로그인, Google(Credential Manager)·Kakao 로그인, 메일 인증번호로 비밀번호 재설정, 닉네임·비밀번호 변경, 회원 탈퇴 |
+| **홈 (마을 지도)** | 내가 속한 방을 마을 지도 위 집으로 표시, 멤버 얼굴 표시, 공개 방 탐색(조회수순), 초대 코드로 참여 |
+| **방** | 공개·비공개 방 생성, 멤버 관리, 방장 위임, 방 썸네일 |
+| **미션** | 오늘의 미션(앱 제공)과 멤버가 보낸 미션, 특정 멤버 지정 미션, 상태별 필터, 수정·삭제 |
+| **인증 제출** | 사진·영상(5초) 인증 업로드, 멤버 승인·거절과 재제출, 영상 재생(Media3 ExoPlayer) |
+| **피드·반응** | 최근 24시간 방 인증 피드, 스토리 형식 미리보기, 이모지 반응 5종 |
+| **보상·상점** | 승인 시 코인 지급과 스트릭, 카테고리별 상점, 구매, 보유 아이템, 코인 내역 |
+| **3D 아바타** | 성별 선택, 머리·눈·피부·상의·하의·신발·모자 착용, SceneView로 GLB 모델 렌더링 |
+| **방 꾸미기** | 16×16 3D 방에 가구 배치·회전, 방과 개인 방(My Room) 꾸미기 |
+| **알림** | 알림함(안 읽음 필터, 모두 읽음), FCM 푸시(Android 13+ 권한), 알림을 누르면 해당 미션·인증·방으로 이동 |
+| **신고·차단** | 인증·사용자·방 신고, 사용자 차단·해제와 차단 목록 |
+| **다국어** | 한국어 / English 전환, 서버 메시지와 푸시도 선택한 언어로 수신 |
 
-**Profile and account management**
-- Profile page with streak and mission statistics
-- Nickname editing
-- Password change (menu hidden for social-only accounts, based on the server `hasPassword` flag)
-- Account withdrawal with confirmation safeguards (password omitted for social-only accounts)
-
-## 3. Screenshots
-
-Screenshots are captured from a running emulator build.
-
-<!--
-Add images under docs/screenshots/ and reference them, for example:
-![Home](docs/screenshots/home.png)
--->
+## 📸 스크린샷
 
 | Home | Missions | Shop | My Page |
 |------|----------|------|---------|
 | <img src="docs/screenshots/home.png" width="200" /> | <img src="docs/screenshots/missions.png" width="200" /> | <img src="docs/screenshots/shop.png" width="200" /> | <img src="docs/screenshots/my-page.png" width="200" /> |
 
-## 4. Tech Stack
+## 🛠 기술 스택
 
-| Area | Technology | Version |
-|------|------------|---------|
-| Language | Kotlin | 2.2.10 |
-| Build | Android Gradle Plugin / Gradle | 9.3.3 / 9.5.0 |
-| UI | Jetpack Compose (BOM), Material 3 | 2026.02.01 |
-| Navigation | Navigation Compose | 2.10.2 |
-| Lifecycle | Lifecycle ViewModel / Runtime Compose | 2.10.0 |
-| Networking | Retrofit, OkHttp | 3.0.0, 4.12.0 |
-| Serialization | Kotlin Serialization (JSON) | 1.9.0 |
-| Concurrency | Kotlin Coroutines, StateFlow | 1.10.2 |
-| Push | Firebase Cloud Messaging (Firebase BoM) | 34.5.0 |
-| Secure storage | Android Keystore (AES-256/GCM) | platform |
-| Media | Media3 ExoPlayer and UI | 1.4.1 |
-| Social login | AndroidX Credentials + Google ID, Kakao SDK (`v2-user`) | 1.6.0, 1.1.1, 2.26.0 |
-| Unit tests | JUnit 4, kotlinx-coroutines-test, MockWebServer | 4.13.2, 1.10.2, 4.12.0 |
-| UI tests | Compose UI Testing, AndroidX Test (JUnit ext, Espresso) | BOM, 1.3.0, 3.7.0 |
+| 구분 | 기술 |
+|------|------|
+| 언어 | ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white) ![Coroutines](https://img.shields.io/badge/Coroutines%20·%20StateFlow-1.10-7F52FF?style=flat-square&logo=kotlin&logoColor=white) |
+| 플랫폼 | ![Android](https://img.shields.io/badge/Android-minSdk%2024%20·%20targetSdk%2037-3DDC84?style=flat-square&logo=android&logoColor=white) |
+| UI | ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.02-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Material 3](https://img.shields.io/badge/Material%203-757575?style=flat-square&logo=materialdesign&logoColor=white) ![Navigation](https://img.shields.io/badge/Navigation%20Compose-2.10-4285F4?style=flat-square) |
+| 네트워크 | ![Retrofit](https://img.shields.io/badge/Retrofit-3.0-48B983?style=flat-square&logo=square&logoColor=white) ![OkHttp](https://img.shields.io/badge/OkHttp-4.12-3E4348?style=flat-square&logo=square&logoColor=white) ![Kotlin Serialization](https://img.shields.io/badge/Kotlin%20Serialization-1.9-7F52FF?style=flat-square&logo=kotlin&logoColor=white) |
+| 3D / 미디어 | ![SceneView](https://img.shields.io/badge/SceneView-4.18%20(GLB)-0E7490?style=flat-square) ![Media3](https://img.shields.io/badge/Media3%20ExoPlayer-1.4-FF6F00?style=flat-square) |
+| 인증 | ![Google](https://img.shields.io/badge/Credential%20Manager-Google-4285F4?style=flat-square&logo=google&logoColor=white) ![Kakao](https://img.shields.io/badge/Kakao%20SDK-2.26-FFCD00?style=flat-square&logo=kakaotalk&logoColor=black) ![Keystore](https://img.shields.io/badge/Android%20Keystore-AES--256%2FGCM-3DDC84?style=flat-square&logo=android&logoColor=white) |
+| 푸시 | ![Firebase](https://img.shields.io/badge/Firebase%20Cloud%20Messaging-FFCA28?style=flat-square&logo=firebase&logoColor=black) |
+| 테스트 | ![JUnit](https://img.shields.io/badge/JUnit%204-25A162?style=flat-square&logo=junit5&logoColor=white) ![MockWebServer](https://img.shields.io/badge/MockWebServer-3E4348?style=flat-square&logo=square&logoColor=white) ![Compose UI Test](https://img.shields.io/badge/Compose%20UI%20Test-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) |
+| 빌드 | ![Gradle](https://img.shields.io/badge/Gradle-9.5%20·%20AGP%209.3-02303A?style=flat-square&logo=gradle&logoColor=white) ![Android Studio](https://img.shields.io/badge/Android%20Studio-3DDC84?style=flat-square&logo=androidstudio&logoColor=white) |
 
-**Android requirements:** `minSdk 24`, `targetSdk 37`, `compileSdk 37`, Java 11 source/target compatibility.
+## 🏗 앱 아키텍처
 
-## 5. Architecture
+<img width="1200" alt="앱 아키텍처" src="docs/images/architecture.png" />
 
-The app follows MVVM with a Repository layer and manual dependency injection. `AppContainer` creates the API client, `SessionManager` and repositories, and ViewModels obtain them through `ViewModelProvider.Factory` classes. `SessionManager` holds the authenticated user and coin balance as a `StateFlow` that screens observe, so the balance is shared across screens.
+- **MVVM + Repository** 구조이며, `AppContainer`가 API 클라이언트·`SessionManager`·Repository를 만들어 주는 수동 의존성 주입을 씁니다.
+- ViewModel은 화면 상태를 `StateFlow`로 들고 있고, 요청 중에는 버튼 연타를 막습니다.
+- `SessionManager`가 로그인 사용자와 코인 잔액을 `StateFlow`로 공유해서 홈·미션·상점·마이 화면의 코인이 항상 같게 보입니다.
+- 토큰은 Android Keystore 키로 암호화해 저장합니다.
 
-```mermaid
-flowchart LR
-    UI["Compose UI<br/>(screens, components)"] -->|user actions| VM["ViewModels<br/>(StateFlow UI state)"]
-    VM -->|state| UI
-    VM --> Repo["Repositories<br/>(Auth, Room, Mission, Proof,<br/>Shop, Inventory, Profile)"]
-    Repo -->|suspend calls| API["DqApi (Retrofit)<br/>+ OkHttp interceptors"]
-    API -->|HTTPS / JSON| BE[("Backend REST API")]
-    API -. "401: refresh / session expiry" .-> SM["SessionManager<br/>(session + user profile StateFlow)"]
-    Repo -->|update profile and coins| SM
-    SM -->|session state| UI
-    SM --- TS["Encrypted token store<br/>(Android Keystore)"]
-    API --- TS
-```
-
-- **UI:** Compose screens under `ui/` and navigation in `navigation/`.
-- **ViewModels:** hold screen state as `StateFlow` and guard against duplicate submissions.
-- **Repositories:** wrap API calls with `apiCall` and return `ApiResult`, mapping server errors to Korean user-facing messages.
-- **Authentication:** an OkHttp interceptor adds the bearer token, an authenticator refreshes it, and a session guard ends the session on unrecoverable 401 responses.
-
-The story strip is a preview of the room feed, and the development-only Catalog screens still use sample data; avatar and room decoration are connected to the backend. See [Development Status](#10-development-status).
-
-## 6. Project Structure
+## 📁 프로젝트 구조
 
 ```
-frontend-dq
-├── app/src
-│   ├── main/java/com/dailyquest/app
-│   │   ├── MainActivity.kt, DQApplication.kt
-│   │   ├── navigation/            # Routes, NavGraph
-│   │   ├── data
-│   │   │   ├── remote/            # DqApi, NetworkModule, ApiConfig, ApiError, dto/
-│   │   │   ├── auth/              # AppContainer, SessionManager, AuthRepository,
-│   │   │   │                      # token store (Keystore), interceptors, social/ (Google, Kakao)
-│   │   │   ├── room/              # RoomRepository, validation, error messages
-│   │   │   ├── mission/           # MissionRepository and models
-│   │   │   ├── proof/             # ProofRepository, UploadRepository, ProofSync
-│   │   │   ├── shop/              # ShopRepository, InventoryRepository
-│   │   │   ├── profile/           # ProfileRepository, validation, error messages
-│   │   │   └── customization/     # Sample-data store for avatar/decoration UI
-│   │   └── ui
-│   │       ├── auth/, room/, mission/, proof/, shop/, profile/   # ViewModels (and proof screens)
-│   │       ├── screens/           # Compose screens
-│   │       ├── components/        # Shared Compose components (including the coin pill)
-│   │       └── theme/
-│   ├── test/                      # JVM unit tests
-│   └── androidTest/               # Compose UI / instrumented tests (fake API)
-├── docs/social-login-setup.md     # Google/Kakao local setup notes
-├── gradle/libs.versions.toml      # Version catalog
-└── build.gradle.kts, settings.gradle.kts
+com.dailyquest.app
+├── MainActivity.kt, DQApplication.kt
+├── navigation/                     # Routes, NavGraph
+├── data/                           # 데이터 계층 (기능별 Repository)
+│   ├── remote/                     # DqApi(Retrofit), NetworkModule, ApiConfig, dto/
+│   ├── auth/                       # AppContainer, SessionManager, 토큰 저장소, 인터셉터, social/(Google·Kakao)
+│   ├── room/ · mission/ · proof/   # 방, 미션, 인증 제출·업로드
+│   ├── shop/ · profile/            # 상점·보유 아이템, 프로필
+│   ├── avatar/ · decor/ · assets/  # 3D 아바타, 방 꾸미기, 앱에 포함된 에셋
+│   ├── notification/ · push/       # 알림함, FCM
+│   ├── safety/                     # 신고·차단
+│   └── settings/                   # 언어 설정 (AppLocaleManager)
+└── ui/                             # Compose 화면과 ViewModel
+    ├── screens/                    # 주요 화면 (홈, 미션, 상점, 계정 …)
+    ├── village/                    # 홈 마을 지도
+    ├── avatar/ · decor/            # 3D 아바타, 3D 방 편집
+    ├── feed/ · proof/              # 피드, 인증 상세
+    ├── notification/ · safety/     # 알림함, 신고·차단
+    ├── components/ · common/       # 공용 컴포넌트
+    ├── i18n/                       # 도메인 용어 한/영 표시
+    └── theme/
 ```
 
-## 7. Getting Started
+개발 중 작성한 설계·작업 노트는 [docs/](docs/)에 있습니다.
 
-### Prerequisites
-- Recent Android Studio with an Android SDK that supports API 37
-- JDK 11 or newer (the JDK bundled with Android Studio works)
-- An emulator or a physical Android device running Android 7.0 (API 24) or higher
+## 🔌 API 연동
 
-### Clone and open
+| 항목 | 방식 |
+|---|---|
+| REST 클라이언트 | Retrofit 인터페이스 `DqApi` + Kotlin Serialization, 서버 주소는 `ApiConfig.kt` |
+| JWT 재발급 | 요청마다 Bearer 토큰을 붙이고, `401 TOKEN_EXPIRED`이면 OkHttp `Authenticator`가 한 번만 재발급 후 재시도. 재발급도 실패하면 세션을 끝내고 로그인 화면으로 이동 |
+| 중복 요청 방지 | 구매·인증 제출·탈퇴처럼 상태를 바꾸는 요청은 `X-DQ-No-Retry` 헤더로 자동 재시도를 끄고, 결과를 모르면 서버 상태를 다시 조회 |
+| 오류 처리 | 서버 오류 코드를 `ApiException`으로 바꿔 기능별 안내 문구로 표시. 요청 횟수 제한(429)은 대기 시간을 안내하고 자동 재시도하지 않음 |
+| 푸시 | 로그인 후 FCM 토큰을 `PUT /users/me/fcm-token`으로 등록. 알림함과 푸시가 같은 이동 규칙을 씀 |
+
+## 🚀 로컬 실행
+
+**준비물:** Android Studio(API 37 SDK), JDK 11 이상, Android 7.0(API 24) 이상 기기 또는 에뮬레이터
+
 ```bash
 git clone https://github.com/DQ-Daily-Quest/frontend-dq.git
 cd frontend-dq
+./gradlew installDebug      # 연결된 기기·에뮬레이터에 디버그 빌드 설치
 ```
-Open the folder in Android Studio and let Gradle sync.
 
-### Local configuration
-Email login works without any extra configuration. Social login keys are injected at build time from `local.properties` (not committed) or environment variables. Without them the build still succeeds and the social buttons report that the build is not configured.
+소셜 로그인 키는 `local.properties`(커밋 금지) 또는 환경변수로 넣습니다. 없어도 빌드되며, 이메일 로그인은 그대로 동작합니다.
 
 ```properties
-# local.properties (never commit this file)
-dq.googleServerClientId=<your-google-web-oauth-client-id>
-dq.kakaoNativeAppKey=<your-kakao-native-app-key>
+dq.googleServerClientId=<Google 웹 OAuth 클라이언트 ID>
+dq.kakaoNativeAppKey=<Kakao 네이티브 앱 키>
 ```
 
-Environment variable alternatives: `DQ_GOOGLE_SERVER_CLIENT_ID`, `DQ_KAKAO_NATIVE_APP_KEY`. Values are provided by the backend team. Rebuild after changing them. The server base URL is defined in `ApiConfig.kt`.
+| 설정 | 없을 때 |
+|---|---|
+| `dq.googleServerClientId` / `DQ_GOOGLE_SERVER_CLIENT_ID` | Google 로그인 버튼이 설정 안내를 표시 |
+| `dq.kakaoNativeAppKey` / `DQ_KAKAO_NATIVE_APP_KEY` | Kakao 로그인 버튼이 설정 안내를 표시 |
+| `app/google-services.json` (git 제외) | 푸시 알림만 꺼지고 나머지는 동작 |
 
-Push notifications need a Firebase `app/google-services.json` for package `com.dailyquest.app`. The file is git-ignored; obtain it from the Firebase project owner. Without it the app still builds and runs, but push is disabled.
+Google·Kakao 콘솔에 디버그 서명 키를 등록하는 방법은 [docs/social-login-setup.md](docs/social-login-setup.md)에 있습니다.
 
-For Google and Kakao, your debug signing key must also be registered with the respective console. See [docs/social-login-setup.md](docs/social-login-setup.md) (written in Korean) for details and emulator troubleshooting.
-
-### Build and run
-```bash
-./gradlew assembleDebug      # build the debug APK
-./gradlew installDebug       # install on a connected device or emulator
-```
-Or select a device in Android Studio and press Run. A device with Google Play services is needed for Google login.
-
-### Run tests
-See [Testing](#9-testing).
-
-## 8. API Integration
-
-- **REST client:** `DqApi` is a Retrofit interface using Kotlin Serialization; `NetworkModule` configures OkHttp (timeouts, interceptors); no HTTP body logging is used, and debug error details mask sensitive values.
-- **JWT refresh:** requests carry a bearer access token. On `401 TOKEN_EXPIRED`, an OkHttp `Authenticator` refreshes the tokens once (serialized across concurrent requests) and retries the original request. If the refresh token is rejected, the session ends and the user returns to the login screen.
-- **Duplicate-request protection:** state-changing requests such as purchases, proof submission, nickname/password changes and withdrawal use the `X-DQ-No-Retry` header, which disables OkHttp's automatic connection retry for that call. ViewModels also block repeated taps while a request is in flight.
-- **Lost responses:** when the outcome of a state-changing request is unknown, the app re-queries server state (for example inventory and balance after a purchase) instead of retrying blindly. If a withdrawal result cannot be confirmed, the app reports it as unconfirmed rather than successful.
-- **Error handling:** server error codes are parsed into `ApiException` and mapped to Korean messages per feature.
-
-Notifications and push: the FCM token is registered with `PUT /users/me/fcm-token` after login and whenever it changes (idempotent; the server keeps one token per user). Backend v0.8 unlinks the token on logout, password reset and withdrawal and adds `DELETE /users/me/fcm-token`, but the deployed server did not expose that endpoint when last checked, so the app does not call it. Push messages are hidden while logged out and the notification tray is cleared on logout or account change. Inbox items and push payloads (`type`, `roomId`, `missionId`, `proofId`, all strings and optional) share one router, and IDs are parsed as untrusted input.
-
-## 9. Testing
-
-Latest recorded results:
-
-- 597 unit tests passed (includes 429 / account-input rules)
-- 164 instrumented tests passed (run with `adb shell am instrument` so app data is kept)
-- Debug build successful
-
-Backend rate limit (HTTP 429 `TOO_MANY_REQUESTS`, `Retry-After` seconds) is shown as a Korean message with the wait time and is never retried automatically. Emails are trimmed and lowercased; passwords are 8~64 characters and at most 72 UTF-8 bytes (Korean up to 24); nicknames are trimmed, 2~12 characters, and must not start with "탈퇴회원".
-
-The password-reset flow is verified only against a fake API; it has not been exercised against the real server by automated tests.
+## 🧪 테스트
 
 ```bash
-# Unit tests
-./gradlew testDebugUnitTest
-
-# Build the instrumented test APK
-./gradlew assembleDebugAndroidTest
-
-# Instrumented tests (requires a running emulator or device).
-# Note: connectedDebugAndroidTest uninstalls the app afterwards, which erases its data and login session.
-./gradlew connectedDebugAndroidTest
-
-# Same tests while keeping app data: install both APKs, then run the instrumentation directly
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w -r com.dailyquest.app.test/com.dailyquest.app.DQTestRunner
-
-# A single instrumented test class
-./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dailyquest.app.ProfileFlowTest
+./gradlew testDebugUnitTest            # 단위 테스트
+./gradlew connectedDebugAndroidTest    # UI·계측 테스트 (에뮬레이터 필요)
 ```
 
-Unit tests use JUnit, coroutine test utilities and MockWebServer. Instrumented tests use Compose UI testing with a fake API, so they do not send state-changing requests to a real server.
+- 단위 테스트 817개(`@Test` 기준): JUnit, 코루틴 테스트, MockWebServer로 Repository·ViewModel·입력 검증을 검사합니다.
+- UI·계측 테스트 265개: Compose UI 테스트와 가짜 API를 써서 실제 서버에 요청을 보내지 않습니다.
+- `connectedDebugAndroidTest`는 끝나면 앱을 지워 로그인 정보도 사라집니다. 데이터를 유지하려면 두 APK를 설치한 뒤 `adb shell am instrument`로 실행합니다.
 
-## 10. Development Status
+## 🌿 브랜치 전략
 
-**Completed**
-- Authentication (email, Google, Kakao, JWT refresh)
-- Room management
-- Mission management
-- Proof submission and approval
-- Coin rewards
-- Shop and inventory
-- Profile and account management
-- Password recovery
-- 3D avatar, gender selection and item equipping
-- Room decoration and furniture placement
-- Room proof feed, reactions and notification inbox
-- FCM push notifications
+GitHub Flow를 따릅니다. `main`은 항상 빌드 가능한 상태를 유지하며, 작업 단위로 브랜치를 만들어 PR로 병합합니다.
 
-**In progress / planned**
-- Avatar profile display and 3D loading performance (handled by a separate team member)
-- Rankings (the backend has no ranking API yet)
-- Expiring 24-hour stories (the backend has no story API; the current story strip is a preview of the room feed)
-- Final integration and physical device testing
+| 브랜치 | 용도 |
+|---|---|
+| `main` | 출시 가능한 안정 버전 |
+| `feat/*` | 새로운 기능 개발 |
+| `fix/*` | 버그 수정 |
+| `test/*` | 테스트 추가·보강 |
+| `docs/*` | 문서 |
+| `chore/*` | 설정, 빌드 |
+| `release/*` | 출시 준비 (버전 올림, 서명 설정) |
 
-## 11. Team
+## 📝 커밋 컨벤션
 
-**Team JJJ (Triple J)**
+`타입: 작업 내용`
 
-Individual member roles are not listed yet. See the [contributors page](https://github.com/DQ-Daily-Quest/frontend-dq/graphs/contributors) for commit authors.
+| 타입 | 설명 |
+|---|---|
+| `feat` | 새로운 기능 추가 |
+| `fix` | 버그 수정 |
+| `test` | 테스트 코드 작성 |
+| `docs` | 문서 작성 및 수정 |
+| `design` | 화면·UI 디자인 변경 |
+| `perf` | 성능 개선 |
+| `style` | 동작 변화 없는 코드 정리 |
+| `chore` | 프로젝트 설정, 빌드 |
 
-## 12. Related Repository
+## 🔗 관련 저장소
 
-- Frontend: https://github.com/DQ-Daily-Quest/frontend-dq
 - Backend: https://github.com/DQ-Daily-Quest/backend-dq
+- Android: https://github.com/DQ-Daily-Quest/frontend-dq
